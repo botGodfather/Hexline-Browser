@@ -109,10 +109,13 @@ function Invoke-FirefoxPackage {
     $log = Join-Path $script:LogDir ("package-{0:yyyyMMdd-HHmmss}.log" -f (Get-Date))
     $multi = $Locales -join ' '
     $src = ConvertTo-MsysPath $SourceDir
-    $cmd = "cd '$src' && ./mach package-multi-locale --locales en-US $multi && MOZ_CHROME_MULTILOCALE='$multi' ./mach build installer"
+    # On Windows `mach package` (run by package-multi-locale) also builds the NSIS installer into dist\.
+    $cmd = "cd '$src' && ./mach package-multi-locale --locales en-US $multi"
+    $started = Get-Date
     $code = Invoke-MozShell -Command $cmd -LogFile $log -Environment @{ MOZCONFIG = $Mozconfig }
     if ($code -ne 0) { throw "Packaging failed (exit $code). Log: $log" }
-    $installer = Get-ChildItem (Join-Path $script:ObjDir 'dist\install\sea') -Filter '*.installer.exe' | Sort-Object LastWriteTime | Select-Object -Last 1
+    $installer = Get-ChildItem (Join-Path $script:ObjDir 'dist') -Filter '*.installer.exe' |
+        Where-Object { $_.LastWriteTime -ge $started } | Sort-Object LastWriteTime | Select-Object -Last 1
     if (-not $installer) { throw "Packaging finished but no installer was found. Log: $log" }
     @{ PackageDir = (Join-Path $script:ObjDir 'dist\hexline'); InstallerPath = $installer.FullName; Log = $log }
 }
