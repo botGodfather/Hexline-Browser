@@ -11,7 +11,8 @@ function Invoke-Wrangler {
     param([string[]]$WranglerArgs)
     # Windows PowerShell turns a native command's stderr into error records; callers check the exit code instead.
     $ErrorActionPreference = 'Continue'
-    $out = & npx --yes "wrangler@$script:WranglerVersion" @WranglerArgs 2>&1
+    # npx.cmd, not npx: npx.ps1 re-runs the caller's command line in its own scope, where $script: variables are unset.
+    $out = & npx.cmd --yes "wrangler@$script:WranglerVersion" @WranglerArgs 2>&1
     @{ Code = $LASTEXITCODE; Output = ($out | Out-String) }
 }
 

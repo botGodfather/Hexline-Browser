@@ -65,7 +65,7 @@ function Invoke-SmokeTests {
     Push-Location $tests
     try {
         $ErrorActionPreference = 'Continue'
-        & npx tsx --test (Get-ChildItem -Filter '*.test.ts' | ForEach-Object Name) *> $log
+        & npx.cmd tsx --test (Get-ChildItem -Filter '*.test.ts' | ForEach-Object Name) *> $log
         $code = $LASTEXITCODE
     } finally {
         Pop-Location
