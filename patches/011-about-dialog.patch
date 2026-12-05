@@ -1,0 +1,14 @@
+--- a/browser/base/content/aboutDialog.js
++++ b/browser/base/content/aboutDialog.js
+@@ -129,6 +129,11 @@
+   );
+   contributeDescReferrals.hidden = !referralsEnabled;
+ 
++  // Hexline Browser: the Mozilla community and donation blurbs describe Firefox, not this browser.
++  document.getElementById("communityDesc").hidden = true;
++  document.getElementById("contributeDesc").hidden = true;
++  contributeDescReferrals.hidden = true;
++
+   // An element named directly by aria-describedby is still read out while it
+   // is hidden, so the list has to name whichever blurb is shown. Rewrite
+   // either id to the shown one so this holds whatever state we started from.

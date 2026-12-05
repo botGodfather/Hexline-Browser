@@ -1,0 +1,10 @@
+# Patches, scripts and Firefox sources are LF; keep them that way on checkout (core.autocrlf would break git apply).
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.bmp binary
+*.icns binary
+*.der binary
+*.jpg binary
+*.car binary
+dsstore binary
