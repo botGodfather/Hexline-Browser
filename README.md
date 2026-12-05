@@ -1,0 +1,26 @@
+# Hexline Browser
+
+A Hexline browser for Windows, built on Mozilla's Firefox engine (Gecko). No Chromium.
+
+This repository holds only the Hexline layer: branding, default settings, patches, the public update-signing
+certificates and the build scripts. Each build downloads the official Firefox Release source, checks Mozilla's
+signature and hash, lays the Hexline layer on top and builds it with Mozilla's own tools.
+
+## Building
+
+Needs Windows 11 x64, [MozillaBuild](https://wiki.mozilla.org/MozillaBuild), Git for Windows and about 40 GB free.
+
+```powershell
+Import-Module .\scripts\modules\Source.psm1
+$version = Read-HexlineVersion .\version.json
+Get-FirefoxSource -Version $version.firefox   # verified source in C:\hb\src\firefox-<version>
+```
+
+`version.json` names the Firefox release the build is based on (`firefox`) and the Hexline revision on top of it
+(`rev`). The browser shows them as `<firefox> rev <rev>`.
+
+## Licence
+
+Hexline Browser is based on Firefox source code, which is under the [Mozilla Public License 2.0](LICENSE). The files
+in this repository are under the same licence. Firefox and the Firefox logo are trademarks of the Mozilla Foundation;
+Hexline Browser is not made or endorsed by Mozilla.
