@@ -1,7 +1,7 @@
 // Streams the entries of an (uncompressed) tar archive, line by line, without holding any entry in memory.
 
 class ByteReader {
-  private buf = new Uint8Array(0);
+  private buf: Uint8Array = new Uint8Array(0);
   private done = false;
   constructor(private readonly it: AsyncIterator<Uint8Array>) {}
 
