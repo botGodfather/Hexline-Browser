@@ -11,6 +11,9 @@ ac_add_options --with-google-safebrowsing-api-keyfile=@KEYS_DIR@/safebrowsing.ke
 # Own add-ons (MultiTool) load without Mozilla's signature; no crash reports are collected.
 ac_add_options MOZ_REQUIRE_SIGNING=
 ac_add_options --disable-crashreporter
+# Mozilla's maintenance service only helps Authenticode-signed builds update without a UAC prompt; Hexline Browser
+# installs per user instead, so it would just add an unused "Mozilla Maintenance Service".
+ac_add_options --disable-maintenance-service
 # Translations (nb-NO) checked out by Get-FirefoxL10n at the revision this Firefox release pins.
 ac_add_options --with-l10n-base=C:/hb/l10n
 @RELEASE_OPTIONS@

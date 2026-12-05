@@ -1,0 +1,20 @@
+--- a/browser/components/migration/ChromeProfileMigrator.sys.mjs
++++ b/browser/components/migration/ChromeProfileMigrator.sys.mjs
+@@ -1354,8 +1354,15 @@
+   _keychainServiceName = "Opera Safe Storage";
+   _keychainAccountName = "Opera";
+ 
+-  getSourceProfiles() {
+-    return null;
++  // Hexline Browser: current Opera GX keeps its data in Chromium-style profile
++  // folders ("Default", ...), like Opera. Detect those first and only fall back
++  // to the data directory itself for older versions without profiles.
++  async getSourceProfiles() {
++    let detectedProfiles = await super.getSourceProfiles();
++    if (Array.isArray(detectedProfiles) && !detectedProfiles.length) {
++      return null;
++    }
++    return detectedProfiles;
+   }
+ }
+ 

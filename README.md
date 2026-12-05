@@ -19,6 +19,18 @@ Get-FirefoxSource -Version $version.firefox   # verified source in C:\hb\src\fir
 `version.json` names the Firefox release the build is based on (`firefox`) and the Hexline revision on top of it
 (`rev`). The browser shows them as `<firefox> rev <rev>`.
 
+## Moving from Opera
+
+Hexline Browser imports bookmarks, history and saved passwords from Opera and Opera GX: open the menu, choose
+**Bookmarks › Manage bookmarks › Import and Backup › Import Data from Another Browser**, and pick Opera.
+
+If your passwords don't come across (newer Chromium-based browsers can lock their saved passwords to themselves),
+move them with a file instead:
+
+1. In Opera, open `opera://password-manager/settings` and choose **Export passwords**. Opera saves a `.csv` file.
+2. In Hexline Browser, open `about:logins`, click the **⋯** menu and choose **Import from a File…**, then pick that file.
+3. Delete the `.csv` file afterwards. It holds your passwords in plain text.
+
 ## Licence
 
 Hexline Browser is based on Firefox source code, which is under the [Mozilla Public License 2.0](LICENSE). The files

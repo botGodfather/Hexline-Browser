@@ -3,9 +3,12 @@
   "private": true,
   "type": "module",
   "description": "Generates the branding images in hexline/ from source/logo.svg",
-  "scripts": { "build": "node build-assets.mjs" },
+  "scripts": {
+    "build": "node build-assets.mjs"
+  },
   "devDependencies": {
     "png-to-ico": "^2.1.8",
+    "rcedit": "^4.0.1",
     "sharp": "^0.34.5"
   }
 }

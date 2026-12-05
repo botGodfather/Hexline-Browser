@@ -50,6 +50,9 @@ function Invoke-Overlay {
     if (Test-Path $certs) {
         Get-ChildItem -Path $certs -Filter '*.der' -File | Copy-Item -Destination (Join-Path $SourceDir 'toolkit\mozapps\update\updater') -Force
     }
+    # Mozilla's prebuilt 7-Zip self-extractor carries Firefox's name and icon; ours is rebranded (branding/build-installer-stub.mjs).
+    $stub = Join-Path $RepoRoot 'installer\7zSD.Win32.sfx'
+    if (Test-Path $stub) { Copy-Item $stub (Join-Path $SourceDir 'other-licenses\7zstub\firefox\7zSD.Win32.sfx') -Force }
     [IO.File]::WriteAllText((Join-Path $SourceDir 'browser\config\version_display.txt'), "$(Get-DisplayVersion -Version $version)`n")
 }
 

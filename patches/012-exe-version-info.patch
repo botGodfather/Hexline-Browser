@@ -1,0 +1,20 @@
+--- a/browser/app/module.ver
++++ b/browser/app/module.ver
+@@ -1,5 +1,5 @@
+-WIN32_MODULE_COMPANYNAME=Mozilla Corporation
+-WIN32_MODULE_COPYRIGHT=©Firefox and Mozilla Developers; available under the MPL 2 license.
++WIN32_MODULE_COMPANYNAME=Hexline
++WIN32_MODULE_COPYRIGHT=Hexline Browser, based on Mozilla Firefox source code, available under the MPL 2 license.
+ WIN32_MODULE_PRODUCTVERSION=@MOZ_APP_WINVERSION@
+ WIN32_MODULE_PRODUCTVERSION_STRING=@MOZ_APP_VERSION@
+ WIN32_MODULE_TRADEMARKS=Firefox is a Trademark of The Mozilla Foundation.
+--- a/browser/app/pbproxy/module.ver
++++ b/browser/app/pbproxy/module.ver
+@@ -1,5 +1,5 @@
+-WIN32_MODULE_COMPANYNAME=Mozilla Corporation
+-WIN32_MODULE_COPYRIGHT=©Firefox and Mozilla Developers; available under the MPL 2 license.
++WIN32_MODULE_COMPANYNAME=Hexline
++WIN32_MODULE_COPYRIGHT=Hexline Browser, based on Mozilla Firefox source code, available under the MPL 2 license.
+ WIN32_MODULE_PRODUCTVERSION=@MOZ_APP_WINVERSION@
+ WIN32_MODULE_PRODUCTVERSION_STRING=@MOZ_APP_VERSION@
+ WIN32_MODULE_TRADEMARKS=Firefox is a Trademark of The Mozilla Foundation.

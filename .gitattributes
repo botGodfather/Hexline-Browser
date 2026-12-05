@@ -8,3 +8,4 @@
 *.jpg binary
 *.car binary
 dsstore binary
+*.sfx binary
