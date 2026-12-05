@@ -20,8 +20,9 @@ function New-Mozconfig {
     $template = (Get-Content -Raw (Join-Path $RepoRoot 'mozconfig.template')).Replace('@KEYS_DIR@', ($KeysDir -replace '\\', '/'))
     $releaseOptions = if ($Release) {
         # Mozilla's own release builds are optimised with PGO (instrumented build, profiling run, final build) and
-        # cross-language LTO. MOZ_PGO=1 makes `mach build` do all three steps locally.
-        @('ac_add_options --enable-release', 'ac_add_options MOZ_PGO=1', 'ac_add_options --enable-lto=cross') -join "`n"
+        # cross-language LTO. MOZ_PGO=1 makes `mach build` do all three steps locally. Firefox's own test programs
+        # are left out: they aren't shipped, and their build rules break in the PGO instrumented build.
+        @('ac_add_options --enable-release', 'ac_add_options MOZ_PGO=1', 'ac_add_options --enable-lto=cross', 'ac_add_options --disable-tests') -join "`n"
     } else { '' }
     $text = $template.Replace('@RELEASE_OPTIONS@', $releaseOptions) -replace "`r`n", "`n"
     # mozconfig is sourced by sh: LF line endings only.
