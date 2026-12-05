@@ -1,4 +1,4 @@
-# Builds Hexline Browser from an overlaid Firefox source tree with Mozilla's own tools (MozillaBuild + mach).
+﻿# Builds Hexline Browser from an overlaid Firefox source tree with Mozilla's own tools (MozillaBuild + mach).
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -13,7 +13,10 @@ function New-Mozconfig {
         [Parameter(Mandatory)][string]$OutFile,
         [switch]$Release
     )
-    $template = Get-Content -Raw (Join-Path $RepoRoot 'mozconfig.template')
+    foreach ($key in @('safebrowsing.key')) {
+        if (-not (Test-Path (Join-Path $KeysDir $key))) { throw "Missing key file $key in $KeysDir." }
+    }
+    $template = (Get-Content -Raw (Join-Path $RepoRoot 'mozconfig.template')).Replace('@KEYS_DIR@', ($KeysDir -replace '\\', '/'))
     $releaseOptions = if ($Release) {
         # Mozilla's own release builds are optimised with PGO (instrumented build, profiling run, final build) and
         # cross-language LTO. MOZ_PGO=1 makes `mach build` do all three steps locally.
@@ -53,12 +56,65 @@ function Invoke-MozShell {
     }
 }
 
+# A browser still running from the objdir locks its DLLs and makes the link step fail ("Access is denied").
+# Only processes started from inside ObjDir are stopped; an installed Hexline Browser is never touched.
+function Stop-ObjDirProcesses {
+    param([string]$ObjDir = $script:ObjDir)
+    $root = [IO.Path]::GetFullPath($ObjDir).TrimEnd('\') + '\'
+    Get-Process -ErrorAction SilentlyContinue |
+        Where-Object { try { $_.Path -and $_.Path.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) } catch { $false } } |
+        Stop-Process -Force -ErrorAction SilentlyContinue
+}
+
 function Invoke-FirefoxBuild {
     param([Parameter(Mandatory)][string]$SourceDir, [Parameter(Mandatory)][string]$Mozconfig)
+    Stop-ObjDirProcesses
     $log = Join-Path $script:LogDir ("build-{0:yyyyMMdd-HHmmss}.log" -f (Get-Date))
     $code = Invoke-MozShell -Command "cd '$(ConvertTo-MsysPath $SourceDir)' && ./mach build" -LogFile $log -Environment @{ MOZCONFIG = $Mozconfig }
     if ($code -ne 0) { throw "mach build failed (exit $code). Log: $log" }
     $script:ObjDir
+}
+
+# Checks out one locale from Mozilla's translation monorepo at the revision this Firefox release pins
+# (browser/locales/l10n-changesets.json), sparse and blob-filtered so only that locale's files are downloaded.
+function Get-FirefoxL10n {
+    param(
+        [Parameter(Mandatory)][string]$SourceDir,
+        [string]$Locale = 'nb-NO',
+        [string]$L10nBase = 'C:\hb\l10n',
+        [string]$RepoUrl = 'https://github.com/mozilla-l10n/firefox-l10n'
+    )
+    $changesets = Get-Content -Raw (Join-Path $SourceDir 'browser\locales\l10n-changesets.json') | ConvertFrom-Json
+    $entry = $changesets.PSObject.Properties[$Locale]
+    if (-not $entry -or -not $entry.Value.revision) { throw "Firefox pins no l10n revision for $Locale." }
+    $rev = $entry.Value.revision
+
+    $git = { param([string[]]$a) $ErrorActionPreference = 'Continue'; $out = & git -C $L10nBase -c core.autocrlf=false @a 2>&1; if ($LASTEXITCODE) { throw "git $($a -join ' ') failed:`n$($out | Out-String)" } }
+    if (-not (Test-Path (Join-Path $L10nBase '.git'))) {
+        New-Item -ItemType Directory -Force $L10nBase | Out-Null
+        & $git @('init', '-q')
+        & $git @('config', 'core.autocrlf', 'false')
+        & $git @('remote', 'add', 'origin', $RepoUrl)
+        & $git @('sparse-checkout', 'set', '--no-cone', "/$Locale/")
+    }
+    & $git @('fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', $rev)
+    & $git @('checkout', '-q', '--force', $rev)
+    $L10nBase
+}
+
+# Packages the build with en-US + Norwegian (one multi-locale package) and builds the Windows installer from it.
+function Invoke-FirefoxPackage {
+    param([Parameter(Mandatory)][string]$SourceDir, [string]$Mozconfig = 'C:/hb/mozconfig', [string[]]$Locales = @('nb-NO'))
+    $null = Get-FirefoxL10n -SourceDir $SourceDir -Locale $Locales[0]
+    $log = Join-Path $script:LogDir ("package-{0:yyyyMMdd-HHmmss}.log" -f (Get-Date))
+    $multi = $Locales -join ' '
+    $src = ConvertTo-MsysPath $SourceDir
+    $cmd = "cd '$src' && ./mach package-multi-locale --locales en-US $multi && MOZ_CHROME_MULTILOCALE='$multi' ./mach build installer"
+    $code = Invoke-MozShell -Command $cmd -LogFile $log -Environment @{ MOZCONFIG = $Mozconfig }
+    if ($code -ne 0) { throw "Packaging failed (exit $code). Log: $log" }
+    $installer = Get-ChildItem (Join-Path $script:ObjDir 'dist\install\sea') -Filter '*.installer.exe' | Sort-Object LastWriteTime | Select-Object -Last 1
+    if (-not $installer) { throw "Packaging finished but no installer was found. Log: $log" }
+    @{ PackageDir = (Join-Path $script:ObjDir 'dist\hexline'); InstallerPath = $installer.FullName; Log = $log }
 }
 
 function Get-BuiltBrowserExe {
@@ -66,4 +122,4 @@ function Get-BuiltBrowserExe {
     Join-Path $ObjDir 'dist\bin\hexline.exe'
 }
 
-Export-ModuleMember -Function New-Mozconfig, Invoke-MozShell, Invoke-FirefoxBuild, Get-BuiltBrowserExe
+Export-ModuleMember -Function New-Mozconfig, Invoke-MozShell, Invoke-FirefoxBuild, Get-FirefoxL10n, Invoke-FirefoxPackage, Stop-ObjDirProcesses, Get-BuiltBrowserExe

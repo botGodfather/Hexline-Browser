@@ -33,3 +33,42 @@ pref("devtools.selfxss.count", 5);
 
 // Hexline theme on new profiles (registered as built-in by patches/020-builtin-hexline-theme.patch).
 pref("extensions.activeThemeID", "hexline-theme@rosvold.dev");
+
+// ---- Hexline privacy defaults ----
+// No telemetry, health reports or data submission.
+pref("datareporting.healthreport.uploadEnabled", false);
+pref("datareporting.policy.dataSubmissionEnabled", false);
+pref("toolkit.telemetry.enabled", false);
+pref("toolkit.telemetry.unified", false);
+pref("toolkit.telemetry.archive.enabled", false);
+pref("toolkit.telemetry.server", "");
+pref("browser.newtabpage.activity-stream.feeds.telemetry", false);
+pref("browser.newtabpage.activity-stream.telemetry", false);
+// No Mozilla studies, experiments or recommendations.
+pref("app.shield.optoutstudies.enabled", false);
+pref("app.normandy.enabled", false);
+pref("app.normandy.api_url", "");
+pref("messaging-system.rsexperimentloader.enabled", false);
+pref("browser.discovery.enabled", false);
+pref("extensions.htmlaboutaddons.recommendations.enabled", false);
+// No sponsored content or Pocket.
+pref("browser.newtabpage.activity-stream.showSponsored", false);
+pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
+pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
+pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false);
+pref("extensions.pocket.enabled", false);
+// New tab default tiles come from our own list (patches/030), not from Mozilla's remote settings.
+pref("browser.topsites.useRemoteSetting", false);
+// No crash report submission (the crash reporter is also left out of the build).
+pref("browser.crashReports.unsubmittedCheck.autoSubmit2", false);
+// No network geolocation lookups (that would go to a Google location service).
+pref("geo.provider.network.url", "");
+// Safe Browsing stays on, with Hexline's own key (see mozconfig.template).
+pref("browser.safebrowsing.malware.enabled", true);
+pref("browser.safebrowsing.phishing.enabled", true);
+// Own add-ons (MultiTool) install without Mozilla's signature.
+pref("xpinstall.signatures.required", false);
+
+// English by default, whatever the Windows language; Norwegian (nb-NO) is bundled and can be chosen under Settings > Language.
+pref("intl.locale.requested", "en-US");

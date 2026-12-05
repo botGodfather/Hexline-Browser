@@ -6,7 +6,8 @@ Import-Module (Join-Path $PSScriptRoot 'Source.psm1')
 
 function Invoke-GitApply([string]$SourceDir, [string]$Patch, [string[]]$Extra = @()) {
     $ErrorActionPreference = 'Continue'
-    $out = & git -C $SourceDir apply --whitespace=nowarn @Extra $Patch 2>&1
+    # Firefox sources are LF; with core.autocrlf=true (Git for Windows' default) git apply would write CRLF.
+    $out = & git -C $SourceDir -c core.autocrlf=false -c core.eol=lf apply --whitespace=nowarn @Extra $Patch 2>&1
     @{ Ok = ($LASTEXITCODE -eq 0); Output = ($out | Out-String).Trim() }
 }
 

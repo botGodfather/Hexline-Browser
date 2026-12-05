@@ -6,4 +6,11 @@ ac_add_options --with-branding=browser/branding/hexline
 ac_add_options --with-distribution-id=dev.rosvold.hexline
 ac_add_options --enable-update-channel=release
 mk_add_options MOZ_OBJDIR=C:/hb/obj
+# Hexline's own Google Safe Browsing key (kept outside the repo; see New-Mozconfig).
+ac_add_options --with-google-safebrowsing-api-keyfile=@KEYS_DIR@/safebrowsing.key
+# Own add-ons (MultiTool) load without Mozilla's signature; no crash reports are collected.
+ac_add_options MOZ_REQUIRE_SIGNING=
+ac_add_options --disable-crashreporter
+# Translations (nb-NO) checked out by Get-FirefoxL10n at the revision this Firefox release pins.
+ac_add_options --with-l10n-base=C:/hb/l10n
 @RELEASE_OPTIONS@

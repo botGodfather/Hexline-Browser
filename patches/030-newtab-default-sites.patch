@@ -1,0 +1,39 @@
+--- a/browser/extensions/newtab/lib/DefaultSites.sys.mjs
++++ b/browser/extensions/newtab/lib/DefaultSites.sys.mjs
+@@ -2,11 +2,12 @@
+  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
+  * You can obtain one at http://mozilla.org/MPL/2.0/. */
+ 
++// Hexline Browser: Mozilla's add-on store is left out of the default new tab tiles.
+ const DEFAULT_SITES_MAP = new Map([
+   // This first item is the global list fallback for any unexpected geos
+   [
+     "",
+-    "https://www.wikipedia.org/,https://www.youtube.com/,https://www.reddit.com/,https://addons.mozilla.org",
++    "https://www.wikipedia.org/,https://www.youtube.com/,https://www.reddit.com/",
+   ],
+   [
+     "US",
+@@ -14,7 +15,7 @@
+   ],
+   [
+     "CA",
+-    "https://www.wikipedia.org/,https://www.youtube.com/,https://www.reddit.com/,https://addons.mozilla.org",
++    "https://www.wikipedia.org/,https://www.youtube.com/,https://www.reddit.com/",
+   ],
+   [
+     "DE",
+@@ -22,11 +23,11 @@
+   ],
+   [
+     "PL",
+-    "https://www.wikipedia.org/,https://www.youtube.com/,https://www.reddit.com/,https://addons.mozilla.org",
++    "https://www.wikipedia.org/,https://www.youtube.com/,https://www.reddit.com/",
+   ],
+   [
+     "RU",
+-    "https://www.wikipedia.org/,https://www.youtube.com/,https://www.reddit.com/,https://addons.mozilla.org",
++    "https://www.wikipedia.org/,https://www.youtube.com/,https://www.reddit.com/",
+   ],
+   [
+     "GB",
