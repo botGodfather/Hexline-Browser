@@ -72,3 +72,21 @@ pref("xpinstall.signatures.required", false);
 
 // English by default, whatever the Windows language; Norwegian (nb-NO) is bundled and can be chosen under Settings > Language.
 pref("intl.locale.requested", "en-US");
+
+// ---- Never Mozilla's update server ----
+// Browser updates come from Hexline's own feed (patches/040). System add-on updates would let Mozilla push its own
+// add-ons into Hexline Browser outside Hexline's releases, so they are off.
+pref("extensions.systemAddon.update.enabled", false);
+pref("extensions.systemAddon.update.url", "");
+// Media plugins (Widevine, OpenH264) come from the lists built into the browser instead (media.gmp-manager.
+// allowLocalSources): Widevine from Google, OpenH264 from Cisco.
+pref("media.gmp-manager.url", "");
+
+// ---- No Mozilla product promotions ----
+pref("browser.preferences.moreFromMozilla", false);
+pref("browser.vpn_promo.enabled", false);
+pref("identity.fxaccounts.toolbar.pxiToolbarEnabled", false);
+
+// Safe Browsing's remote download check would send the address and hash of every downloaded program to Google;
+// the local list check (on above) stays.
+pref("browser.safebrowsing.downloads.remote.enabled", false);

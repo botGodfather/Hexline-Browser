@@ -6,6 +6,42 @@ $ErrorActionPreference = 'Stop'
 foreach ($m in 'Source', 'Overlay', 'Build', 'Update', 'Publish') { Import-Module (Join-Path $PSScriptRoot "$m.psm1") }
 
 $script:WorkRoot = 'C:\hb'
+$script:LockStream = $null
+$script:LockDepth = 0
+
+# One build at a time across the nightly job, the logon catch-up and a manual release.ps1. The lock is an open file
+# handle (no sharing), so Windows releases it when the process ends, however it ends. Re-entrant within a process.
+function Enter-ReleaseLock {
+    param([string]$LockFile = 'C:\hb\release.lock')
+    if ($script:LockDepth -gt 0) { $script:LockDepth++; return $true }
+    New-Item -ItemType Directory -Force (Split-Path $LockFile) | Out-Null
+    try { $script:LockStream = [IO.File]::Open($LockFile, 'OpenOrCreate', 'ReadWrite', 'None') }
+    catch [IO.IOException] { return $false }
+    $script:LockDepth = 1
+    $true
+}
+
+function Exit-ReleaseLock {
+    if ($script:LockDepth -le 0) { return }
+    $script:LockDepth--
+    if ($script:LockDepth -eq 0) { $script:LockStream.Dispose(); $script:LockStream = $null }
+}
+
+# Releases are public and must match a public commit: only from a clean main that equals origin/main.
+function Assert-ReleasableRepo {
+    param([Parameter(Mandatory)][string]$RepoRoot)
+    $ErrorActionPreference = 'Continue'
+    $branch = (& git -C $RepoRoot rev-parse --abbrev-ref HEAD).Trim()
+    if ($branch -ne 'main') { throw "Releases are built from main only (the repo is on '$branch')." }
+    $dirty = & git -C $RepoRoot status --porcelain --untracked-files=no
+    if ($dirty) { throw "The repo has uncommitted changes; commit or stash them before a release:`n$($dirty -join "`n")" }
+    if ((& git -C $RepoRoot remote) -contains 'origin') {
+        & git -C $RepoRoot fetch -q origin main 2>&1 | Out-Null
+        if ($LASTEXITCODE) { throw 'git fetch origin main failed.' }
+        $head = (& git -C $RepoRoot rev-parse HEAD).Trim(); $remote = (& git -C $RepoRoot rev-parse origin/main).Trim()
+        if ($head -ne $remote) { throw "main ($head) is not the same as origin/main ($remote); push or pull first." }
+    }
+}
 
 # Release builds always start from a fresh source unpack and an empty objdir: generated files such as the exe
 # version resources are not rebuilt when branding changes, so an old objdir can leak stale names into a release.
@@ -36,7 +72,8 @@ function Invoke-SmokeTests {
         foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
     }
     if ($code -ne 0) {
-        $failed = (Select-String -Path $log -Pattern '^\s*✖ ' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique) -join '; '
+        # [char]0x2716 is node:test's failure mark; written as a char so the file's encoding can't garble it.
+        $failed = (Select-String -Path $log -Pattern "^\s*$([char]0x2716) " | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique) -join '; '
         throw "Browser tests failed: $failed. Log: $log"
     }
 }
@@ -55,8 +92,18 @@ function Invoke-HexlineRelease {
         [Parameter(Mandatory)][string]$RepoRoot,
         [Parameter(Mandatory)][string[]]$Notes,
         [string]$KeysDir = (Join-Path $env:LOCALAPPDATA 'Hexline\browser-keys'),
+        [string]$LockFile = 'C:\hb\release.lock',
         [switch]$DryRun
     )
+    if (-not (Enter-ReleaseLock -LockFile $LockFile)) { throw 'Another Hexline Browser build is running (release lock held).' }
+    try {
+        if (-not $DryRun) { Assert-ReleasableRepo -RepoRoot $RepoRoot }
+        Invoke-ReleaseSteps -RepoRoot $RepoRoot -Notes $Notes -KeysDir $KeysDir -DryRun:$DryRun
+    } finally { Exit-ReleaseLock }
+}
+
+function Invoke-ReleaseSteps {
+    param([string]$RepoRoot, [string[]]$Notes, [string]$KeysDir, [switch]$DryRun)
     $version = Read-HexlineVersion -Path (Join-Path $RepoRoot 'version.json')
     $releaseKey = Get-ReleaseKey -Version $version
 
@@ -80,4 +127,4 @@ function Invoke-HexlineRelease {
     $manifest
 }
 
-Export-ModuleMember -Function Invoke-HexlineRelease, Invoke-SmokeTests, Clear-BuildTree, Add-ReleaseTag
+Export-ModuleMember -Function Invoke-HexlineRelease, Invoke-SmokeTests, Clear-BuildTree, Add-ReleaseTag, Enter-ReleaseLock, Exit-ReleaseLock, Assert-ReleasableRepo

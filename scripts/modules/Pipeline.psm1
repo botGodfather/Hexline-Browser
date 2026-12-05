@@ -20,10 +20,9 @@ function Format-Version([string]$v) { if ($v -match '^\d+$') { "$v.0" } else { $
 
 function Get-PublishedRelease {
     param([string]$Bucket = 'hexline-releases', [string]$Prefix = 'browser/')
-    $r = Invoke-Wrangler @('r2', 'object', 'get', "$Bucket/$($Prefix)latest.json", '--remote', '--pipe')
-    $start = $r.Output.IndexOf('{'); $end = $r.Output.LastIndexOf('}')
-    if ($r.Code -ne 0 -or $start -lt 0 -or $end -le $start) { return $null }
-    $r.Output.Substring($start, $end - $start + 1) | ConvertFrom-Json
+    # Missing latest.json means nothing is published yet; any other read failure stops the run (Get-R2Json throws).
+    $json = Get-R2Json -Key "$($Prefix)latest.json" -Bucket $Bucket
+    if ($json) { $json | ConvertFrom-Json } else { $null }
 }
 
 function Push-RepoChanges {
@@ -50,33 +49,25 @@ function Send-HexlineFailureToast {
     }
 }
 
-# Only one run at a time (the night run and the catch-up run at logon can overlap). A lock whose process is gone
-# is stale and removed.
-function Enter-PipelineLock([string]$LockFile) {
-    if (Test-Path $LockFile) {
-        $holder = (Get-Content $LockFile -ErrorAction SilentlyContinue | Select-Object -First 1) -as [int]
-        if ($holder -and (Get-Process -Id $holder -ErrorAction SilentlyContinue)) { return $false }
-        Remove-Item $LockFile -Force
-    }
-    New-Item -ItemType Directory -Force (Split-Path $LockFile) | Out-Null
-    Set-Content -Path $LockFile -Value $PID
-    $true
-}
-
 function Invoke-HexlinePipeline {
     param(
         [Parameter(Mandatory)][string]$RepoRoot,
-        [string]$LockFile = 'C:\hb\pipeline.lock',
+        [string]$LockFile = 'C:\hb\release.lock',
         [string]$LogDir = 'C:\hb\logs',
         [switch]$DryRun
     )
-    if (-not (Enter-PipelineLock $LockFile)) { Write-Host "Another pipeline run holds $LockFile; exiting."; return 'locked' }
+    # One run at a time: the night run, the logon catch-up and a manual release.ps1 share one OS-held lock.
+    if (-not (Enter-ReleaseLock -LockFile $LockFile)) { Write-Host "Another Hexline Browser build is running; exiting."; return 'locked' }
+    # Unattended at 03:00: git must fail rather than wait for a sign-in prompt.
+    $env:GIT_TERMINAL_PROMPT = '0'; $env:GCM_INTERACTIVE = 'never'
     New-Item -ItemType Directory -Force $LogDir | Out-Null
     $log = Join-Path $LogDir ("pipeline-{0:yyyyMMdd-HHmmss}.log" -f (Get-Date))
     $versionFile = Join-Path $RepoRoot 'version.json'
-    $bumped = $false
+    $bumpCommitted = $false
+    $bumpWritten = $false
     try {
         Start-Transcript -Path $log -Append | Out-Null
+        Assert-ReleasableRepo -RepoRoot $RepoRoot
         $repoVersion = Read-HexlineVersion -Path $versionFile
         $latest = Get-LatestFirefoxVersion
         $published = Get-PublishedRelease
@@ -84,10 +75,15 @@ function Invoke-HexlinePipeline {
         Write-Host "Latest Firefox $latest; repo $($repoVersion.firefox) rev $($repoVersion.rev); action: $action"
         if ($action -eq 'skip') { return 'skip' }
 
-        $notes = @()
         if ($action -eq 'build-new-firefox' -and $repoVersion.firefox -ne $latest) {
             [IO.File]::WriteAllText($versionFile, "{`n  `"firefox`": `"$latest`",`n  `"rev`": 1`n}`n")
-            $bumped = $true
+            $bumpWritten = $true
+            if (-not $DryRun) {
+                # Committed before the build, so the release tag points at the commit the release is built from.
+                & git -C $RepoRoot commit -q --only -m "chore: Firefox $latest" -- version.json
+                if ($LASTEXITCODE) { throw 'Committing version.json failed.' }
+                $bumpCommitted = $true
+            }
             $notes = @("Based on Firefox $latest (security and stability fixes from Mozilla).")
         } else {
             $prev = & git -C $RepoRoot describe --tags --abbrev=0 --match 'v*' 2>$null
@@ -96,22 +92,17 @@ function Invoke-HexlinePipeline {
             if (-not $notes) { $notes = @("Hexline Browser $($repoVersion.firefox) rev $($repoVersion.rev).") }
         }
 
-        $null = Invoke-HexlineRelease -RepoRoot $RepoRoot -Notes $notes -DryRun:$DryRun
-
-        if ($bumped -and -not $DryRun) {
-            & git -C $RepoRoot add version.json
-            & git -C $RepoRoot commit -q -m "chore: Firefox $latest"
-            if ($LASTEXITCODE) { throw 'Committing version.json failed.' }
-            Push-RepoChanges -RepoRoot $RepoRoot
-        }
+        $null = Invoke-HexlineRelease -RepoRoot $RepoRoot -Notes $notes -LockFile $LockFile -DryRun:$DryRun
+        if ($bumpCommitted) { Push-RepoChanges -RepoRoot $RepoRoot }
         $action
     } catch {
-        if ($bumped) { & git -C $RepoRoot checkout -q -- version.json 2>$null }
+        if ($bumpCommitted) { & git -C $RepoRoot reset -q --keep HEAD~1 2>$null }
         Send-HexlineFailureToast -Message ($_.Exception.Message -split "`n")[0] -LogPath $log
         throw
     } finally {
+        if ($bumpWritten -and -not $bumpCommitted) { & git -C $RepoRoot checkout -q -- version.json 2>$null }
         try { Stop-Transcript | Out-Null } catch { }
-        Remove-Item $LockFile -Force -ErrorAction SilentlyContinue
+        Exit-ReleaseLock
     }
 }
 

@@ -19,7 +19,7 @@ if ($Remove) {
 }
 
 $pipeline = Join-Path $PSScriptRoot 'pipeline.ps1'
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$pipeline`"" -WorkingDirectory (Split-Path $PSScriptRoot)
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$pipeline`"" -WorkingDirectory (Split-Path $PSScriptRoot)
 $triggers = @(
     (New-ScheduledTaskTrigger -Daily -At '03:00'),
     (New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME")

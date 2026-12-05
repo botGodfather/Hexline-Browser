@@ -15,6 +15,17 @@ function Invoke-Wrangler {
     @{ Code = $LASTEXITCODE; Output = ($out | Out-String) }
 }
 
+# The JSON text of an R2 object, $null when it does not exist; any other failure (not logged in, network) throws,
+# so "couldn't read" is never taken for "not published".
+function Get-R2Json {
+    param([Parameter(Mandatory)][string]$Key, [string]$Bucket = 'hexline-releases')
+    $r = Invoke-Wrangler @('r2', 'object', 'get', "$Bucket/$Key", '--remote', '--pipe')
+    $start = $r.Output.IndexOf('{'); $end = $r.Output.LastIndexOf('}')
+    if ($r.Code -eq 0 -and $start -ge 0 -and $end -gt $start) { return $r.Output.Substring($start, $end - $start + 1) }
+    if ($r.Output -match 'does not exist|NoSuchKey|\b404\b') { return $null }
+    throw "Could not read $Bucket/$Key from R2 (exit $($r.Code)): $($r.Output.Trim())"
+}
+
 function New-ReleaseManifest {
     param(
         [Parameter(Mandatory)]$Version,
@@ -67,10 +78,25 @@ function Publish-HexlineRelease {
     )
     $base = $Manifest.key.Substring(0, $Manifest.key.LastIndexOf('/'))
 
-    # Refuse to publish over an existing release: a release key is published once.
-    $existing = Invoke-Wrangler @('r2', 'object', 'get', "$Bucket/$base/release.json", '--remote', '--pipe')
-    if ($existing.Code -eq 0 -and $existing.Output -match '\{') {
-        throw "Release $($Manifest.version) is already published ($base/release.json exists). Raise rev in version.json."
+    # A release key is published once. If its release.json is already there, either it is live (refuse) or the
+    # previous run stopped before latest.json (finish that run: point latest.json at the files already uploaded).
+    $existing = Get-R2Json -Key "$base/release.json" -Bucket $Bucket
+    if ($existing) {
+        $latest = Get-R2Json -Key "$($Prefix)latest.json" -Bucket $Bucket
+        $existingVersion = ([regex]::Match($existing, '"version"\s*:\s*"([^"]+)"')).Groups[1].Value
+        $latestVersion = if ($latest) { ([regex]::Match($latest, '"version"\s*:\s*"([^"]+)"')).Groups[1].Value } else { '' }
+        if ($latestVersion -eq $existingVersion) {
+            throw "Release $($Manifest.version) is already published ($base/release.json exists). Raise rev in version.json."
+        }
+        if ($DryRun) { Write-Host "Dry run: would point $($Prefix)latest.json at the already uploaded $existingVersion"; return }
+        $resume = Join-Path ([IO.Path]::GetTempPath()) ("hexline-latest-" + [guid]::NewGuid().ToString('N') + '.json')
+        try {
+            [IO.File]::WriteAllText($resume, $existing, (New-Object Text.UTF8Encoding $false))
+            $r = Invoke-Wrangler @('r2', 'object', 'put', "$Bucket/$($Prefix)latest.json", '--file', $resume, '--content-type', 'application/json', '--cache-control', 'no-cache', '--remote')
+            if ($r.Code -ne 0) { throw "Uploading $($Prefix)latest.json failed.`n$($r.Output)" }
+        } finally { Remove-Item $resume -ErrorAction SilentlyContinue }
+        Write-Host "Finished the earlier upload of ${existingVersion}: $($Prefix)latest.json now points at it."
+        return
     }
 
     $manifestPath = Join-Path ([IO.Path]::GetTempPath()) ("hexline-release-" + [guid]::NewGuid().ToString('N') + '.json')
@@ -91,4 +117,4 @@ function Publish-HexlineRelease {
     } finally { Remove-Item $manifestPath -ErrorAction SilentlyContinue }
 }
 
-Export-ModuleMember -Function Invoke-Wrangler, New-ReleaseManifest, Get-BuildId, Publish-HexlineRelease
+Export-ModuleMember -Function Invoke-Wrangler, Get-R2Json, New-ReleaseManifest, Get-BuildId, Publish-HexlineRelease

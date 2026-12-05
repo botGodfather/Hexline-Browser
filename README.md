@@ -34,5 +34,6 @@ move them with a file instead:
 ## Licence
 
 Hexline Browser is based on Firefox source code, which is under the [Mozilla Public License 2.0](LICENSE). The files
-in this repository are under the same licence. Firefox and the Firefox logo are trademarks of the Mozilla Foundation;
+in this repository are under the same licence, except `installer/7zSD.Win32.sfx`, which is Mozilla's build of the 7-Zip self-extractor (LGPL 2.1, see Firefox's
+`other-licenses/7zstub`) with Hexline's name and icon. Firefox and the Firefox logo are trademarks of the Mozilla Foundation;
 Hexline Browser is not made or endorsed by Mozilla.

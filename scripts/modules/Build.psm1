@@ -1,6 +1,7 @@
 ﻿# Builds Hexline Browser from an overlaid Firefox source tree with Mozilla's own tools (MozillaBuild + mach).
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSScriptRoot 'Overlay.psm1')
 
 $script:MozillaBuild = 'C:\mozilla-build'
 $script:ObjDir = 'C:\hb\obj'
@@ -102,6 +103,8 @@ function Get-FirefoxL10n {
     }
     & $git @('fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', $rev)
     & $git @('checkout', '-q', '--force', $rev)
+    # Same Hexline names for Firefox's feature terms as in en-US (Invoke-Overlay put the list next to the branding).
+    Set-BrandTerms -File (Join-Path $L10nBase "$Locale\toolkit\toolkit\branding\brandings.ftl") -TermsFile (Join-Path $SourceDir 'browser\branding\hexline\brand-terms.json')
     $L10nBase
 }
 

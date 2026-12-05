@@ -1,0 +1,29 @@
+--- a/toolkit/mozapps/installer/windows/nsis/common.nsh
++++ b/toolkit/mozapps/installer/windows/nsis/common.nsh
+@@ -5513,7 +5513,8 @@
+         ; We'll check the user's permission level later on to determine the
+         ; default install path (which will be the real install path for /S).
+         ; If an INI file is used, we try to elevate down that path when needed.
+-        ${ElevateUAC}
++        ; Hexline Browser: no elevation up front. The browser is not code-signed and has no maintenance service, so
++        ; a per-machine install would need a UAC prompt for every update; it installs per user instead.
+       ${EndIf}
+ 
+       Pop $R4
+--- a/browser/installer/windows/nsis/installer.nsi
++++ b/browser/installer/windows/nsis/installer.nsi
+@@ -159,11 +159,9 @@
+ 
+ Name "${BrandFullName}"
+ OutFile "setup.exe"
+-!ifdef HAVE_64BIT_BUILD
+-  InstallDir "$PROGRAMFILES64\${BrandFullName}\"
+-!else
+-  InstallDir "$PROGRAMFILES32\${BrandFullName}\"
+-!endif
++; Hexline Browser: installed per user (no admin rights, silent updates), like Firefox's own non-admin install.
++InstallDir "$LOCALAPPDATA\${BrandFullName}\"
++
+ ShowInstDetails nevershow
+ 
+ ################################################################################
