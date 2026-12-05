@@ -1,0 +1,9 @@
+# Hexline Browser build configuration. Rendered to a mozconfig by New-Mozconfig (scripts/modules/Build.psm1).
+ac_add_options --enable-application=browser
+ac_add_options --with-app-name=hexline
+ac_add_options --with-app-basename=HexlineBrowser
+ac_add_options --with-branding=browser/branding/hexline
+ac_add_options --with-distribution-id=dev.rosvold.hexline
+ac_add_options --enable-update-channel=release
+mk_add_options MOZ_OBJDIR=C:/hb/obj
+@RELEASE_OPTIONS@
