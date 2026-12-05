@@ -1,0 +1,57 @@
+{
+  "manifest_version": 2,
+
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "hexline-theme@rosvold.dev"
+    }
+  },
+
+  "name": "Hexline",
+  "description": "Hexline Browser's own look: charcoal surfaces with Hex Violet accents.",
+  "author": "Hexline",
+  "version": "1.0.0",
+  "icons": { "32": "icon.svg" },
+
+  "theme": {
+    "colors": {
+      "frame": "#0f0f12",
+      "frame_inactive": "#0f0f12",
+      "toolbar": "#141418",
+      "toolbar_text": "#f2f2f4",
+      "toolbar_field": "#1e1e23",
+      "toolbar_field_text": "#f2f2f4",
+      "toolbar_field_border_focus": "#6d4aff",
+      "toolbar_field_focus": "#1e1e23",
+      "toolbar_field_highlight": "#6d4aff",
+      "toolbar_field_highlight_text": "#ffffff",
+      "toolbar_top_separator": "#0f0f12",
+      "toolbar_bottom_separator": "#1e1e23",
+      "tab_selected": "#1e1e23",
+      "tab_text": "#f2f2f4",
+      "tab_background_text": "#c8c8ce",
+      "tab_line": "#6d4aff",
+      "tab_loading": "#6d4aff",
+      "icons": "#c8c8ce",
+      "icons_attention": "#a994ff",
+      "popup": "#141418",
+      "popup_text": "#f2f2f4",
+      "popup_border": "#1e1e23",
+      "popup_highlight": "#1e1838",
+      "popup_highlight_text": "#f2f2f4",
+      "sidebar": "#111114",
+      "sidebar_text": "#f2f2f4",
+      "sidebar_border": "#1e1e23",
+      "sidebar_highlight": "#6d4aff",
+      "sidebar_highlight_text": "#ffffff",
+      "ntp_background": "#0f0f12",
+      "ntp_text": "#f2f2f4",
+      "button_background_hover": "#1e1e23",
+      "button_background_active": "#1e1838"
+    },
+    "properties": {
+      "color_scheme": "dark",
+      "content_color_scheme": "auto"
+    }
+  }
+}
