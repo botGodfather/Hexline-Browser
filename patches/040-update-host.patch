@@ -1,0 +1,12 @@
+--- a/build/moz.build
++++ b/build/moz.build
+@@ -92,7 +92,8 @@
+         if CONFIG[var]:
+             appini_defines[var] = True
+ 
+-    appini_defines["MOZ_APPUPDATE_HOST"] = "aus5.mozilla.org"
++    # Hexline Browser: updates come from Hexline's own feed, never from Mozilla's update server.
++    appini_defines["MOZ_APPUPDATE_HOST"] = "hexlinebrowser.rosvold.dev"
+     if CONFIG["MOZ_APPUPDATE_HOST"]:
+         appini_defines["MOZ_APPUPDATE_HOST"] = CONFIG["MOZ_APPUPDATE_HOST"]
+ 

@@ -53,8 +53,11 @@ function Get-GpgPath {
     throw "Git for Windows' gpg not found at $git."
 }
 
+# Full path of Path, relative to PowerShell's current location (not the process directory .NET uses).
+function Resolve-FullPath([string]$Path) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path) }
+
 function ConvertTo-MsysPath([string]$Path) {
-    $full = [IO.Path]::GetFullPath($Path)
+    $full = Resolve-FullPath $Path
     '/' + $full.Substring(0, 1).ToLowerInvariant() + ($full.Substring(2) -replace '\\', '/')
 }
 
