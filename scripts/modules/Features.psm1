@@ -104,11 +104,14 @@ function Add-FluentStrings {
 function Add-HexlineComponents {
     param([Parameter(Mandatory)][string]$SourceDir, [Parameter(Mandatory)][string]$RepoRoot, [string]$Cache)
     if (-not $Cache) { $Cache = Join-Path (Split-Path (Split-Path $SourceDir)) 'downloads\addons' }
-    $component = Join-Path $SourceDir 'browser\components\hexline'
-    if (Test-Path $component) { Remove-Item -Recurse -Force $component }
-    New-Item -ItemType Directory -Force $component | Out-Null
-    Copy-Item -Path (Join-Path $RepoRoot 'components\hexline\*') -Destination $component -Recurse -Force
-    Add-BuiltinAddons -ComponentDir $component -Cache $Cache
+    $from = Join-Path $RepoRoot 'components\hexline'
+    if (Test-Path $from) {
+        $component = Join-Path $SourceDir 'browser\components\hexline'
+        if (Test-Path $component) { Remove-Item -Recurse -Force $component }
+        New-Item -ItemType Directory -Force $component | Out-Null
+        Copy-Item -Path (Join-Path $from '*') -Destination $component -Recurse -Force
+        Add-BuiltinAddons -ComponentDir $component -Cache $Cache
+    }
     # Replacement artwork (Hexline instead of Firefox's fox), at the same paths as the files they replace.
     $overrides = Join-Path $RepoRoot 'overrides'
     if (Test-Path $overrides) {
