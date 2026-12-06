@@ -21,6 +21,10 @@ export const DEFAULTS = {
   "extensions.getAddons.link.url": "about:addons",
   // Ctrl+Tab goes through tabs in last-used order with previews (the design's tab switcher).
   "browser.ctrlTab.sortByRecentlyUsed": true,
+  // Find in page highlights every match (the find bar has no Highlight All box in the design).
+  "findbar.highlightAll": true,
+  // Reader view in the design's dark colours.
+  "reader.color_scheme": "dark",
   // Firefox's AI chatbot features (selection shortcut, "Ask an AI chatbot") use Claude, like the Claude panel.
   "browser.ml.chat.provider": "https://claude.ai/new",
 };
