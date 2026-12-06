@@ -27,6 +27,8 @@ export const HEXLINE_DEFAULTS = {
   "hexline.webPanels.show": true,
   // Glance (HexlineGlance.sys.mjs): Shift+click on a link previews it over the window instead of a new window.
   "hexline.glance.enabled": true,
+  // Ctrl+Tab opens Hexline's tab switcher (HexlineSwitcher.sys.mjs); off: Firefox's own Ctrl+Tab.
+  "hexline.switcher.enabled": true,
   // Compact mode (HexlineChrome.sys.mjs): sidebar and top bar hidden, a floating address pill.
   "hexline.compact": false,
 
@@ -74,8 +76,8 @@ export const DEFAULTS = {
   "extensions.getAddons.showPane": true,
   "extensions.ui.lastCategory": "addons://discover/",
   "extensions.getAddons.link.url": "about:addons",
-  // Ctrl+Tab goes through tabs in last-used order with previews (the design's tab switcher).
-  "browser.ctrlTab.sortByRecentlyUsed": true,
+  // Ctrl+Tab is Hexline's own switcher (HexlineSwitcher.sys.mjs); Firefox's preview panel stays off.
+  "browser.ctrlTab.sortByRecentlyUsed": false,
   // Find in page highlights every match (the find bar has no Highlight All box in the design).
   "findbar.highlightAll": true,
   // Reader view in the design's dark colours.

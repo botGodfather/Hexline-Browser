@@ -11,6 +11,10 @@ const SHEET = "chrome://browser/content/hexline/chrome.css";
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   HexlineGlance: "resource:///modules/hexline/HexlineGlance.sys.mjs",
+  HexlineMenu: "resource:///modules/hexline/HexlineMenu.sys.mjs",
+  HexlineSelection: "resource:///modules/hexline/HexlineSelection.sys.mjs",
+  HexlineSiteInfo: "resource:///modules/hexline/HexlineSiteInfo.sys.mjs",
+  HexlineSwitcher: "resource:///modules/hexline/HexlineSwitcher.sys.mjs",
   HexlinePanels: "resource:///modules/hexline/HexlinePanels.sys.mjs",
   HexlineWorkspaces: "resource:///modules/hexline/HexlineWorkspaces.sys.mjs",
 });
@@ -104,6 +108,10 @@ export const HexlineChrome = {
       lazy.HexlineWorkspaces.onWindowReady(window);
       lazy.HexlinePanels.onWindowReady(window);
       lazy.HexlineGlance.onWindowReady(window);
+      lazy.HexlineMenu.onWindowReady(window);
+      lazy.HexlineSiteInfo.onWindowReady(window);
+      lazy.HexlineSelection.onWindowReady(window);
+      lazy.HexlineSwitcher.onWindowReady(window);
     } catch (e) {
       console.error("Hexline window setup failed", e);
     }
