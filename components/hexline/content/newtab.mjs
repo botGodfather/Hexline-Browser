@@ -10,6 +10,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
 });
 
 const SHORTCUT_COUNT = 6;
@@ -95,8 +96,13 @@ function dateLine() {
 
 async function engineName() {
   try {
-    await Services.search.init();
-    let engine = isPrivate() ? await Services.search.getDefaultPrivate() : await Services.search.getDefault();
+    let search = lazy.SearchService;
+    await search.init();
+    let engine = null;
+    if (isPrivate()) {
+      engine = await search.getDefaultPrivate().catch(() => null);
+    }
+    engine ??= await search.getDefault();
     return engine?.name || "the web";
   } catch {
     return "the web";

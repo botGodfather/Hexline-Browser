@@ -19,6 +19,10 @@ export const DEFAULTS = {
   "extensions.getAddons.showPane": true,
   "extensions.ui.lastCategory": "addons://discover/",
   "extensions.getAddons.link.url": "about:addons",
+  // Ctrl+Tab goes through tabs in last-used order with previews (the design's tab switcher).
+  "browser.ctrlTab.sortByRecentlyUsed": true,
+  // Firefox's AI chatbot features (selection shortcut, "Ask an AI chatbot") use Claude, like the Claude panel.
+  "browser.ml.chat.provider": "https://claude.ai/new",
 };
 
 export const HexlineDefaults = {

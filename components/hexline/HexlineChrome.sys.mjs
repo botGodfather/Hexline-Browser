@@ -89,6 +89,7 @@ export const HexlineChrome = {
       this.addSidebarBottom(window);
       this.styleSidebarLauncher(window);
       this.setUpCompactMode(window);
+      this.usePrivateNewTab(window);
     } catch (e) {
       console.error("Hexline window setup failed", e);
     }
@@ -128,6 +129,29 @@ export const HexlineChrome = {
       }
     });
     target.append(title);
+  },
+
+  // Private windows open on Firefox's about:privatebrowsing; Hexline's new tab page has its own private version,
+  // so that page is swapped for it whenever it loads in a private window.
+  usePrivateNewTab(window) {
+    let { gBrowser } = window;
+    if (window.document.documentElement.getAttribute("privatebrowsingmode") !== "temporary") {
+      return;
+    }
+    let swap = browser => {
+      let url = window.BROWSER_NEW_TAB_URL;
+      if (url && url !== "about:privatebrowsing" && browser.currentURI?.spec === "about:privatebrowsing") {
+        browser.fixupAndLoadURIString(url, {
+          triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+        });
+      }
+    };
+    gBrowser.addTabsProgressListener({
+      onLocationChange: browser => swap(browser),
+    });
+    for (let tab of gBrowser.tabs) {
+      swap(tab.linkedBrowser);
+    }
   },
 
   // Split view (Firefox's own), in the top bar before Extensions.
