@@ -20,8 +20,6 @@ EXTRA_JS_MODULES.hexline += [
 
 EXTRA_COMPONENTS += ["Hexline.manifest"]
 
-JS_PREFERENCE_FILES += ["hexline-features.js"]
-
 JAR_MANIFESTS += ["jar.mn"]
 
 # uBlock Origin and Dark Reader as built-in add-ons (generated from builtin-addons.json).

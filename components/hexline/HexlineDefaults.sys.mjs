@@ -2,10 +2,65 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Firefox prefs with Hexline defaults. Set on the default branch at start-up, before the first window: a prefs file
-// in the component would be read before Firefox's firefox.js and lose. A value the user changed is kept.
+// Default prefs: Hexline's own (hexline.*) and Firefox prefs Hexline sets differently. Set on the default branch at
+// start-up, before the first window. Not a prefs file: Firefox's installer only packages its own prefs files, and a
+// component prefs file would be read before firefox.js and lose anyway. A value the user changed is kept.
 
 import { NEWTAB_URL } from "resource:///modules/hexline/HexlineNewTab.sys.mjs";
+
+export const HEXLINE_DEFAULTS = {
+  // Hexline Browser feature defaults (browser/components/hexline).
+  // Force dark pages: the built-in Dark Reader darkens every site. Settings > Appearance > Force dark pages.
+  "hexline.forceDark.enabled": true,
+  // A short Hexline sound when a tab opens and a different one when it closes. Settings > Tabs and browsing.
+  "hexline.tabSounds.enabled": true,
+  // Loudness of the tab sounds, 0-100.
+  "hexline.tabSounds.volume": 40,
+
+  // Hexline's new tab and home page (HexlineNewTab.sys.mjs).
+  "hexline.newtab.enabled": true,
+  // Name in the new tab greeting ("Good morning, <name>"); empty: no name.
+  "hexline.userName": "",
+  // Ctrl+1..9 switch workspaces (HexlineWorkspaces.sys.mjs); off: Firefox's jump to tab 1..9.
+  "hexline.workspaces.shortcuts": true,
+  // The web panel rail at the far left (HexlinePanels.sys.mjs).
+  "hexline.webPanels.show": true,
+  // Glance (HexlineGlance.sys.mjs): Shift+click on a link previews it over the window instead of a new window.
+  "hexline.glance.enabled": true,
+  // Compact mode (HexlineChrome.sys.mjs): sidebar and top bar hidden, a floating address pill.
+  "hexline.compact": false,
+
+  // Claude AI (Settings > Claude AI; HexlineClaude.sys.mjs). Off: no Claude panel.
+  "hexline.claude.enabled": true,
+  // "account": the Claude panel is claude.ai with the user's plan. "api": Hexline's own chat with the user's API key,
+  // which is kept in the login manager, never in prefs.
+  "hexline.claude.connection": "account",
+  // Set when the stored API key last answered /v1/models.
+  "hexline.claude.keyWorks": false,
+  // Token budgets Hexline keeps for an API key (it has no limits of its own), over 5 hours and 7 days.
+  "hexline.claude.budget5h": 200000,
+  "hexline.claude.budgetWeek": 2000000,
+  // A notice in the Claude panel when either budget passes this percentage.
+  "hexline.claude.warnAt": 80,
+  // The model new chats start with, the ones in the panel's picker (JSON list; empty: Hexline's four) and model IDs
+  // added by hand (JSON list).
+  "hexline.claude.defaultModel": "claude-opus-5-5",
+  "hexline.claude.pickerModels": "",
+  "hexline.claude.customModels": "",
+  "hexline.claude.showOlder": false,
+  // Models for quick tasks: selected text, summarising a page, flashcards.
+  "hexline.claude.model.selection": "claude-haiku-4-5",
+  "hexline.claude.model.summarise": "claude-sonnet-4-6",
+  "hexline.claude.model.flashcards": "claude-opus-4-8",
+  // Extended thinking: "off", "auto" or "always"; the budget is for models that take a fixed one.
+  "hexline.claude.thinking": "auto",
+  "hexline.claude.thinkingBudget": 16000,
+  "hexline.claude.showThinking": true,
+  // Whether the chat may send the page you are on: "ask" (the This page chip decides), "always" or "never".
+  "hexline.claude.sharePage": "ask",
+  // The Ask Claude button on selected text.
+  "hexline.claude.selectionButton": true,
+};
 
 export const DEFAULTS = {
   // Vertical tabs in the sidebar, as in the Hexline design; no pinned-tabs promo (it had a fox).
@@ -32,7 +87,7 @@ export const DEFAULTS = {
 export const HexlineDefaults = {
   init() {
     let branch = Services.prefs.getDefaultBranch("");
-    for (let [name, value] of Object.entries(DEFAULTS)) {
+    for (let [name, value] of Object.entries({ ...HEXLINE_DEFAULTS, ...DEFAULTS })) {
       switch (typeof value) {
         case "boolean":
           branch.setBoolPref(name, value);
