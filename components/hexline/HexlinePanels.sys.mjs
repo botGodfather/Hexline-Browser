@@ -7,6 +7,7 @@
 // window is open so chats stay where they were. The list is in hexline.webPanels (JSON); private windows have none.
 
 const PREF = "hexline.webPanels";
+const SHOW_PREF = "hexline.webPanels.show";
 const XHTML = "http://www.w3.org/1999/xhtml";
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -114,7 +115,17 @@ class WindowPanels {
     this.render();
     this.prefObserver = () => this.render();
     Services.prefs.addObserver(PREF, this.prefObserver);
-    window.addEventListener("unload", () => Services.prefs.removeObserver(PREF, this.prefObserver), { once: true });
+    this.showObserver = () => this.applyShown();
+    Services.prefs.addObserver(SHOW_PREF, this.showObserver);
+    window.addEventListener(
+      "unload",
+      () => {
+        Services.prefs.removeObserver(PREF, this.prefObserver);
+        Services.prefs.removeObserver(SHOW_PREF, this.showObserver);
+      },
+      { once: true }
+    );
+    this.applyShown();
     // Clicking in the page closes an unpinned panel.
     window.gBrowser.tabpanels.addEventListener("mousedown", () => {
       if (this.openId && !this.pinned) {
@@ -171,7 +182,15 @@ class WindowPanels {
     let sidebar = doc.getElementById("sidebar-container");
     browserBox.prepend(this.rail);
     sidebar.after(this.panel);
-    doc.documentElement.setAttribute("hexline-rail", "true");
+  }
+
+  // hexline.webPanels.show: the rail (and any open panel) come and go with the setting.
+  applyShown() {
+    let shown = Services.prefs.getBoolPref(SHOW_PREF, true);
+    this.document.documentElement.toggleAttribute("hexline-rail", shown);
+    if (!shown && this.openId) {
+      this.close();
+    }
   }
 
   render() {

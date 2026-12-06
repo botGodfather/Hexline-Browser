@@ -9,11 +9,12 @@
        "browserTheme",
        "browserIconEntry",
        "windowDensity",
-@@ -500,6 +502,8 @@
+@@ -500,6 +502,9 @@
      groupIds: [
        "browserLayout",
        "tabs",
 +      // Hexline Browser (config/hexline.mjs).
++      "hexlineWorkspaces",
 +      "hexlineTabSounds",
        "pageNavigation",
        "keyboardShortcuts",

@@ -20,3 +20,13 @@ hexline-tab-sounds-volume-normal =
     .label = Normal
 hexline-tab-sounds-volume-loud =
     .label = Loud
+
+hexline-workspaces-group =
+    .label = Workspaces and web panels
+    .description = Workspaces keep their own tabs; switch with the workspace name at the top of the sidebar. Web panels keep sites like Claude or Discord beside the page.
+hexline-workspaces-shortcuts =
+    .label = Ctrl+1 to Ctrl+9 switch workspaces
+    .description = Turn off to have them jump to tab 1 to 9 instead.
+hexline-web-panels-toggle =
+    .label = Show the web panel rail
+    .description = Right-click a panel to remove it; the + button adds the site you are on.

@@ -15,6 +15,10 @@ pref("hexline.tabSounds.volume", 40);
 pref("hexline.newtab.enabled", true);
 // Name in the new tab greeting ("Good morning, <name>"); empty: no name.
 pref("hexline.userName", "");
+// Ctrl+1..9 switch workspaces (HexlineWorkspaces.sys.mjs); off: Firefox's jump to tab 1..9.
+pref("hexline.workspaces.shortcuts", true);
+// The web panel rail at the far left (HexlinePanels.sys.mjs).
+pref("hexline.webPanels.show", true);
 // Compact mode (HexlineChrome.sys.mjs): sidebar and top bar hidden, a floating address pill.
 pref("hexline.compact", false);
 

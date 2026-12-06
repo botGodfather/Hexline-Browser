@@ -243,6 +243,9 @@ class WindowWorkspaces {
   }
 
   handleKey(e) {
+    if (!Services.prefs.getBoolPref("hexline.workspaces.shortcuts", true)) {
+      return;
+    }
     if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) {
       return;
     }

@@ -16,6 +16,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 Preferences.addAll([
+  { id: "hexline.workspaces.shortcuts", type: "bool" },
+  { id: "hexline.webPanels.show", type: "bool" },
   { id: "hexline.forceDark.enabled", type: "bool" },
   { id: "hexline.tabSounds.enabled", type: "bool" },
   { id: "hexline.tabSounds.volume", type: "int" },
@@ -24,6 +26,16 @@ Preferences.addAll([
 Preferences.addSetting({
   id: "hexlineForceDark",
   pref: "hexline.forceDark.enabled",
+});
+
+Preferences.addSetting({
+  id: "hexlineWorkspaceShortcuts",
+  pref: "hexline.workspaces.shortcuts",
+});
+
+Preferences.addSetting({
+  id: "hexlineWebPanels",
+  pref: "hexline.webPanels.show",
 });
 
 Preferences.addSetting({
@@ -58,6 +70,23 @@ SettingGroupManager.registerGroups({
       {
         id: "hexlineForceDark",
         l10nId: "hexline-force-dark-toggle",
+        control: "moz-toggle",
+      },
+    ],
+  },
+  hexlineWorkspaces: {
+    l10nId: "hexline-workspaces-group",
+    iconSrc: "chrome://browser/skin/tabs.svg",
+    headingLevel: 2,
+    items: [
+      {
+        id: "hexlineWorkspaceShortcuts",
+        l10nId: "hexline-workspaces-shortcuts",
+        control: "moz-toggle",
+      },
+      {
+        id: "hexlineWebPanels",
+        l10nId: "hexline-web-panels-toggle",
         control: "moz-toggle",
       },
     ],
