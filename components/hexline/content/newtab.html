@@ -25,8 +25,10 @@
       <form class="search" id="search" role="search">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
         <label class="visually-hidden" for="q" id="q-label">Search Google or type an address</label>
-        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search Google or type an address" />
+        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search Google or type an address"
+               role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false" />
         <kbd>CTRL L</kbd>
+        <ul class="suggestions" id="suggestions" role="listbox" aria-label="Suggestions" hidden></ul>
       </form>
 
       <nav class="shortcuts" id="shortcuts" aria-label="Shortcuts"></nav>

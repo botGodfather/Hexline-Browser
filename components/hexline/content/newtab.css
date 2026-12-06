@@ -96,6 +96,8 @@ h1 {
   gap: 12px;
   cursor: text;
   transition: box-shadow 120ms;
+  position: relative;
+  z-index: 5;
 }
 
 .search:focus-within {
@@ -379,4 +381,81 @@ kbd {
   * {
     transition: none !important;
   }
+}
+
+/* Suggestions under the search box: the design's command palette rows (group labels in mono, 40px rows, the picked
+ * row violet-tinted with its action in violet). */
+.suggestions {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline: 0;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  border-radius: 12px;
+  background: var(--hx-pop);
+  box-shadow: 0 0 0 1px var(--hx-line-3), 0 24px 60px rgba(0, 0, 0, 0.55);
+  cursor: default;
+}
+
+.suggestions[hidden] {
+  display: none;
+}
+
+.sg-label {
+  padding: 10px 10px 4px;
+  font: 10px var(--hx-mono);
+  letter-spacing: 0.1em;
+  color: var(--hx-muted);
+}
+
+.sg {
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--hx-text);
+  cursor: pointer;
+}
+
+.sg[aria-selected="true"] {
+  background: var(--hx-accent-soft);
+}
+
+.sg-icon {
+  width: 24px;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  color: var(--hx-icon);
+}
+
+.sg-icon > .ic {
+  width: 15px;
+  height: 15px;
+}
+
+.sg-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sg-sub {
+  font-size: 12px;
+  color: var(--hx-faint);
+}
+
+.sg-action {
+  font: 11px var(--hx-mono);
+  color: var(--hx-faint);
+}
+
+.sg[aria-selected="true"] .sg-action {
+  color: var(--hx-accent-text);
 }
