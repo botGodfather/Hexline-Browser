@@ -4,6 +4,7 @@
 addon-category-discover = Hexline extensions
 addon-category-discover-title =
     .title = Hexline extensions
+discover-heading = Extensions
 
 hexline-catalog-heading = Hexline extensions
 hexline-catalog-intro = Hand-picked extensions that work well in { -brand-short-name }. Ad blocking and dark pages are built in.

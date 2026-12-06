@@ -62,7 +62,7 @@ hexline-catalog {
   gap: 16px;
   padding: 16px;
   border-radius: var(--border-radius-large, 8px);
-  background: var(--card-background-color, var(--background-color-box));
+  background: var(--hx-panel);
   box-shadow: var(--card-box-shadow, 0 1px 4px rgb(0 0 0 / 0.2));
   border: 1px solid var(--card-border-color, transparent);
 }

@@ -1,0 +1,205 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Hexline look for Firefox's own pages (Settings, Add-ons), after the Hexline Browser design canvas
+ * (HBWindow view=settings): charcoal page, a 220px nav with violet-tinted selection, Geist type, hairline rows,
+ * violet switches. Done through Firefox's design tokens, so the pages keep working as Firefox builds them. Unlayered,
+ * so these win over the tokens' own layers. */
+
+@import url("chrome://browser/content/hexline/tokens.css");
+
+:root,
+moz-page-nav,
+moz-page-nav-button,
+moz-toggle,
+moz-button,
+moz-card,
+moz-box-item,
+moz-box-link,
+moz-box-button,
+moz-box-group,
+moz-fieldset,
+moz-select,
+moz-checkbox,
+moz-radio-group,
+moz-radio,
+moz-message-bar,
+moz-visual-picker,
+setting-group,
+setting-control {
+  /* Type */
+  --font-family-system: var(--hx-font);
+  font-family: var(--hx-font);
+
+  /* Surfaces and text */
+  --background-color-canvas: var(--hx-frame);
+  --background-color-box: var(--hx-panel);
+  --background-color-box-info: var(--hx-card);
+  --background-color-overlay: var(--hx-pop);
+  --in-content-page-background: var(--hx-frame);
+  --in-content-box-background: var(--hx-panel);
+  --text-color: var(--hx-text);
+  --text-color-deemphasized: var(--hx-muted);
+  --in-content-page-color: var(--hx-text);
+  --in-content-deemphasized-text: var(--hx-muted);
+  --border-color: var(--hx-line-1);
+  --border-color-card: var(--hx-line-2);
+  --border-color-deemphasized: var(--hx-line-1);
+  --border-color-interactive: var(--hx-line-3);
+  --border-color-selected: var(--hx-accent);
+  --link-color: var(--hx-accent-text);
+  --link-color-hover: #c4b5ff;
+  --link-color-active: #c4b5ff;
+  --focus-outline-color: var(--hx-accent-text);
+  --icon-color: var(--hx-icon);
+
+  /* Hex Violet */
+  --color-accent-primary: var(--hx-accent);
+  --color-accent-primary-hover: var(--hx-accent-hover);
+  --color-accent-primary-active: var(--hx-accent-hover);
+  --color-accent-primary-selected: var(--hx-accent-soft);
+
+  /* Buttons: ghost-bordered secondary, violet primary, 6px radius, 13px */
+  --button-border-radius: 6px;
+  --button-font-size: 13px;
+  --button-background-color: transparent;
+  --button-background-color-hover: var(--hx-card);
+  --button-background-color-active: var(--hx-hover);
+  --button-border-color: var(--hx-line-3);
+  --button-border-color-hover: var(--hx-line-5);
+  --button-text-color: var(--hx-text-3);
+  --button-text-color-hover: var(--hx-text);
+  --button-background-color-primary: var(--hx-accent);
+  --button-background-color-primary-hover: var(--hx-accent-hover);
+  --button-background-color-primary-active: var(--hx-accent-hover);
+  --button-text-color-primary: #ffffff;
+  --button-text-color-primary-hover: #ffffff;
+  --button-background-color-ghost-hover: var(--hx-hover);
+  --button-background-color-ghost-active: var(--hx-line-3);
+
+  /* Cards: no boxes; the design separates rows with hairlines on the page itself. */
+  --card-background-color: transparent;
+  --card-border-color: transparent;
+  --card-box-shadow: none;
+  --box-background-color: transparent;
+
+  /* Inputs */
+  --input-background-color: transparent;
+  --input-border-color: var(--hx-line-3);
+  --input-text-background-color: transparent;
+
+  /* Switches: 30 x 18, violet when on */
+  --toggle-width: 30px;
+  --toggle-height: 18px;
+  --toggle-dot-width: 12px;
+  --toggle-dot-height: 12px;
+  --toggle-dot-margin: 2px;
+  --toggle-dot-transform-x: 12px;
+  --toggle-border-width: 1px;
+  --toggle-border-radius: 9999px;
+  --toggle-background-color: var(--hx-card);
+  --toggle-background-color-hover: var(--hx-card);
+  --toggle-border-color: var(--hx-line-5);
+  --toggle-border-color-hover: var(--hx-line-5);
+  --toggle-dot-background-color: var(--hx-muted);
+  --toggle-dot-background-color-hover: var(--hx-text-3);
+  --toggle-background-color-pressed: var(--hx-accent);
+  --toggle-background-color-pressed-hover: var(--hx-accent-hover);
+  --toggle-dot-background-color-on-pressed: #ffffff;
+
+  /* Side navigation */
+  --page-nav-margin-inline-start: 14px;
+  --page-nav-gap: 6px;
+  --page-nav-button-border-radius: 7px;
+  --page-nav-button-border-radius-focused: 7px;
+  --page-nav-button-padding: 8px 10px;
+  --page-nav-button-padding-small: 8px 10px;
+  --page-nav-button-background-color: transparent;
+  --page-nav-button-background-color-hover: var(--hx-hover);
+  --page-nav-button-background-color-active: var(--hx-line-3);
+  --page-nav-button-background-color-selected: var(--hx-accent-soft);
+  --page-nav-button-text-color: var(--hx-icon);
+  --page-nav-button-text-color-hover: var(--hx-text);
+  --page-nav-button-text-color-selected: var(--hx-text);
+  --page-nav-button-indicator-width: 0;
+  --page-nav-button-indicator-background-color: transparent;
+  --page-nav-hr-background-color: var(--hx-line-1);
+
+}
+
+:root {
+  background-color: var(--hx-frame) !important;
+  color: var(--hx-text);
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--hx-frame) !important;
+  font-size: 13px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--hx-font) !important;
+}
+
+/* ---------- Settings (about:preferences) ---------- */
+
+#categories,
+moz-page-nav {
+  font-size: 13px;
+}
+
+moz-page-nav-button {
+  --page-nav-button-height: 32px;
+  min-height: 32px;
+}
+
+moz-page-nav-button::part(button) {
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Section headings: 18px / 500 with a muted line under them. */
+.setting-group-heading,
+moz-fieldset::part(label),
+.section-heading,
+.pane-heading,
+.header-name {
+  font-weight: 500 !important;
+  letter-spacing: -0.01em;
+}
+
+setting-group moz-card,
+moz-card.setting-group {
+  --card-padding: 0;
+}
+
+/* Rows with a hairline above them, like the design's settings rows. */
+setting-group moz-box-item,
+setting-group moz-box-link,
+setting-group moz-box-button,
+setting-group moz-box-group {
+  --box-border-color: var(--hx-line-1);
+}
+
+/* ---------- Add-ons (about:addons) ---------- */
+
+#categories {
+  --category-background-color-selected: var(--hx-accent-soft);
+}
+
+addon-card .addon.card,
+.card {
+  background: var(--hx-panel) !important;
+  box-shadow: inset 0 0 0 1px var(--hx-line-2) !important;
+  border-radius: 12px !important;
+}
+
+.main-heading .header-name {
+  font-size: 20px !important;
+  letter-spacing: -0.02em;
+}

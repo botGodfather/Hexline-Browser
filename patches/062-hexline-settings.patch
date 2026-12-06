@@ -18,6 +18,17 @@
        "pageNavigation",
        "keyboardShortcuts",
        "media",
+--- a/browser/components/preferences/preferences.xhtml
++++ b/browser/components/preferences/preferences.xhtml
+@@ -39,6 +39,8 @@
+   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-pane.css" />
+   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-control.css" />
+   <link rel="stylesheet" href="chrome://browser/content/ipprotection/vpn-site-rules-list.css" />
++  <!-- Hexline Browser: the Hexline look (browser/components/hexline/content/pages.css). -->
++  <link rel="stylesheet" href="chrome://browser/content/hexline/pages.css" />
+ 
+   <link rel="localization" href="branding/brand.ftl"/>
+   <link rel="localization" href="browser/browser.ftl"/>
 --- a/browser/components/preferences/config/appearance.mjs
 +++ b/browser/components/preferences/config/appearance.mjs
 @@ -4,6 +4,9 @@

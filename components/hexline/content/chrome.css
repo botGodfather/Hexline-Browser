@@ -251,7 +251,7 @@
 
 /* ---------- Address field, in the sidebar under the header row ---------- */
 
-:root[hexline]:has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) #urlbar-container {
+:root[hexline]:not([hexline-compact]):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) #urlbar-container {
   position: fixed !important;
   inset-inline-start: 10px;
   top: calc(var(--hx-top-h) + 6px);
@@ -335,7 +335,7 @@
 }
 
 /* Room for the address field (36) + the 10px gap above the tabs. */
-:root[hexline]:has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) sidebar-main {
+:root[hexline]:not([hexline-compact]):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) sidebar-main {
   padding-top: 52px !important;
 }
 
@@ -780,4 +780,316 @@
 :root[hexline] #sidebar-button[checked] > .toolbarbutton-badge-stack,
 :root[hexline] #sidebar-button[checked] > .toolbarbutton-icon {
   background: transparent !important;
+}
+
+/* Browser pages show just an icon in the address field, no "Hexline" label. */
+:root[hexline] #identity-box.chromeUI #identity-icon-label,
+:root[hexline] #identity-box.localResource #identity-icon-label {
+  display: none !important;
+}
+
+/* ---------- Workspaces (HexlineWorkspaces.sys.mjs) ---------- */
+
+:root[hexline] .hexline-ic {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+/* Header between the essentials and the tabs: chip, name with chevron, options. */
+:root[hexline] #hexline-ws-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px 0 8px;
+  margin-bottom: 6px;
+}
+
+:root[hexline] .hexline-ws-chip {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+}
+
+:root[hexline] .hexline-ws-chip.big {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+:root[hexline] .hexline-ws-name {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hx-text);
+  font: 600 13px var(--hx-font);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  text-align: start;
+}
+
+:root[hexline] .hexline-ws-name > .hexline-ic {
+  color: var(--hx-faint);
+}
+
+:root[hexline] .hexline-ws-name-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:root[hexline] .hexline-ws-options {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+}
+
+/* Bottom bar: one button per workspace, then "New workspace". */
+:root[hexline] #hexline-ws-buttons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+:root[hexline] .hexline-ws-dot[aria-pressed="true"] {
+  background: var(--hx-accent-soft);
+}
+
+/* Popovers in the design's style */
+:root[hexline] #hexline-ws-panel {
+  --panel-padding: 8px !important;
+  --panel-width: 280px;
+}
+
+:root[hexline] .hexline-ws-panel-body {
+  width: 264px;
+  display: flex;
+  flex-direction: column;
+  font: 13px var(--hx-font);
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-eyebrow {
+  display: block;
+  padding: 8px 10px 6px;
+  font: 10px var(--hx-mono);
+  letter-spacing: 0.1em;
+  color: var(--hx-muted);
+}
+
+:root[hexline] .hexline-mi {
+  appearance: none;
+  height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hx-text);
+  font: 13px var(--hx-font);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: start;
+  transition: background-color 100ms;
+}
+
+:root[hexline] .hexline-mi > .hexline-ic {
+  color: var(--hx-icon);
+}
+
+:root[hexline] .hexline-mi:hover,
+:root[hexline] .hexline-mi:focus-visible {
+  background: var(--hx-accent-soft);
+  outline: none;
+}
+
+:root[hexline] .hexline-mi.danger,
+:root[hexline] .hexline-mi.danger > .hexline-ic {
+  color: var(--hx-red);
+}
+
+:root[hexline] .hexline-mi-label {
+  flex: 1;
+}
+
+:root[hexline] .hexline-ws-row {
+  height: 40px;
+  border-radius: 8px;
+}
+
+:root[hexline] .hexline-ws-row[aria-checked="true"] {
+  background: var(--hx-accent-soft);
+}
+
+:root[hexline] .hexline-ws-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+:root[hexline] .hexline-ws-row-name {
+  font-size: 13px;
+}
+
+:root[hexline] .hexline-ws-row-sub {
+  font-size: 11px;
+  color: var(--hx-faint);
+}
+
+:root[hexline] .hexline-kbd-text {
+  font: 10px var(--hx-mono);
+  color: var(--hx-faint);
+}
+
+:root[hexline] .hexline-sep {
+  height: 1px;
+  margin: 5px 6px;
+  background: var(--hx-line-3);
+}
+
+/* ---------- Compact mode (hexline.compact) ---------- */
+
+:root[hexline] :is(#hexline-compact-pill, #hexline-compact-edge) {
+  display: none;
+}
+
+:root[hexline][hexline-compact] #navigator-toolbox {
+  height: 0 !important;
+  min-height: 0 !important;
+  visibility: hidden;
+}
+
+:root[hexline][hexline-compact] #sidebar-container {
+  position: fixed !important;
+  inset-inline-start: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 20;
+  padding-top: 8px;
+  transform: translateX(-100%);
+  transition: transform 200ms var(--hx-ease);
+  box-shadow: 0 0 0 1px var(--hx-line-2), 24px 0 60px rgba(0, 0, 0, 0.5);
+}
+
+:root[hexline][hexline-compact][hexline-peek] #sidebar-container {
+  transform: none;
+}
+
+:root[hexline][hexline-compact] sidebar-main {
+  padding-top: 0 !important;
+}
+
+:root[hexline][hexline-compact]:not([inDOMFullscreen]) #tabbrowser-tabbox {
+  margin: 8px !important;
+}
+
+:root[hexline][hexline-compact] #hexline-compact-edge {
+  display: flex;
+  align-items: center;
+  position: fixed;
+  inset-inline-start: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 14px;
+  padding-inline-start: 8px;
+  box-sizing: border-box;
+  z-index: 18;
+}
+
+:root[hexline][hexline-compact] #hexline-compact-edge > span {
+  width: 3px;
+  height: 56px;
+  border-radius: 2px;
+  background: var(--hx-line-5);
+}
+
+:root[hexline][hexline-compact]:not([hexline-compact-url]) #hexline-compact-pill {
+  display: flex;
+  position: fixed;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  height: 32px;
+  padding: 0 6px 0 12px;
+  border-radius: 9999px;
+  background: rgba(22, 22, 26, 0.88);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 1px var(--hx-line-4), 0 10px 30px rgba(0, 0, 0, 0.4);
+  align-items: center;
+  gap: 8px;
+  z-index: 18;
+  font: 12px var(--hx-font);
+  color: var(--hx-text-3);
+}
+
+:root[hexline] .hexline-pill-address {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: text;
+}
+
+:root[hexline] .hexline-pill-address > svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--hx-muted);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:root[hexline] .hexline-pill-address > svg.secure {
+  stroke: var(--hx-green);
+}
+
+:root[hexline] .hexline-pill-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--hx-line-4);
+}
+
+:root[hexline] #hexline-compact-pill .hexline-ib {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+}
+
+:root[hexline] #hexline-compact-pill .hexline-ib > svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Address mode: the address field floats at the top centre, 560px wide. */
+:root[hexline][hexline-compact][hexline-compact-url] #urlbar-container {
+  visibility: visible;
+  position: fixed !important;
+  inset-inline-start: calc(50% - 280px) !important;
+  top: 14px !important;
+  width: 560px !important;
+  height: 36px !important;
+  z-index: 19;
 }

@@ -1,0 +1,469 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// Hexline workspaces (Hexline Browser design canvas: sidebar workspace header, the workspace switcher, the bottom
+// bar). Each window shows one workspace at a time: its tabs are shown, every other workspace's tabs are hidden.
+// Pinned tabs (the essentials grid) belong to every workspace. A tab's workspace is kept in session store, so it
+// survives restarts. Ctrl+1..9 switch workspaces, as in the design.
+
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  SessionStore: "resource:///modules/sessionstore/SessionStore.sys.mjs",
+});
+
+const PREF = "hexline.workspaces";
+const TAB_KEY = "hexlineWorkspace";
+const WINDOW_KEY = "hexlineWorkspace";
+const XHTML = "http://www.w3.org/1999/xhtml";
+const SVG = "http://www.w3.org/2000/svg";
+
+export const DEFAULT_WORKSPACES = [
+  { id: "study", name: "Study", icon: "✎", color: "#a994ff" },
+  { id: "hexline", name: "Hexline", icon: "⬢", color: "#f2b546" },
+  { id: "personal", name: "Personal", icon: "●", color: "#4fd18b" },
+];
+const NEW_ICONS = ["◆", "▲", "■", "★", "♪", "✦"];
+const NEW_COLOURS = ["#5b9cf0", "#ff7a5c", "#d58cf0", "#6fd1a6", "#f2b546", "#a994ff"];
+
+const ICONS = {
+  chevD: "M6 9l6 6 6-6",
+  dots: "M5 12h.01M12 12h.01M19 12h.01",
+  plus: "M12 5v14M5 12h14",
+  gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .3-1.6-1.6L16.7 4l-3-1-1 2h-1.4l-1-2-3 1 .3 2.7L6.6 8.3 4 8 3 11l2 1v1.4l-2 1 1 3 2.6-.3 1.6 1.6L8 20.3l3 1 1-2h1.4l1 2 3-1-.3-2.7 1.6-1.6 2.7.3 1-3-2-1z",
+  trash: "M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9.5 7V4.5h5V7",
+};
+
+function soft(color) {
+  let n = parseInt(color.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, 0.14)`;
+}
+
+function icon(document, d, size = 15, strokeWidth = 1.75) {
+  let svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("width", size);
+  svg.setAttribute("height", size);
+  svg.setAttribute("class", "hexline-ic");
+  svg.style.strokeWidth = strokeWidth;
+  let path = document.createElementNS(SVG, "path");
+  path.setAttribute("d", d);
+  svg.append(path);
+  return svg;
+}
+
+function html(document, tag, attrs = {}, ...children) {
+  let el = document.createElementNS(XHTML, tag);
+  for (let [k, v] of Object.entries(attrs)) {
+    if (k === "class") {
+      el.className = v;
+    } else if (k === "style") {
+      Object.assign(el.style, v);
+    } else if (k.startsWith("on")) {
+      el.addEventListener(k.slice(2), v);
+    } else {
+      el.setAttribute(k, v);
+    }
+  }
+  el.append(...children.filter(c => c != null));
+  return el;
+}
+
+export const HexlineWorkspaces = {
+  list() {
+    try {
+      let list = JSON.parse(Services.prefs.getStringPref(PREF, ""));
+      if (Array.isArray(list) && list.length) {
+        return list;
+      }
+    } catch {}
+    return DEFAULT_WORKSPACES;
+  },
+
+  save(list) {
+    Services.prefs.setStringPref(PREF, JSON.stringify(list));
+  },
+
+  onWindowReady(window) {
+    if (!window.gBrowser || window.__hexlineWorkspaces) {
+      return;
+    }
+    window.__hexlineWorkspaces = new WindowWorkspaces(window);
+  },
+};
+
+class WindowWorkspaces {
+  constructor(window) {
+    this.window = window;
+    this.document = window.document;
+    this.gBrowser = window.gBrowser;
+    this.lastSelected = new Map();
+    let isPrivate = window.document.documentElement.getAttribute("privatebrowsingmode") === "temporary";
+    this.isPrivate = isPrivate;
+    this.current = this.storedWindowWorkspace() ?? HexlineWorkspaces.list()[0].id;
+
+    this.buildHeader();
+    this.buildBottomButtons();
+    this.buildPanel();
+
+    // Tabs restored or opened before this ran: tabs without a workspace join the current one.
+    for (let tab of this.gBrowser.tabs) {
+      if (!tab.pinned && !this.tabWorkspace(tab)) {
+        this.setTabWorkspace(tab, this.current);
+      }
+    }
+    this.onTabOpen = e => {
+      let tab = e.target;
+      if (!tab.pinned && !this.tabWorkspace(tab)) {
+        this.setTabWorkspace(tab, this.current);
+      }
+    };
+    this.onTabSelect = () => {
+      let tab = this.gBrowser.selectedTab;
+      let ws = this.tabWorkspace(tab);
+      if (!tab.pinned && ws && ws !== this.current) {
+        // A tab from another workspace was selected (from the tab list, a link, session restore): go there.
+        this.switchTo(ws, { keepSelection: true });
+      }
+      this.lastSelected.set(this.current, tab);
+    };
+    this.onSSTabRestoring = () => this.apply();
+    let tc = this.gBrowser.tabContainer;
+    tc.addEventListener("TabOpen", this.onTabOpen);
+    tc.addEventListener("TabSelect", this.onTabSelect);
+    tc.addEventListener("SSTabRestoring", this.onSSTabRestoring);
+    this.onKey = e => this.handleKey(e);
+    window.addEventListener("keydown", this.onKey, true);
+    this.prefObserver = () => {
+      if (!HexlineWorkspaces.list().some(w => w.id === this.current)) {
+        this.current = HexlineWorkspaces.list()[0].id;
+      }
+      this.render();
+      this.apply();
+    };
+    Services.prefs.addObserver(PREF, this.prefObserver);
+    window.addEventListener(
+      "unload",
+      () => {
+        tc.removeEventListener("TabOpen", this.onTabOpen);
+        tc.removeEventListener("TabSelect", this.onTabSelect);
+        tc.removeEventListener("SSTabRestoring", this.onSSTabRestoring);
+        window.removeEventListener("keydown", this.onKey, true);
+        Services.prefs.removeObserver(PREF, this.prefObserver);
+      },
+      { once: true }
+    );
+    this.render();
+    this.apply();
+  }
+
+  storedWindowWorkspace() {
+    try {
+      let id = lazy.SessionStore.getCustomWindowValue(this.window, WINDOW_KEY);
+      return HexlineWorkspaces.list().some(w => w.id === id) ? id : null;
+    } catch {
+      return null;
+    }
+  }
+
+  tabWorkspace(tab) {
+    try {
+      return lazy.SessionStore.getCustomTabValue(tab, TAB_KEY) || tab.getAttribute("hexline-workspace") || "";
+    } catch {
+      return tab.getAttribute("hexline-workspace") || "";
+    }
+  }
+
+  setTabWorkspace(tab, id) {
+    tab.setAttribute("hexline-workspace", id);
+    try {
+      lazy.SessionStore.setCustomTabValue(tab, TAB_KEY, id);
+    } catch {}
+  }
+
+  workspace(id = this.current) {
+    let list = HexlineWorkspaces.list();
+    return list.find(w => w.id === id) ?? list[0];
+  }
+
+  tabsIn(id) {
+    return this.gBrowser.tabs.filter(t => !t.pinned && !t.closing && this.tabWorkspace(t) === id);
+  }
+
+  // Show the current workspace's tabs, hide the rest.
+  apply() {
+    let known = new Set(HexlineWorkspaces.list().map(w => w.id));
+    for (let tab of this.gBrowser.tabs) {
+      if (tab.pinned) {
+        continue;
+      }
+      let ws = this.tabWorkspace(tab);
+      if (!known.has(ws)) {
+        // Its workspace was deleted: it moves to the current one.
+        this.setTabWorkspace(tab, this.current);
+        ws = this.current;
+      }
+      if (ws === this.current) {
+        if (tab.hidden) {
+          this.gBrowser.showTab(tab);
+        }
+      } else if (!tab.hidden && !tab.selected) {
+        // The selected tab is never hidden; switchTo moves the selection first.
+        this.gBrowser.hideTab(tab);
+      }
+    }
+  }
+
+  switchTo(id, { keepSelection = false } = {}) {
+    if (!HexlineWorkspaces.list().some(w => w.id === id)) {
+      return;
+    }
+    this.current = id;
+    try {
+      lazy.SessionStore.setCustomWindowValue(this.window, WINDOW_KEY, id);
+    } catch {}
+    // Show the new workspace's tabs first, so the selection can move before the old tabs are hidden.
+    for (let tab of this.tabsIn(id)) {
+      this.gBrowser.showTab(tab);
+    }
+    if (!keepSelection) {
+      let target = this.lastSelected.get(id);
+      if (!target || target.closing || !target.isConnected || this.tabWorkspace(target) !== id) {
+        target = this.tabsIn(id).at(-1);
+      }
+      if (target) {
+        this.gBrowser.selectedTab = target;
+      } else {
+        this.gBrowser.selectedTab = this.gBrowser.addTrustedTab(this.window.BROWSER_NEW_TAB_URL);
+      }
+    }
+    this.apply();
+    this.render();
+  }
+
+  handleKey(e) {
+    if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) {
+      return;
+    }
+    let n = parseInt(e.key, 10);
+    let list = HexlineWorkspaces.list();
+    if (!(n >= 1 && n <= 9) || n > list.length || list.length < 2) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    this.switchTo(list[n - 1].id);
+  }
+
+  // ---------- UI ----------
+
+  buildHeader() {
+    let doc = this.document;
+    let tabs = doc.getElementById("tabbrowser-tabs");
+    let scrollbox = doc.getElementById("tabbrowser-arrowscrollbox");
+    if (!tabs || !scrollbox) {
+      return;
+    }
+    this.chip = html(doc, "span", { class: "hexline-ws-chip" });
+    this.nameLabel = html(doc, "span", { class: "hexline-ws-name-text" });
+    this.nameButton = html(
+      doc,
+      "button",
+      { class: "hexline-ws-name", "aria-haspopup": "true", onclick: () => this.openPanel(this.header) },
+      this.nameLabel,
+      icon(doc, ICONS.chevD, 12)
+    );
+    this.optionsButton = html(
+      doc,
+      "button",
+      {
+        class: "hexline-ib hexline-ws-options",
+        "aria-label": "Workspace options",
+        title: "Workspace options",
+        onclick: () => this.openPanel(this.header),
+      },
+      icon(doc, ICONS.dots, 15, 2.5)
+    );
+    this.header = html(doc, "div", { id: "hexline-ws-header", role: "group", "aria-label": "Workspace" }, this.chip, this.nameButton, this.optionsButton);
+    tabs.insertBefore(this.header, scrollbox);
+  }
+
+  buildBottomButtons() {
+    let doc = this.document;
+    let bar = doc.getElementById("hexline-sidebar-bottom");
+    if (!bar) {
+      return;
+    }
+    this.bottomGroup = html(doc, "span", { id: "hexline-ws-buttons" });
+    bar.prepend(this.bottomGroup);
+  }
+
+  buildPanel() {
+    let doc = this.document;
+    let panel = doc.createXULElement("panel");
+    panel.id = "hexline-ws-panel";
+    panel.setAttribute("type", "arrow");
+    panel.setAttribute("position", "bottomleft topleft");
+    panel.setAttribute("role", "menu");
+    this.panelBody = html(doc, "div", { class: "hexline-ws-panel-body" });
+    panel.append(this.panelBody);
+    doc.getElementById("mainPopupSet").append(panel);
+    this.panel = panel;
+  }
+
+  openPanel(anchor) {
+    this.renderPanel();
+    this.panel.openPopup(anchor, "after_start", 28, 4);
+  }
+
+  render() {
+    let ws = this.workspace();
+    if (this.header) {
+      this.chip.textContent = this.isPrivate ? "◐" : ws.icon;
+      this.chip.style.color = this.isPrivate ? "#a994ff" : ws.color;
+      this.chip.style.background = this.isPrivate ? "#1e1838" : soft(ws.color);
+      this.nameLabel.textContent = this.isPrivate ? "Private window" : ws.name;
+    }
+    if (this.bottomGroup) {
+      let doc = this.document;
+      this.bottomGroup.textContent = "";
+      if (this.isPrivate) {
+        return;
+      }
+      for (let w of HexlineWorkspaces.list()) {
+        let b = html(doc, "button", {
+          class: "hexline-ib hexline-ws-dot",
+          title: w.name,
+          "aria-label": `Workspace ${w.name}`,
+          "aria-pressed": String(w.id === this.current),
+          style: { color: w.color },
+          onclick: () => this.switchTo(w.id),
+        });
+        b.textContent = w.icon;
+        this.bottomGroup.append(b);
+      }
+      this.bottomGroup.append(
+        html(
+          doc,
+          "button",
+          { class: "hexline-ib", title: "New workspace", "aria-label": "New workspace", onclick: () => this.create() },
+          icon(doc, ICONS.plus, 14)
+        )
+      );
+    }
+  }
+
+  renderPanel() {
+    let doc = this.document;
+    let body = this.panelBody;
+    body.textContent = "";
+    body.append(html(doc, "span", { class: "hexline-eyebrow" }, "WORKSPACES"));
+    HexlineWorkspaces.list().forEach((w, i) => {
+      let count = this.tabsIn(w.id).length;
+      let row = html(
+        doc,
+        "button",
+        {
+          class: "hexline-mi hexline-ws-row",
+          role: "menuitemradio",
+          "aria-checked": String(w.id === this.current),
+          onclick: () => {
+            this.panel.hidePopup();
+            this.switchTo(w.id);
+          },
+        },
+        html(doc, "span", { class: "hexline-ws-chip big", style: { color: w.color, background: soft(w.color) } }, w.icon),
+        html(
+          doc,
+          "span",
+          { class: "hexline-ws-text" },
+          html(doc, "span", { class: "hexline-ws-row-name" }, w.name),
+          html(doc, "span", { class: "hexline-ws-row-sub" }, `${count} ${count === 1 ? "tab" : "tabs"}`)
+        ),
+        i < 9 ? html(doc, "span", { class: "hexline-kbd-text" }, `CTRL ${i + 1}`) : null
+      );
+      body.append(row);
+    });
+    body.append(html(doc, "div", { class: "hexline-sep" }));
+    body.append(
+      html(
+        doc,
+        "button",
+        { class: "hexline-mi", role: "menuitem", onclick: () => (this.panel.hidePopup(), this.create()) },
+        icon(doc, ICONS.plus, 15),
+        html(doc, "span", { class: "hexline-mi-label" }, "New workspace")
+      ),
+      html(
+        doc,
+        "button",
+        { class: "hexline-mi", role: "menuitem", onclick: () => (this.panel.hidePopup(), this.rename()) },
+        icon(doc, ICONS.gear, 15),
+        html(doc, "span", { class: "hexline-mi-label" }, `Rename ${this.workspace().name} workspace`)
+      )
+    );
+    if (HexlineWorkspaces.list().length > 1) {
+      body.append(
+        html(
+          doc,
+          "button",
+          { class: "hexline-mi danger", role: "menuitem", onclick: () => (this.panel.hidePopup(), this.remove()) },
+          icon(doc, ICONS.trash, 15),
+          html(doc, "span", { class: "hexline-mi-label" }, `Delete ${this.workspace().name} workspace`)
+        )
+      );
+    }
+  }
+
+  ask(title, text, value) {
+    let result = { value };
+    let ok = Services.prompt.prompt(this.window, title, text, result, null, {});
+    return ok ? result.value.trim() : null;
+  }
+
+  create() {
+    let name = this.ask("New workspace", "Name of the new workspace:", "");
+    if (!name) {
+      return;
+    }
+    let list = HexlineWorkspaces.list().slice();
+    let n = list.length;
+    let ws = { id: `ws-${Date.now().toString(36)}`, name, icon: NEW_ICONS[n % NEW_ICONS.length], color: NEW_COLOURS[n % NEW_COLOURS.length] };
+    list.push(ws);
+    HexlineWorkspaces.save(list);
+    this.switchTo(ws.id);
+  }
+
+  rename() {
+    let current = this.workspace();
+    let name = this.ask("Rename workspace", "New name:", current.name);
+    if (!name) {
+      return;
+    }
+    HexlineWorkspaces.save(HexlineWorkspaces.list().map(w => (w.id === current.id ? { ...w, name } : w)));
+  }
+
+  remove() {
+    let list = HexlineWorkspaces.list();
+    let current = this.workspace();
+    if (list.length < 2) {
+      return;
+    }
+    let count = this.tabsIn(current.id).length;
+    let ok = Services.prompt.confirm(
+      this.window,
+      "Delete workspace",
+      `Delete the ${current.name} workspace? Its ${count} ${count === 1 ? "tab moves" : "tabs move"} to ${list.find(w => w.id !== current.id).name}.`
+    );
+    if (!ok) {
+      return;
+    }
+    let next = list.find(w => w.id !== current.id);
+    for (let tab of this.tabsIn(current.id)) {
+      this.setTabWorkspace(tab, next.id);
+    }
+    this.current = next.id;
+    HexlineWorkspaces.save(list.filter(w => w.id !== current.id));
+    this.switchTo(next.id);
+  }
+}

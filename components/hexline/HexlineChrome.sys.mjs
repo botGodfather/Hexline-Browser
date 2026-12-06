@@ -8,13 +8,23 @@
 
 const SHEET = "chrome://browser/content/hexline/chrome.css";
 
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  HexlineWorkspaces: "resource:///modules/hexline/HexlineWorkspaces.sys.mjs",
+});
+
 // Icon paths from the design (24 x 24, stroked).
 export const ICONS = {
   book: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",
   gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .3-1.6-1.6L16.7 4l-3-1-1 2h-1.4l-1-2-3 1 .3 2.7L6.6 8.3 4 8 3 11l2 1v1.4l-2 1 1 3 2.6-.3 1.6 1.6L8 20.3l3 1 1-2h1.4l1 2 3-1-.3-2.7 1.6-1.6 2.7.3 1-3-2-1z",
   plus: "M12 5v14M5 12h14",
   split: "M4 5h16v14H4zM12 5v14",
+  side: "M4 5h16v14H4zM9 5v14",
+  lock: "M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
 };
+
+const COMPACT_PREF = "hexline.compact";
 
 // Firefox's sidebar launcher draws its own tool buttons (bookmarks, history, ...) inside its shadow root; the
 // design's sidebar ends with Hexline's bottom bar instead.
@@ -31,6 +41,21 @@ function svgIcon(document, d) {
   path.setAttribute("d", d);
   svg.append(path);
   return svg;
+}
+
+function html(document, tag, attrs = {}, ...children) {
+  let el = document.createElementNS("http://www.w3.org/1999/xhtml", tag);
+  for (let [k, v] of Object.entries(attrs)) {
+    if (k === "class") {
+      el.className = v;
+    } else if (k.startsWith("on")) {
+      el.addEventListener(k.slice(2), v);
+    } else {
+      el.setAttribute(k, v);
+    }
+  }
+  el.append(...children);
+  return el;
 }
 
 function iconButton(document, { id, label, icon, onClick }) {
@@ -62,6 +87,13 @@ export const HexlineChrome = {
       this.addSplitButton(window);
       this.addSidebarBottom(window);
       this.styleSidebarLauncher(window);
+      this.setUpCompactMode(window);
+    } catch (e) {
+      console.error("Hexline window setup failed", e);
+    }
+    // Workspaces use the sidebar bottom bar made above.
+    try {
+      lazy.HexlineWorkspaces.onWindowReady(window);
     } catch (e) {
       console.error("Hexline window setup failed", e);
     }
@@ -146,6 +178,88 @@ export const HexlineChrome = {
       })
     );
     sidebarMain.append(bar);
+  },
+
+  // Compact mode (design: HBWindow compact): sidebar and top bar hidden, the page inset 8px all round, a floating
+  // address pill at the top, and the sidebar sliding in from the left edge. The sidebar header's first button
+  // turns it on; the pill's button turns it off. hexline.compact keeps the choice.
+  setUpCompactMode(window) {
+    let { document, gBrowser, gURLBar } = window;
+    let root = document.documentElement;
+    let browserBox = document.getElementById("browser");
+    if (!browserBox || document.getElementById("hexline-compact-pill")) {
+      return;
+    }
+    let host = html(document, "span", { class: "hexline-pill-host" });
+    let siteIcon = svgIcon(document, ICONS.lock);
+    let exit = iconButton(document, {
+      label: "Show sidebar",
+      icon: ICONS.side,
+      onClick: () => Services.prefs.setBoolPref(COMPACT_PREF, false),
+    });
+    let address = html(
+      document,
+      "button",
+      { class: "hexline-pill-address", "aria-label": "Address", onclick: () => this.openCompactAddress(window) },
+      siteIcon,
+      host
+    );
+    let pill = html(document, "div", { id: "hexline-compact-pill" }, address, html(document, "span", { class: "hexline-pill-divider" }), exit);
+    let edge = html(document, "div", { id: "hexline-compact-edge", "aria-hidden": "true" }, html(document, "span"));
+    browserBox.append(pill, edge);
+
+    let update = () => {
+      let uri = gBrowser.currentURI;
+      let secure = uri?.schemeIs("https");
+      let initial = window.isInitialPage?.(uri) ?? false;
+      host.textContent = initial || !uri?.asciiHost ? "Search or enter address" : uri.asciiHost.replace(/^www\./, "");
+      siteIcon.firstChild.setAttribute("d", secure ? ICONS.lock : ICONS.search);
+      siteIcon.classList.toggle("secure", !!secure);
+    };
+    gBrowser.addProgressListener({
+      onLocationChange: () => update(),
+      QueryInterface: ChromeUtils.generateQI(["nsIWebProgressListener", "nsISupportsWeakReference"]),
+    });
+    gBrowser.tabContainer.addEventListener("TabSelect", update);
+
+    let sidebar = document.getElementById("sidebar-container");
+    let peekTimer = 0;
+    edge.addEventListener("mouseenter", () => root.setAttribute("hexline-peek", "true"));
+    sidebar?.addEventListener("mouseleave", () => {
+      window.clearTimeout(peekTimer);
+      peekTimer = window.setTimeout(() => root.removeAttribute("hexline-peek"), 300);
+    });
+    sidebar?.addEventListener("mouseenter", () => window.clearTimeout(peekTimer));
+
+    // The address field leaves address mode when it loses focus.
+    gURLBar.inputField?.addEventListener("blur", () => root.removeAttribute("hexline-compact-url"));
+
+    // The sidebar header's first button: compact mode instead of Firefox's sidebar collapse.
+    document.getElementById("sidebar-button")?.addEventListener(
+      "command",
+      e => {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        Services.prefs.setBoolPref(COMPACT_PREF, true);
+      },
+      true
+    );
+
+    let apply = () => {
+      let on = Services.prefs.getBoolPref(COMPACT_PREF, false);
+      root.toggleAttribute("hexline-compact", on);
+      root.removeAttribute("hexline-peek");
+      root.removeAttribute("hexline-compact-url");
+      update();
+    };
+    apply();
+    Services.prefs.addObserver(COMPACT_PREF, apply);
+    window.addEventListener("unload", () => Services.prefs.removeObserver(COMPACT_PREF, apply), { once: true });
+  },
+
+  openCompactAddress(window) {
+    window.document.documentElement.setAttribute("hexline-compact-url", "true");
+    window.gURLBar.select();
   },
 
   styleSidebarLauncher(window) {

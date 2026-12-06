@@ -10,6 +10,7 @@ EXTRA_JS_MODULES.hexline += [
     "HexlineExtensions.sys.mjs",
     "HexlineNewTab.sys.mjs",
     "HexlineTabSounds.sys.mjs",
+    "HexlineWorkspaces.sys.mjs",
 ]
 
 EXTRA_COMPONENTS += ["Hexline.manifest"]

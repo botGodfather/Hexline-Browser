@@ -11,6 +11,7 @@ browser.jar:
   content/browser/hexline/newtab.html                    (content/newtab.html)
   content/browser/hexline/newtab.css                     (content/newtab.css)
   content/browser/hexline/newtab.mjs                     (content/newtab.mjs)
+  content/browser/hexline/pages.css                      (content/pages.css)
   content/browser/hexline/chrome.css                     (content/chrome.css)
   content/browser/hexline/tokens.css                     (content/tokens.css)
   content/browser/hexline/fonts                          (content/fonts/*.woff2)

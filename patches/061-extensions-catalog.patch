@@ -1,10 +1,11 @@
 --- a/toolkit/mozapps/extensions/content/aboutaddons.html
 +++ b/toolkit/mozapps/extensions/content/aboutaddons.html
-@@ -227,6 +227,13 @@
+@@ -227,6 +227,14 @@
        src="chrome://mozapps/content/extensions/components/update-release-notes.mjs"
      ></script>
  
 +    <!-- Hexline Browser: Hexline's extensions catalog (the "discover" view). -->
++    <link rel="stylesheet" href="chrome://browser/content/hexline/pages.css" />
 +    <link rel="stylesheet" href="chrome://browser/content/hexline/catalog.css" />
 +    <script
 +      type="module"

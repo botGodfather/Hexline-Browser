@@ -17,6 +17,9 @@ pref("browser.startup.homepage", "chrome://browser/content/hexline/newtab.html")
 // Name in the new tab greeting ("Good morning, <name>"); empty: no name.
 pref("hexline.userName", "");
 
+// Compact mode (HexlineChrome.sys.mjs): sidebar and top bar hidden, a floating address pill.
+pref("hexline.compact", false);
+
 // Vertical tabs in the sidebar, as in the Hexline design; Firefox's pinned-tabs promo (with its fox) is not shown.
 pref("sidebar.verticalTabs", true);
 pref("sidebar.verticalTabs.dragToPinPromo.dismissed", true);
