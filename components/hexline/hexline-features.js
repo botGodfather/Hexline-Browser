@@ -13,20 +13,10 @@ pref("hexline.tabSounds.volume", 40);
 
 // Hexline's new tab and home page (HexlineNewTab.sys.mjs).
 pref("hexline.newtab.enabled", true);
-pref("browser.startup.homepage", "chrome://browser/content/hexline/newtab.html");
 // Name in the new tab greeting ("Good morning, <name>"); empty: no name.
 pref("hexline.userName", "");
-
 // Compact mode (HexlineChrome.sys.mjs): sidebar and top bar hidden, a floating address pill.
 pref("hexline.compact", false);
 
-// Vertical tabs in the sidebar, as in the Hexline design; Firefox's pinned-tabs promo (with its fox) is not shown.
-pref("sidebar.verticalTabs", true);
-pref("sidebar.verticalTabs.dragToPinPromo.dismissed", true);
-// The downloads button stays in the top bar, like the design.
-pref("browser.download.autohideButton", false);
-
-// about:addons opens on Hexline's own extensions catalog (the "discover" view), never Mozilla's add-on site.
-pref("extensions.getAddons.showPane", true);
-pref("extensions.ui.lastCategory", "addons://discover/");
-pref("extensions.getAddons.link.url", "about:addons");
+// Firefox's own prefs that Hexline sets differently are in HexlineDefaults.sys.mjs: this file is read before
+// Firefox's firefox.js, so values for Firefox's prefs here would be overwritten.

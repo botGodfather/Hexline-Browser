@@ -10,6 +10,7 @@ const SHEET = "chrome://browser/content/hexline/chrome.css";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  HexlinePanels: "resource:///modules/hexline/HexlinePanels.sys.mjs",
   HexlineWorkspaces: "resource:///modules/hexline/HexlineWorkspaces.sys.mjs",
 });
 
@@ -94,6 +95,7 @@ export const HexlineChrome = {
     // Workspaces use the sidebar bottom bar made above.
     try {
       lazy.HexlineWorkspaces.onWindowReady(window);
+      lazy.HexlinePanels.onWindowReady(window);
     } catch (e) {
       console.error("Hexline window setup failed", e);
     }

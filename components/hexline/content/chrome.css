@@ -1093,3 +1093,197 @@
   height: 36px !important;
   z-index: 19;
 }
+
+/* ---------- Web panel rail and panels (HexlinePanels.sys.mjs) ---------- */
+
+:root[hexline] {
+  --hx-rail-w: 0px;
+}
+
+:root[hexline][hexline-rail]:not([hexline-compact]) {
+  --hx-rail-w: 52px;
+}
+
+/* The rail runs the full window height at the far left; everything else moves right by its width. */
+:root[hexline] #hexline-rail {
+  display: none;
+}
+
+:root[hexline][hexline-rail]:not([hexline-compact]) #hexline-rail {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 52px;
+  z-index: 6;
+  box-sizing: border-box;
+  padding: 12px 0;
+  border-inline-end: 1px solid var(--hx-line-rail);
+  background: var(--hx-frame);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+:root[hexline][hexline-rail]:not([hexline-compact]) #browser {
+  padding-inline-start: var(--hx-rail-w);
+}
+
+:root[hexline][hexline-rail]:not([hexline-compact]) #nav-bar-customization-target {
+  padding-inline-start: calc(var(--hx-rail-w) + 10px) !important;
+}
+
+:root[hexline]:not([hexline-compact]):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) #urlbar-container {
+  inset-inline-start: calc(var(--hx-rail-w) + 10px);
+}
+
+:root[hexline] .hexline-rail-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+:root[hexline] .hexline-rail-button {
+  appearance: none;
+  position: relative;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--hx-icon);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms, color 120ms;
+}
+
+:root[hexline] .hexline-rail-button:hover {
+  background: var(--hx-tab-hover);
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-rail-button[aria-pressed="true"] {
+  background: var(--hx-hover);
+}
+
+:root[hexline] .hexline-rail-mark {
+  position: absolute;
+  inset-inline-start: -8px;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  border-radius: 2px;
+  background: transparent;
+}
+
+:root[hexline] .hexline-rail-button[aria-pressed="true"] > .hexline-rail-mark {
+  background: var(--hx-accent);
+}
+
+:root[hexline] .hexline-panel-icon {
+  flex: none;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font: 700 11px var(--hx-font);
+}
+
+:root[hexline] .hexline-panel-icon > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+:root[hexline] .hexline-panel-header-icon .hexline-panel-icon {
+  border-radius: 4px;
+  font-size: 9px;
+}
+
+:root[hexline] .hexline-rail-add {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  border: 1px dashed var(--hx-line-3) !important;
+  border-radius: 7px !important;
+}
+
+:root[hexline] .hexline-rail-add > svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The open panel: 340px beside the sidebar, rounded, its own header. */
+:root[hexline] #hexline-webpanel {
+  order: 3;
+  width: 340px;
+  flex: none;
+  margin: 0 8px 8px 0;
+  border-radius: 10px;
+  background: var(--hx-panel);
+  box-shadow: inset 0 0 0 1px var(--hx-line-2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:root[hexline] #hexline-webpanel[hidden],
+:root[hexline][hexline-compact] #hexline-webpanel {
+  display: none;
+}
+
+:root[hexline] .hexline-panel-header {
+  height: 40px;
+  flex: none;
+  padding: 0 6px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--hx-line-2);
+  font: 13px var(--hx-font);
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-panel-name {
+  flex: 1;
+  font-weight: 500;
+}
+
+:root[hexline] .hexline-panel-header .hexline-ib {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+}
+
+:root[hexline] .hexline-panel-header .hexline-ib[hidden] {
+  display: none;
+}
+
+:root[hexline] .hexline-panel-header .hexline-ib[aria-pressed="true"] {
+  color: var(--hx-accent-text);
+}
+
+:root[hexline] .hexline-panel-header .hexline-ib > svg {
+  width: 13px;
+  height: 13px;
+}
+
+:root[hexline] .hexline-panel-body {
+  flex: 1;
+  min-height: 0;
+}
+
+:root[hexline] .hexline-panel-body > browser {
+  flex: 1;
+  min-height: 0;
+  background: var(--hx-panel);
+}
+
+:root[hexline] .hexline-panel-body > browser[hidden] {
+  display: none;
+}

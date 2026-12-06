@@ -1,4 +1,5 @@
 # Hexline Browser start-up hooks (browser/components/hexline).
+category browser-before-ui-startup resource:///modules/hexline/HexlineDefaults.sys.mjs HexlineDefaults.init
 category browser-before-ui-startup resource:///modules/hexline/HexlineExtensions.sys.mjs HexlineExtensions.init
 category browser-before-ui-startup resource:///modules/hexline/HexlineNewTab.sys.mjs HexlineNewTab.init
 category browser-window-before-initial-xul-layout resource:///modules/hexline/HexlineChrome.sys.mjs HexlineChrome.beforeLayout
