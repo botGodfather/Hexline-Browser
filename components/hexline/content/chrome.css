@@ -4095,3 +4095,9 @@
   font: 10px var(--hx-mono);
   color: var(--hx-icon);
 }
+
+/* Compact mode is about nothing but the page: no "… is now full screen" notice over a full-screen video either
+ * (Esc still leaves full screen). */
+:root[hexline][hexline-compact] #fullscreen-warning {
+  display: none !important;
+}
