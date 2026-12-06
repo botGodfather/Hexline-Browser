@@ -164,10 +164,7 @@
   margin-inline-end: calc(var(--hx-side-w) - 10px - 8px - 4 * 28px - 3 * 2px) !important;
 }
 
-/* Springs and buttons the design doesn't have. uBlock Origin and Dark Reader stay in the extensions panel. */
-:root[hexline] #nav-bar :is(#ublock0_raymondhill_net-browser-action, #addon_darkreader_org-browser-action) {
-  display: none !important;
-}
+/* Springs and buttons the design doesn't have. */
 
 :root[hexline] #nav-bar :is(toolbarspring, #vertical-spacer, #fxa-toolbar-menu-button, #alltabs-button, #firefox-view-button) {
   display: none !important;
@@ -3265,4 +3262,361 @@
 
 :root[hexline] .hexline-sel-link:hover {
   text-decoration: underline;
+}
+
+/* ---------- Tab menu, downloads and extensions popovers (HexlinePopovers.sys.mjs) ---------- */
+
+:root[hexline] :is(#hexline-tab-menu, #hexline-downloads, #hexline-extensions) {
+  --panel-padding: 6px !important;
+  --panel-border-radius: 12px !important;
+  --panel-background: var(--hx-pop) !important;
+  --panel-border-color: var(--hx-line-3) !important;
+  --panel-shadow: 0 24px 60px rgba(0, 0, 0, 0.55) !important;
+}
+
+:root[hexline] :is(#hexline-downloads, #hexline-extensions) {
+  --panel-padding: 8px !important;
+}
+
+:root[hexline] .hexline-pop {
+  display: flex;
+  flex-direction: column;
+  font: 13px var(--hx-font);
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-tab-menu {
+  width: 252px;
+}
+
+:root[hexline] .hexline-tab-menu .hexline-mi-label {
+  white-space: nowrap;
+}
+
+:root[hexline] .hexline-tab-menu .hexline-mi > .hexline-ic {
+  width: 15px;
+  height: 15px;
+}
+
+:root[hexline] .hexline-tab-menu .hexline-mi > .hexline-ic:nth-last-child(2) {
+  width: 12px;
+  height: 12px;
+  color: var(--hx-faint);
+}
+
+:root[hexline] .hexline-group-dot {
+  width: 10px;
+  height: 10px;
+  margin: 0 2.5px;
+  flex: none;
+  border-radius: 3px;
+}
+
+:root[hexline] .hexline-pop-head {
+  display: flex;
+  align-items: baseline;
+  padding: 8px 10px 10px;
+}
+
+:root[hexline] .hexline-pop-title {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+:root[hexline] .hexline-pop-link {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hx-accent-text);
+  font: 12px var(--hx-font);
+}
+
+:root[hexline] .hexline-pop-link.muted {
+  color: var(--hx-muted);
+}
+
+:root[hexline] .hexline-pop-link:hover {
+  text-decoration: underline;
+}
+
+:root[hexline] .hexline-pop-empty {
+  margin: 0;
+  padding: 4px 10px 12px;
+  font-size: 12px;
+  color: var(--hx-muted);
+}
+
+/* Downloads: 360px */
+:root[hexline] .hexline-dl {
+  width: 344px;
+}
+
+:root[hexline] .hexline-dl-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  transition: background-color 100ms;
+}
+
+:root[hexline] .hexline-dl-row:hover {
+  background: #1c1c21;
+}
+
+:root[hexline] .hexline-dl-tile {
+  width: 34px;
+  height: 40px;
+  flex: none;
+  box-sizing: border-box;
+  padding-bottom: 5px;
+  border-radius: 6px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font: 600 9px var(--hx-mono);
+}
+
+:root[hexline] .hexline-dl-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+:root[hexline] .hexline-dl-name {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[hexline] .hexline-dl-progress {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--hx-line-3);
+  overflow: hidden;
+}
+
+:root[hexline] .hexline-dl-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--hx-accent);
+}
+
+:root[hexline] .hexline-dl-meta {
+  font-size: 11px;
+  color: var(--hx-muted);
+}
+
+:root[hexline] .hexline-dl-meta.blocked {
+  color: var(--hx-amber);
+}
+
+:root[hexline] .hexline-dl-row > .hexline-ib,
+:root[hexline] .hexline-ext-row > .hexline-ib {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+}
+
+:root[hexline] .hexline-dl-row > .hexline-ib > svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Extensions: 320px */
+:root[hexline] .hexline-ext {
+  width: 304px;
+}
+
+:root[hexline] .hexline-ext-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  transition: background-color 100ms;
+}
+
+:root[hexline] .hexline-ext-row:hover,
+:root[hexline] .hexline-ext-row:focus-visible {
+  background: #1c1c21;
+  outline: none;
+}
+
+:root[hexline] .hexline-ext-tile {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--hx-hover);
+  color: var(--hx-accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+:root[hexline] .hexline-ext-tile > img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+:root[hexline] .hexline-ext-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+:root[hexline] .hexline-ext-name {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[hexline] .hexline-ext-sub {
+  font-size: 11px;
+  color: var(--hx-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[hexline] .hexline-ext-pin {
+  color: var(--hx-faint) !important;
+}
+
+:root[hexline] .hexline-ext-pin.on {
+  color: var(--hx-accent-text) !important;
+}
+
+:root[hexline] .hexline-ext-pin > svg {
+  width: 13px;
+  height: 13px;
+}
+
+:root[hexline] .hexline-ext-foot {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 10px 6px 4px;
+  border-top: 1px solid var(--hx-line-3);
+}
+
+:root[hexline] .hexline-ext-foot > .hexline-pop-link:first-child {
+  flex: 1;
+  text-align: start;
+}
+
+/* ---------- Permission prompt: Firefox's doorhanger in the design's "Permission request" look ---------- */
+
+:root[hexline] #notification-popup {
+  --panel-padding: 0 !important;
+  --panel-border-radius: 12px !important;
+  --panel-background: var(--hx-pop) !important;
+  --panel-border-color: var(--hx-line-3) !important;
+  --panel-shadow: 0 24px 60px rgba(0, 0, 0, 0.55) !important;
+  --arrowpanel-padding: 0 !important;
+}
+
+:root[hexline] #notification-popup popupnotification {
+  width: 360px !important;
+  padding: 18px !important;
+  box-sizing: border-box;
+  font: 13px var(--hx-font) !important;
+  color: var(--hx-text) !important;
+  background: transparent !important;
+}
+
+:root[hexline] #notification-popup .popup-notification-header-container {
+  display: none !important;
+}
+
+:root[hexline] #notification-popup .popup-notification-body-container {
+  padding: 0 !important;
+  gap: 12px;
+}
+
+:root[hexline] #notification-popup .popup-notification-icon {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  margin: 0 !important;
+  padding: 9px !important;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background-color: var(--hx-accent-soft) !important;
+  -moz-context-properties: fill;
+  fill: var(--hx-accent-text) !important;
+}
+
+:root[hexline] #notification-popup .popup-notification-body {
+  gap: 4px;
+  margin: 0 !important;
+}
+
+:root[hexline] #notification-popup .popup-notification-description {
+  margin: 0 !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 19px;
+  color: var(--hx-text) !important;
+}
+
+:root[hexline] #notification-popup .popup-notification-description-name {
+  font-weight: 500;
+  color: var(--hx-accent-text);
+}
+
+:root[hexline] #notification-popup .popup-notification-hint-text,
+:root[hexline] #notification-popup .popup-notification-warning {
+  font-size: 12px !important;
+  line-height: 17px;
+  color: var(--hx-icon) !important;
+  margin: 0 !important;
+}
+
+:root[hexline] #notification-popup .popup-notification-bottom-content {
+  margin-top: 10px !important;
+}
+
+:root[hexline] #notification-popup .popup-notification-checkbox {
+  margin: 0 !important;
+  font-size: 12px !important;
+  color: var(--hx-text-3) !important;
+  --checkbox-checked-bgcolor: var(--hx-accent);
+  --checkbox-checked-border-color: var(--hx-accent);
+  accent-color: var(--hx-accent);
+}
+
+:root[hexline] #notification-popup .popup-notification-learnmore-link {
+  color: var(--hx-accent-text) !important;
+  font-size: 12px;
+}
+
+:root[hexline] #notification-popup .panel-footer {
+  margin: 14px 0 0 !important;
+  padding: 0 !important;
+  justify-content: flex-end;
+  gap: 8px;
+  background: transparent !important;
+  border: 0 !important;
+  --button-border-radius: 6px;
+  --button-min-height: 32px;
+  --button-font-size: 13px;
+  --button-background-color: transparent;
+  --button-border-color: var(--hx-line-3);
+  --button-background-color-hover: var(--hx-card);
+  --button-text-color: var(--hx-text-3);
+  --button-background-color-primary: var(--hx-accent);
+  --button-background-color-primary-hover: var(--hx-accent-hover);
+  --button-text-color-primary: #ffffff;
 }

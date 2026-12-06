@@ -9,6 +9,8 @@
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
+  CustomizableUI: "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
 export const UBLOCK_ID = "uBlock0@raymondhill.net";
@@ -41,6 +43,7 @@ export const HexlineExtensions = {
     });
     lazy.AddonManager.readyPromise.then(async () => {
       this.keepAdBlockerOn();
+      this.unpinBuiltIns();
       try {
         await this.installDarkReader();
       } catch (e) {
@@ -62,6 +65,28 @@ export const HexlineExtensions = {
     if (Services.prefs.getBoolPref(FORCE_DARK_PREF, true) !== value) {
       Services.prefs.setBoolPref(FORCE_DARK_PREF, value);
     }
+  },
+
+  // uBlock Origin and Dark Reader start in the extensions panel, not on the toolbar (once; the user can pin them).
+  unpinBuiltIns() {
+    const DONE_PREF = "hexline.extensions.builtInsUnpinned";
+    if (Services.prefs.getBoolPref(DONE_PREF, false)) {
+      return;
+    }
+    let move = () => {
+      for (let id of ["ublock0_raymondhill_net-browser-action", "addon_darkreader_org-browser-action"]) {
+        let placement = lazy.CustomizableUI.getPlacementOfWidget(id);
+        if (placement?.area === lazy.CustomizableUI.AREA_NAVBAR) {
+          lazy.CustomizableUI.addWidgetToArea(id, lazy.CustomizableUI.AREA_ADDONS);
+        }
+      }
+    };
+    // The buttons are created as the extensions start; give them a moment, then settle it for good.
+    lazy.setTimeout(() => {
+      move();
+      Services.prefs.setBoolPref(DONE_PREF, true);
+    }, 5000);
+    move();
   },
 
   async keepAdBlockerOn() {
