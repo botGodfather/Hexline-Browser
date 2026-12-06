@@ -1,0 +1,60 @@
+{
+  "manifest_version": 2,
+  "name": "Hexline MultiTool",
+  "description": "Hexline Browser's own built-in tools, starting with Clear my sins.",
+  "version": "1.0.0",
+  "author": "Hexline",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "multitool@rosvold.dev"
+    }
+  },
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ],
+    "persistent": true
+  },
+  "browser_action": {
+    "default_title": "Hexline MultiTool",
+    "default_icon": "icon.svg",
+    "default_popup": "popup.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "permissions": [
+    "history",
+    "bookmarks",
+    "downloads",
+    "sessions",
+    "tabs",
+    "storage",
+    "unlimitedStorage",
+    "browsingData",
+    "cookies",
+    "alarms",
+    "<all_urls>"
+  ],
+  "experiment_apis": {
+    "clearMySins": {
+      "schema": "experiments/schema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "script": "experiments/api.js",
+        "paths": [
+          [
+            "clearMySins"
+          ]
+        ]
+      }
+    }
+  }
+}
