@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* global ExtensionAPI, ChromeUtils, Services, Ci */
+/* global ExtensionAPI, ChromeUtils, Services, Ci, IOUtils */
 
 // Clear my sins' privileged helper (an experiment API, available only to the built-in Hexline MultiTool).
 // Each call takes plain hostnames and does nothing for an empty list.
@@ -21,6 +21,23 @@ function hostOf(url) {
   try { return Services.io.newURI(url).host.toLowerCase(); } catch { return null; }
 }
 
+const sessionStore = () => ChromeUtils.importESModule("moz-src:///browser/components/sessionstore/SessionStore.sys.mjs").SessionStore;
+
+// Every page address in a piece of session data (tab entries, their frames, closed tabs and groups).
+function urlsIn(data, out = []) {
+  if (Array.isArray(data)) { for (const d of data) urlsIn(d, out); }
+  else if (data && typeof data === "object") {
+    for (const [k, v] of Object.entries(data)) {
+      if ((k === "url" || k === "originalURI") && typeof v === "string") out.push(v);
+      else if (v && typeof v === "object") urlsIn(v, out);
+    }
+  }
+  return out;
+}
+
+// Whether session data holds a page on one of the given hosts (exact hostnames: the caller already applied the keep list).
+const holdsHost = (data, set) => urlsIn(data).some(u => set.has(hostOf(u)));
+
 this.clearMySins = class extends ExtensionAPI {
   getAPI() {
     return {
@@ -33,6 +50,50 @@ this.clearMySins = class extends ExtensionAPI {
             if (!HOST.test(h)) return "";
             try { return Services.eTLD.getBaseDomainFromHost(h); } catch { return h; }
           });
+        },
+
+        async loginsUnlocked() {
+          // False while a primary password is set and not yet entered: reading logins would ask for it.
+          return Services.logins.isLoggedIn;
+        },
+
+        async sessionRestored() {
+          await sessionStore().promiseAllWindowsRestored;
+        },
+
+        async sessionUrls() {
+          // Addresses in recently closed tabs and windows, closed and saved tab groups, and the previous session.
+          const ss = sessionStore();
+          const data = [ss.getClosedWindowData(), ss.getSavedTabGroups(), ss.getCurrentState().lastSessionState ?? null];
+          for (const isPrivate of [false, true]) {
+            for (const win of ss.getWindows({ private: isPrivate })) data.push(ss.getClosedTabDataForWindow(win));
+          }
+          return [...new Set(urlsIn(data))];
+        },
+
+        async forgetClosedHosts(hosts) {
+          // Forgets every recently closed tab, closed window, closed or saved tab group that holds a page on these hosts.
+          const set = new Set(validHosts(hosts));
+          if (!set.size) return 0;
+          const ss = sessionStore();
+          let forgotten = 0;
+          const forget = fn => { try { fn(); forgotten++; } catch (e) { console.error(e); } };
+          for (const isPrivate of [false, true]) {
+            for (const win of ss.getWindows({ private: isPrivate })) {
+              const flagged = ss.getClosedTabDataForWindow(win).filter(t => holdsHost(t, set));
+              const groups = new Set(flagged.map(t => t.closedInTabGroupId).filter(Boolean));
+              for (const id of groups) forget(() => ss.forgetClosedTabGroup(win, id));
+              for (const t of flagged) if (!t.closedInTabGroupId) forget(() => ss.forgetClosedTabById(t.closedId, win));
+            }
+          }
+          for (const w of ss.getClosedWindowData()) {
+            const source = { sourceClosedId: w.closedId };
+            if (holdsHost(w.tabs ?? [], set)) { forget(() => ss.forgetClosedWindowById(w.closedId)); continue; }
+            for (const g of w.closedGroups ?? []) if (holdsHost(g, set)) forget(() => ss.forgetClosedTabGroup(source, g.id));
+            for (const t of w._closedTabs ?? []) if (holdsHost(t, set)) forget(() => ss.forgetClosedTabById(t.closedId, source));
+          }
+          for (const g of ss.getSavedTabGroups()) if (holdsHost(g, set)) forget(() => ss.forgetSavedTabGroup(g.id, "user-deleted"));
+          return forgotten;
         },
 
         async loginHosts() {
@@ -55,18 +116,28 @@ this.clearMySins = class extends ExtensionAPI {
 
         async deleteSiteData(baseDomains) {
           const flags = Ci.nsIClearDataService.CLEAR_COOKIES_AND_SITE_DATA | Ci.nsIClearDataService.CLEAR_ALL_CACHES;
+          let cleared = 0;
           for (const site of validHosts(baseDomains)) {
-            // Covers partitioned data too: everything stored under or for this site, in every partition.
-            await new Promise(resolve => Services.clearData.deleteDataFromSite(site, {}, true, flags, resolve));
+            // Only registrable domains: never a public suffix such as co.uk or github.io.
+            let base;
+            try { base = Services.eTLD.getBaseDomainFromHost(site); } catch { continue; }
+            if (base !== site) continue;
+            // Covers partitioned data too: everything stored under or for this site, in every partition. Not a "user
+            // request": with one, Firefox also logs out of every site and drops every connection (auth caches have no
+            // per-site clearing).
+            await new Promise(resolve => Services.clearData.deleteDataFromSite(site, {}, false, flags, resolve));
+            cleared++;
           }
+          return cleared;
         },
 
         async forgetPreviousSession(hosts) {
-          // Firefox doesn't expose the previous session's contents, so it is forgotten whenever this run found flagged sites.
-          if (!validHosts(hosts).length) return false;
-          const { SessionStore } = ChromeUtils.importESModule("moz-src:///browser/components/sessionstore/SessionStore.sys.mjs");
-          if (!SessionStore.canRestoreLastSession) return false;
-          SessionStore.canRestoreLastSession = false;
+          // Forgets "Restore Previous Session" only when the previous session holds a page on one of these hosts.
+          const set = new Set(validHosts(hosts));
+          const ss = sessionStore();
+          if (!set.size || !ss.canRestoreLastSession) return false;
+          if (!holdsHost(ss.getCurrentState().lastSessionState ?? null, set)) return false;
+          ss.canRestoreLastSession = false;
           return true;
         },
 

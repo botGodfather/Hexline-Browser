@@ -10,32 +10,24 @@ export function shouldRunSwitch(now: number, lastUsedAt: number | undefined, s: 
   return now - lastUsedAt >= s.days * DAY;
 }
 
-/** Waits until session restore has settled: the tab count unchanged for 2 s (at most 20 s). */
-async function waitForSessionRestore(): Promise<void> {
-  let last = -1, stableSince = Date.now();
-  const started = Date.now();
-  while (Date.now() - started < 20_000) {
-    const n = (await browser.tabs.query({})).length;
-    if (n !== last) { last = n; stableSince = Date.now(); } else if (Date.now() - stableSince >= 2_000) return;
-    await new Promise((r) => setTimeout(r, 250));
-  }
-}
-
 let running = false;
 let lastCheck = 0;
 
-/** Records use of the browser, first running the switch if the previous use was N or more days ago. */
+/** Records use of the browser, first running the switch if the previous use was N or more days ago — or finishing
+ *  an earlier switch run that stopped halfway or waited for a locked primary password. */
 async function checkSwitch(atStartup: boolean): Promise<void> {
   if (running) return;
   running = true;
   try {
     const now = Date.now();
     const s = await loadSettings();
-    const { lastUsedAt } = (await browser.storage.local.get('lastUsedAt')) as { lastUsedAt?: number };
-    if (shouldRunSwitch(now, lastUsedAt, s)) {
-      if (atStartup) await waitForSessionRestore();
+    const { lastUsedAt, pending, pendingLogins } = (await browser.storage.local.get(['lastUsedAt', 'pending', 'pendingLogins'])) as
+      { lastUsedAt?: number; pending?: boolean; pendingLogins?: boolean };
+    const unfinished = s.switchEnabled && (pending || (pendingLogins && (await browser.clearMySins.loginsUnlocked())));
+    if (shouldRunSwitch(now, lastUsedAt, s) || unfinished) {
+      if (atStartup) await browser.clearMySins.sessionRestored();
       try { await runClearMySins('switch'); }
-      catch (e) { if (e instanceof NoListsError) return; throw e; } // no lists yet: keep lastUsedAt, try at next start
+      catch (e) { if (e instanceof NoListsError) return; throw e; } // no lists yet: keep lastUsedAt, try again later
     }
     await browser.storage.local.set({ lastUsedAt: now });
   } finally { running = false; }

@@ -31,12 +31,14 @@ The MultiTool's first tool removes every trace of sites in four categories — a
 dating — from your profile:
 
 - history (and address-bar suggestions), cookies and site data, the cache for those sites, saved logins, bookmarks,
-  download entries, recently closed tabs, open tabs, "Restore Previous Session" and older bookmark backups;
-  saved form history is emptied;
+  download entries, open tabs, recently closed tabs and windows, closed and saved tab groups, "Restore Previous
+  Session" (when it holds one of those sites) and older bookmark backups; saved form history is emptied;
 - on ordinary sites, only matching pages are removed from history (for example a search for one of those sites);
-- a **keep list** in the settings protects sites that must never be touched;
+- a **keep list** in the settings protects sites: they are never cleared, and only such matching pages leave their
+  history;
 - **Clear my sins** runs from the MultiTool button (with a confirmation), and optionally on its own the next time the
-  browser starts after it hasn't been used for a number of days (off by default; 14 days when turned on).
+  browser starts after it hasn't been used for a number of days (off by default; 14 days when turned on). With a
+  primary password, an automatic run never asks for it: saved logins are removed once it has been entered.
 
 Nothing is put in place of what is removed, and nothing records what was removed: only the counts of the last run.
 

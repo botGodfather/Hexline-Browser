@@ -6,13 +6,17 @@ import { describeCounts } from './popup-text';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** One domain per line: lowercased, scheme/path/port and a leading www. removed. Returns kept domains and rejected lines. */
+/** One domain per line: lowercased, scheme/path/port and a leading www. removed, international names as punycode.
+ *  Returns kept domains and rejected lines. */
 export function parseKeepList(text: string): { domains: string[]; rejected: string[] } {
   const domains = new Set<string>(); const rejected: string[] = [];
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
-    const host = line.toLowerCase().replace(/^[a-z]+:\/\//, '').split(/[/?#:]/)[0].replace(/^www\./, '');
+    let host = line.toLowerCase().replace(/^[a-z]+:\/\//, '').split(/[/?#:]/)[0];
+    // Names with letters such as æ, ø, å are stored as the browser sees them (punycode: xn--…).
+    try { host = new URL(`http://${host}`).hostname; } catch { host = ''; }
+    host = host.replace(/^www\./, '');
     if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) domains.add(host); else rejected.push(line);
   }
   return { domains: [...domains], rejected };
@@ -32,7 +36,8 @@ async function render(): Promise<void> {
 
 $('save').addEventListener('click', async () => {
   const { domains, rejected } = parseKeepList($<HTMLTextAreaElement>('keep').value);
-  const days = Math.max(1, Math.floor(Number($<HTMLInputElement>('days').value) || 14));
+  const raw = $<HTMLInputElement>('days').value.trim();
+  const days = raw === '' || !Number.isFinite(Number(raw)) ? 14 : Math.max(1, Math.floor(Number(raw)));
   await saveSettings({
     switchEnabled: $<HTMLInputElement>('switch').checked, days, keep: domains,
     categories: Object.fromEntries(CATEGORIES.map((c) => [c, $<HTMLInputElement>(`cat-${c}`).checked])) as Record<(typeof CATEGORIES)[number], boolean>,

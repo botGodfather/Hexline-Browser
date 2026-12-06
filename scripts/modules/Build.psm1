@@ -135,10 +135,10 @@ function Invoke-MultiToolBuild {
     Push-Location $dir
     try {
         $ErrorActionPreference = 'Continue'
-        & npm.cmd ci --no-audit --no-fund 2>&1 | Out-Null
-        if ($LASTEXITCODE) { throw "npm ci failed in $dir." }
-        & node build.mjs 2>&1 | Out-Null
-        if ($LASTEXITCODE) { throw "Building the MultiTool failed in $dir." }
+        $out = & npm.cmd ci --no-audit --no-fund 2>&1
+        if ($LASTEXITCODE) { throw "npm ci failed in ${dir}:`n$($out -join "`n")" }
+        $out = & node build.mjs 2>&1
+        if ($LASTEXITCODE) { throw "Building the MultiTool failed in ${dir}:`n$($out -join "`n")" }
     } finally { Pop-Location }
     Join-Path $dir 'dist'
 }

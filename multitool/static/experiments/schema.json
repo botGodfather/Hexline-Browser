@@ -18,6 +18,38 @@
         ]
       },
       {
+        "name": "loginsUnlocked",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "sessionRestored",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "sessionUrls",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "forgetClosedHosts",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "hosts",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      {
         "name": "loginHosts",
         "type": "function",
         "async": true,

@@ -1,5 +1,7 @@
 // Clear my sins: removes every trace of flagged sites from the profile. On normal sites only matching history
-// entries (and open tabs) go. Nothing about what was removed is stored — only the counts of the last run.
+// entries go. Nothing about what was removed is stored — only the counts of the last run, and two flags without
+// details: `pending` (a run started deleting and hasn't finished) and `pendingLogins` (logins waited for a locked
+// primary password).
 import { Matcher, type Category } from './matcher';
 import { downloadLists, indexedDbListStore, scanLists, type ListStore } from './lists';
 import { enabledCategories, loadSettings, type Settings } from './settings';
@@ -21,19 +23,50 @@ async function ensureLists(s: Settings, store: ListStore): Promise<void> {
   for (const c of cats) if (!(await store.get(c))) throw new NoListsError(`The ${c} list isn't available yet.`);
 }
 
-export async function runClearMySins(trigger: 'manual' | 'switch', store: ListStore = indexedDbListStore()): Promise<RunCounts> {
+/** Scans the stored lists; a damaged list is downloaded again once, and counts as missing if that fails. */
+async function scan(s: Settings, store: ListStore, hosts: Set<string>, urls: string[]) {
+  try { return await scanLists(enabledCategories(s), store, hosts, urls); } catch { /* damaged: download again */ }
+  try { await downloadLists(enabledCategories(s), s.listBaseUrl, store); return await scanLists(enabledCategories(s), store, hosts, urls); }
+  catch { throw new NoListsError('The category lists could not be read.'); }
+}
+
+/** Closes the given tabs; a window that would lose every tab gets a fresh one first, so the browser doesn't quit. */
+async function closeTabs(ids: number[]): Promise<number> {
+  const live = await browser.tabs.query({});
+  const doomed = live.filter((t) => ids.includes(t.id!));
+  for (const winId of new Set(doomed.map((t) => t.windowId))) {
+    if (live.filter((t) => t.windowId === winId).every((t) => doomed.includes(t))) await browser.tabs.create({ windowId: winId });
+  }
+  let closed = 0;
+  for (const t of doomed) { try { await browser.tabs.remove(t.id!); closed++; } catch { /* closed meanwhile */ } }
+  return closed;
+}
+
+let current: Promise<RunCounts> | undefined;
+
+/** One run at a time: asking while a run is going returns that run. */
+export function runClearMySins(trigger: 'manual' | 'switch', store: ListStore = indexedDbListStore()): Promise<RunCounts> {
+  current ??= run(trigger, store).finally(() => { current = undefined; });
+  return current;
+}
+
+async function run(trigger: 'manual' | 'switch', store: ListStore): Promise<RunCounts> {
   const s = await loadSettings();
   await ensureLists(s, store);
   const counts: RunCounts = { history: 0, bookmarks: 0, downloads: 0, closedTabs: 0, openTabs: 0, logins: 0, sites: 0 };
+  const { pending } = (await browser.storage.local.get('pending')) as { pending?: boolean };
+
+  // A switch run never asks for a locked primary password: logins wait until it has been entered.
+  const loginsReady = trigger === 'manual' || (await browser.clearMySins.loginsUnlocked());
 
   // Everything the profile knows about.
   const history = await browser.history.search({ text: '', startTime: 0, maxResults: 1_000_000 });
   const cookies = [...(await browser.cookies.getAll({})), ...(await browser.cookies.getAll({ partitionKey: {} }))];
   const bookmarks = (await browser.bookmarks.search({})).filter((b) => b.url);
   const downloads = await browser.downloads.search({});
-  const closed = await browser.sessions.getRecentlyClosed();
   const tabs = await browser.tabs.query({});
-  const loginHosts = await browser.clearMySins.loginHosts();
+  const sessionUrls = await browser.clearMySins.sessionUrls();
+  const loginHosts = loginsReady ? await browser.clearMySins.loginHosts() : [];
 
   const hosts = new Set<string>(loginHosts);
   const urls: string[] = [];
@@ -42,23 +75,21 @@ export async function runClearMySins(trigger: 'manual' | 'switch', store: ListSt
   cookies.forEach((c) => hosts.add(c.domain.replace(/^\./, '').toLowerCase()));
   bookmarks.forEach((b) => addUrl(b.url));
   downloads.forEach((d) => { addUrl(d.url); addUrl(d.referrer); });
-  closed.forEach((c) => (c.tab ? [c.tab] : c.window?.tabs ?? []).forEach((t) => addUrl(t.url)));
   tabs.forEach((t) => addUrl(t.url));
+  sessionUrls.forEach((u) => addUrl(u));
 
-  const m = new Matcher(await scanLists(enabledCategories(s), store, hosts, urls), s.keep);
+  const m = new Matcher(await scan(s, store, hosts, urls), s.keep);
   const flagged = (u?: string) => (u ? m.classifyUrl(u) : null);
   const flaggedHosts = [...hosts].filter((h) => m.isFlaggedHost(h));
-  const pageHosts = new Set(urls.filter((u) => flagged(u) === 'page').map((u) => hostOf(u)!));
+  const flaggedHistory = [...new Set(history.map((h) => h.url!).filter((u) => flagged(u)))];
+  const found = flaggedHosts.length > 0 || flaggedHistory.length > 0;
 
-  // Open tabs first (a window losing every tab gets a fresh one, so the browser doesn't quit).
-  const doomed = tabs.filter((t) => flagged(t.url));
-  for (const winId of new Set(doomed.map((t) => t.windowId))) {
-    if (tabs.filter((t) => t.windowId === winId).every((t) => doomed.includes(t))) await browser.tabs.create({ windowId: winId });
-  }
-  if (doomed.length) await browser.tabs.remove(doomed.map((t) => t.id!));
-  counts.openTabs = doomed.length;
+  if (found) await browser.storage.local.set({ pending: true });
 
-  for (const url of new Set(history.map((h) => h.url!).filter((u) => flagged(u)))) { await browser.history.deleteUrl({ url }); counts.history++; }
+  // Open tabs of flagged sites (a page-only match on a normal site only loses its history entry).
+  counts.openTabs = await closeTabs(tabs.filter((t) => flagged(t.url) === 'site').map((t) => t.id!));
+
+  for (const url of flaggedHistory) { await browser.history.deleteUrl({ url }); counts.history++; }
 
   for (const b of bookmarks) if (flagged(b.url) === 'site') { await browser.bookmarks.remove(b.id); counts.bookmarks++; }
 
@@ -66,29 +97,30 @@ export async function runClearMySins(trigger: 'manual' | 'switch', store: ListSt
     if (flagged(d.url) === 'site' || flagged(d.referrer) === 'site') { await browser.downloads.erase({ id: d.id }); counts.downloads++; }
   }
 
-  for (const c of closed) {
-    if (c.tab && flagged(c.tab.url) && c.tab.sessionId) { await browser.sessions.forgetClosedTab(c.tab.windowId!, c.tab.sessionId); counts.closedTabs++; }
-    if (c.window?.sessionId && (c.window.tabs ?? []).some((t) => flagged(t.url))) { await browser.sessions.forgetClosedWindow(c.window.sessionId); counts.closedTabs += c.window.tabs?.length ?? 0; }
-  }
+  // After closing tabs, so the ones this run closed are forgotten too.
+  counts.closedTabs = await browser.clearMySins.forgetClosedHosts(flaggedHosts);
 
-  counts.logins = await browser.clearMySins.removeLogins(loginHosts.filter((h) => m.isFlaggedHost(h)));
+  if (loginsReady) counts.logins = await browser.clearMySins.removeLogins(loginHosts.filter((h) => m.isFlaggedHost(h)));
 
-  // Site data: whole sites when the registrable domain itself is flagged; otherwise only the flagged host.
+  // Site data: whole sites when the registrable domain itself is flagged and no kept subdomain lives under it;
+  // otherwise only the flagged hosts.
   const bases = await browser.clearMySins.baseDomains(flaggedHosts);
+  const keepsUnder = (base: string) => s.keep.some((k) => k === base || k.endsWith(`.${base}`));
   const wholeSites = new Set<string>();
   const singleHosts: string[] = [];
-  flaggedHosts.forEach((h, i) => { const base = bases[i]; if (base && m.isFlaggedHost(base)) wholeSites.add(base); else singleHosts.push(h); });
+  flaggedHosts.forEach((h, i) => { const base = bases[i]; if (base && m.isFlaggedHost(base) && !keepsUnder(base)) wholeSites.add(base); else singleHosts.push(h); });
   await browser.clearMySins.deleteSiteData([...wholeSites]);
   if (singleHosts.length) await browser.browsingData.remove({ hostnames: singleHosts }, { cookies: true, localStorage: true, indexedDB: true, serviceWorkers: true });
   counts.sites = wholeSites.size + singleHosts.length;
 
-  const foundAnything = Object.values(counts).some((n) => n > 0);
-  if (foundAnything) {
-    await browser.clearMySins.forgetPreviousSession([...flaggedHosts, ...pageHosts]);
-    if (counts.bookmarks) await browser.clearMySins.refreshBookmarkBackups();
+  // Finishing steps: also when an earlier run stopped halfway (its own counts may now be 0).
+  if (found || pending) {
+    await browser.clearMySins.forgetPreviousSession(flaggedHosts);
+    if (counts.bookmarks || pending) await browser.clearMySins.refreshBookmarkBackups();
     await browser.browsingData.removeFormData({});
   }
 
-  await browser.storage.local.set({ lastRun: { at: Date.now(), trigger, counts } });
+  await browser.storage.local.set({ lastRun: { at: Date.now(), trigger, counts }, pendingLogins: !loginsReady });
+  await browser.storage.local.remove('pending');
   return counts;
 }
