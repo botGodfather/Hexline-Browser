@@ -8,6 +8,14 @@
 
 const PREF = "hexline.webPanels";
 const SHOW_PREF = "hexline.webPanels.show";
+// Claude AI (Settings > Claude AI): on or off, and claude.ai or Hexline's own chat with an API key.
+const CLAUDE_ENABLED_PREF = "hexline.claude.enabled";
+const CLAUDE_CONNECTION_PREF = "hexline.claude.connection";
+
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  ClaudeChat: "resource:///modules/hexline/HexlineClaudeChat.sys.mjs",
+});
 const XHTML = "http://www.w3.org/1999/xhtml";
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -131,11 +139,29 @@ class WindowPanels {
     Services.prefs.addObserver(PREF, this.prefObserver);
     this.showObserver = () => this.applyShown();
     Services.prefs.addObserver(SHOW_PREF, this.showObserver);
+    // Switching between claude.ai and the API key chat, or turning Claude off, applies to an open panel at once.
+    this.claudeObserver = () => {
+      this.render();
+      if (this.openId === "claude") {
+        if (Services.prefs.getBoolPref(CLAUDE_ENABLED_PREF, true)) {
+          this.open("claude");
+        } else {
+          this.close();
+        }
+      }
+    };
+    Services.prefs.addObserver(CLAUDE_ENABLED_PREF, this.claudeObserver);
+    Services.prefs.addObserver(CLAUDE_CONNECTION_PREF, this.claudeObserver);
+    this.onKey = e => this.handleKey(e);
+    window.addEventListener("keydown", this.onKey, true);
     window.addEventListener(
       "unload",
       () => {
         Services.prefs.removeObserver(PREF, this.prefObserver);
         Services.prefs.removeObserver(SHOW_PREF, this.showObserver);
+        Services.prefs.removeObserver(CLAUDE_ENABLED_PREF, this.claudeObserver);
+        Services.prefs.removeObserver(CLAUDE_CONNECTION_PREF, this.claudeObserver);
+        window.removeEventListener("keydown", this.onKey, true);
       },
       { once: true }
     );
@@ -168,7 +194,7 @@ class WindowPanels {
     this.newChat = html(
       doc,
       "button",
-      { class: "hexline-ib", "aria-label": "New chat", title: "New chat", onclick: () => this.load(this.openId, true) },
+      { class: "hexline-ib", "aria-label": "New chat", title: "New chat", onclick: () => this.newClaudeChat() },
       svg(doc, ICONS.plus, 14)
     );
     this.pinButton = html(
@@ -198,6 +224,36 @@ class WindowPanels {
     sidebar.after(this.panel);
   }
 
+  // Alt+C opens or closes the Claude panel (Settings > Claude AI > Open Claude).
+  handleKey(e) {
+    if (!e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || e.code !== "KeyC") {
+      return;
+    }
+    if (!this.document.documentElement.hasAttribute("hexline-rail") || !this.claudeEnabled()) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    this.toggle("claude");
+  }
+
+  claudeEnabled() {
+    return Services.prefs.getBoolPref(CLAUDE_ENABLED_PREF, true) && HexlinePanels.list().some(p => p.id === "claude");
+  }
+
+  // With an API key Claude is Hexline's own chat; with a Claude account it is claude.ai.
+  claudeNative() {
+    return Services.prefs.getStringPref(CLAUDE_CONNECTION_PREF, "account") === "api";
+  }
+
+  newClaudeChat() {
+    if (this.claudeNative()) {
+      this.claudeChat?.startNew();
+    } else {
+      this.load("claude", true);
+    }
+  }
+
   // hexline.webPanels.show: the rail (and any open panel) come and go with the setting.
   applyShown() {
     let shown = Services.prefs.getBoolPref(SHOW_PREF, true);
@@ -210,7 +266,11 @@ class WindowPanels {
   render() {
     let doc = this.document;
     this.railList.textContent = "";
+    let claudeOn = Services.prefs.getBoolPref(CLAUDE_ENABLED_PREF, true);
     for (let panel of HexlinePanels.list()) {
+      if (panel.id === "claude" && !claudeOn) {
+        continue;
+      }
       let button = html(
         doc,
         "button",
@@ -250,12 +310,16 @@ class WindowPanels {
     this.headerIcon.append(panelIcon(this.document, panel, 16));
     this.headerName.textContent = panel.name;
     this.newChat.hidden = id !== "claude";
+    let native = id === "claude" && this.claudeNative();
     for (let [bid, b] of this.browsers) {
-      b.hidden = bid !== id;
+      b.hidden = native || bid !== id;
     }
-    if (!this.browsers.has(id)) {
+    if (native) {
+      this.claudeChat ??= new lazy.ClaudeChat(this.window, this.body);
+    } else if (!this.browsers.has(id)) {
       this.load(id);
     }
+    this.claudeChat?.show(native);
     this.panel.hidden = false;
     this.document.documentElement.setAttribute("hexline-panel-open", "true");
     this.render();

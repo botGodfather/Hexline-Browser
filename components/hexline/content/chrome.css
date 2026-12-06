@@ -1288,6 +1288,537 @@
   display: none;
 }
 
+/* ---------- Claude panel with an API key (HexlineClaudeChat.sys.mjs, design HBWindow panel=claude) ---------- */
+
+:root[hexline] .hexline-claude {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--hx-font);
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-claude[hidden] {
+  display: none;
+}
+
+:root[hexline] .hexline-claude button {
+  appearance: none;
+  margin: 0;
+  font-family: inherit;
+}
+
+:root[hexline] .hexline-claude-usage {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hx-line-2);
+}
+
+:root[hexline] .hexline-claude-usage-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+:root[hexline] .hexline-claude-usage-row {
+  display: flex;
+  align-items: center;
+}
+
+:root[hexline] .hexline-claude-usage-label {
+  flex: 1;
+  font: 10px var(--hx-mono);
+  letter-spacing: 0.08em;
+  color: var(--hx-muted);
+}
+
+:root[hexline] .hexline-claude-usage-value {
+  font: 600 12px var(--hx-mono);
+}
+
+:root[hexline] .hexline-claude-meter {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--hx-hover);
+  overflow: hidden;
+}
+
+:root[hexline] .hexline-claude-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+}
+
+:root[hexline] .hexline-claude-usage-reset {
+  font-size: 10px;
+  color: var(--hx-faint);
+}
+
+:root[hexline] .hexline-claude-notice {
+  flex: none;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--hx-line-2);
+  background: rgba(242, 181, 70, 0.08);
+  color: var(--hx-amber);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+:root[hexline] .hexline-claude-notice[hidden] {
+  display: none;
+}
+
+:root[hexline] .hexline-claude-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hx-accent-text);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+:root[hexline] .hexline-claude-convo {
+  flex: 1;
+  min-height: 0;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+:root[hexline] .hexline-claude-empty {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--hx-muted);
+  text-align: center;
+}
+
+:root[hexline] .hexline-claude-empty-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-claude-user {
+  align-self: flex-end;
+  max-width: 86%;
+  padding: 10px 12px;
+  border-radius: 12px 12px 4px 12px;
+  background: var(--hx-accent-soft);
+  font-size: 13px;
+  line-height: 19px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+:root[hexline] .hexline-claude-tool {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -6px;
+  font-size: 11px;
+  color: var(--hx-muted);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+:root[hexline] .hexline-claude-tool > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[hexline] .hexline-claude-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--hx-text-2);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+:root[hexline] .hexline-md-p {
+  margin: 0;
+}
+
+:root[hexline] .hexline-md-h {
+  margin: 4px 0 0;
+  font-weight: 600;
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-md-li {
+  display: flex;
+  gap: 8px;
+}
+
+:root[hexline] .hexline-md-num {
+  flex: none;
+  padding-top: 1px;
+  font: 11px var(--hx-mono);
+  color: var(--hx-accent-text);
+}
+
+:root[hexline] .hexline-md-num.bullet {
+  font-family: var(--hx-font);
+}
+
+:root[hexline] .hexline-claude-answer strong {
+  font-weight: 600;
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-claude-answer code,
+:root[hexline] .hexline-md-pre {
+  font: 12px var(--hx-mono);
+  border-radius: 4px;
+  background: var(--hx-input);
+}
+
+:root[hexline] .hexline-claude-answer code {
+  padding: 1px 4px;
+}
+
+:root[hexline] .hexline-md-pre {
+  margin: 0;
+  padding: 8px 10px;
+  white-space: pre-wrap;
+  box-shadow: inset 0 0 0 1px var(--hx-line-3);
+}
+
+:root[hexline] .hexline-claude-thinking {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--hx-muted);
+}
+
+:root[hexline] .hexline-claude-thinking > summary {
+  cursor: pointer;
+  color: var(--hx-icon);
+}
+
+:root[hexline] .hexline-claude-thinking > div {
+  margin-top: 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--hx-line-3);
+  white-space: pre-wrap;
+}
+
+:root[hexline] .hexline-claude-dots {
+  color: var(--hx-accent-text);
+  letter-spacing: 2px;
+  animation: hexline-claude-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes hexline-claude-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+:root[hexline] .hexline-claude-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--hx-red);
+}
+
+:root[hexline] .hexline-claude-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: -6px;
+}
+
+:root[hexline] .hexline-claude-action {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--hx-line-3);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hx-text-3);
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+
+:root[hexline] .hexline-claude-action:hover,
+:root[hexline] .hexline-claude-chip:hover {
+  background: var(--hx-card);
+  border-color: var(--hx-line-5);
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-claude-chips {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 14px 12px;
+}
+
+:root[hexline] .hexline-claude-chip {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--hx-line-3);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--hx-text-3);
+  font-size: 12px;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+
+:root[hexline] .hexline-claude-composer {
+  position: relative;
+  flex: none;
+  padding: 10px;
+  border-top: 1px solid var(--hx-line-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+:root[hexline] .hexline-claude-box {
+  min-height: 64px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: var(--hx-input);
+  box-shadow: inset 0 0 0 1px var(--hx-line-3);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+:root[hexline] .hexline-claude-box:focus-within {
+  box-shadow: inset 0 0 0 1px var(--hx-accent-line);
+}
+
+:root[hexline] .hexline-claude-input {
+  appearance: none;
+  min-height: 19px;
+  max-height: 160px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--hx-text);
+  font: 13px/19px var(--hx-font);
+}
+
+:root[hexline] .hexline-claude-input::placeholder {
+  color: var(--hx-faint);
+  opacity: 1;
+}
+
+:root[hexline] .hexline-claude-box-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:root[hexline] .hexline-claude-box-row > .hexline-spacer {
+  flex: 1;
+}
+
+:root[hexline] .hexline-claude-ctx {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--hx-line-3);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hx-muted);
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+:root[hexline] .hexline-claude-ctx[aria-pressed="true"] {
+  border-color: var(--hx-accent-line);
+  background: var(--hx-accent-soft);
+  color: var(--hx-accent-text);
+}
+
+:root[hexline] .hexline-claude-model {
+  height: 24px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hx-text-3);
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background-color 120ms;
+}
+
+:root[hexline] .hexline-claude-model:hover,
+:root[hexline] .hexline-claude-model.open {
+  background: var(--hx-hover);
+}
+
+:root[hexline] .hexline-claude-model > svg {
+  color: var(--hx-faint);
+}
+
+:root[hexline] .hexline-claude-send {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--hx-accent);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms;
+}
+
+:root[hexline] .hexline-claude-send:hover {
+  background: var(--hx-accent-hover);
+}
+
+:root[hexline] .hexline-claude-send.stop {
+  background: var(--hx-hover);
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-claude-disclaimer {
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--hx-faint);
+  text-align: center;
+}
+
+:root[hexline] .hexline-claude-picker {
+  position: absolute;
+  z-index: 5;
+  right: 10px;
+  bottom: calc(100% - 4px);
+  width: 300px;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: var(--hx-pop);
+  box-shadow: 0 0 0 1px var(--hx-line-3), 0 18px 40px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+}
+
+:root[hexline] .hexline-claude-picker[hidden] {
+  display: none;
+}
+
+:root[hexline] .hexline-claude-picker-eyebrow {
+  padding: 6px 8px 8px;
+  font: 10px var(--hx-mono);
+  letter-spacing: 0.1em;
+  color: var(--hx-muted);
+}
+
+:root[hexline] .hexline-claude-option {
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hx-text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  transition: background-color 100ms;
+}
+
+:root[hexline] .hexline-claude-option:hover,
+:root[hexline] .hexline-claude-option[aria-selected="true"] {
+  background: var(--hx-hover);
+}
+
+:root[hexline] .hexline-claude-option > svg {
+  color: var(--hx-accent-text);
+  opacity: 0;
+}
+
+:root[hexline] .hexline-claude-option[aria-selected="true"] > svg {
+  opacity: 1;
+}
+
+:root[hexline] .hexline-claude-option-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+
+:root[hexline] .hexline-claude-option-desc {
+  font-size: 11px;
+  color: var(--hx-muted);
+}
+
+:root[hexline] .hexline-claude-picker-sep {
+  height: 1px;
+  margin: 6px 2px;
+  background: var(--hx-line-2);
+}
+
+:root[hexline] .hexline-claude-picker-row {
+  min-height: 40px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+:root[hexline] .hexline-claude-picker-row .hexline-claude-option-text {
+  gap: 1px;
+}
+
+:root[hexline] .hexline-claude-manage {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hx-accent-text);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 100ms;
+}
+
+:root[hexline] .hexline-claude-manage:hover {
+  background: var(--hx-accent-soft);
+}
+
+:root[hexline] .hexline-claude button:focus-visible {
+  outline: 2px solid var(--hx-accent-text);
+  outline-offset: 1px;
+}
+
 /* ---------- Private window ---------- */
 
 /* The "Private" pill before the toolbar buttons. */

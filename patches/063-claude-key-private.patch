@@ -1,0 +1,26 @@
+--- a/services/sync/modules/util.sys.mjs
++++ b/services/sync/modules/util.sys.mjs
+@@ -669,6 +669,8 @@
+     let result = new Set();
+     // the FxA host
+     result.add(FxAccountsCommon.FXA_PWDMGR_HOST);
++    // Hexline Browser: the Claude API key stays on this PC (browser/components/hexline/HexlineClaude.sys.mjs).
++    result.add("chrome://hexline-claude");
+     // We used to include the FxA hosts (hence the Set() result) but we now
+     // don't give them special treatment (hence the Set() with exactly 1 item)
+     return result;
+--- a/toolkit/components/passwordmgr/LoginHelper.sys.mjs
++++ b/toolkit/components/passwordmgr/LoginHelper.sys.mjs
+@@ -1827,7 +1827,11 @@
+   },
+ 
+   isUserFacingLogin(login) {
+-    return login.origin != "chrome://FirefoxAccounts"; // FXA_PWDMGR_HOST
++    // Hexline Browser: the Claude API key is managed in Settings > Claude AI, not in about:logins.
++    return (
++      login.origin != "chrome://FirefoxAccounts" && // FXA_PWDMGR_HOST
++      login.origin != "chrome://hexline-claude"
++    );
+   },
+ 
+   async getAllUserFacingLogins() {

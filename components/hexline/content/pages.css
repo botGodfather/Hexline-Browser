@@ -186,6 +186,408 @@ setting-group moz-box-group {
   --box-border-color: var(--hx-line-1);
 }
 
+/* ---------- Settings > Claude AI (claude-settings.mjs) ---------- */
+
+.hexline-ic {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+/* Segmented control: Connect with, Extended thinking. */
+hexline-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--hx-line-2);
+  border-radius: 7px;
+}
+
+/* Firefox's page styles give every button a minimum size, padding and weight; these keep the design's. */
+hexline-segmented > button,
+.hexline-gb,
+.hexline-sw {
+  appearance: none;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  box-sizing: border-box;
+  font-family: var(--hx-font);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* Clear history: the design's red-outlined ghost button. */
+#hexlineClaudeClearHistory {
+  --button-background-color-destructive: transparent;
+  --button-background-color-destructive-hover: rgba(255, 107, 107, 0.08);
+  --button-background-color-destructive-active: rgba(255, 107, 107, 0.14);
+  --button-border-color-destructive: var(--hx-red-line);
+  --button-border-color-destructive-hover: var(--hx-red);
+  --button-border-color-destructive-active: var(--hx-red);
+  --button-text-color-destructive: var(--hx-red);
+  --button-text-color-destructive-hover: var(--hx-red);
+  --button-text-color-destructive-active: var(--hx-red);
+}
+
+hexline-segmented > button {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--hx-icon);
+  font-size: 12px;
+  transition: background-color 120ms, color 120ms;
+}
+
+hexline-segmented > button:hover {
+  color: var(--hx-text);
+}
+
+hexline-segmented > button[aria-checked="true"] {
+  background: var(--hx-hover);
+  color: var(--hx-text);
+}
+
+/* Ghost button */
+.hexline-gb {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--hx-line-3);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hx-text-3);
+  font-size: 12px;
+  white-space: nowrap;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+
+.hexline-gb:hover {
+  background: var(--hx-card);
+  border-color: var(--hx-line-5);
+  color: var(--hx-text);
+}
+
+.hexline-gb.small {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 11px;
+}
+
+.hexline-gb.danger {
+  border-color: var(--hx-red-line);
+  color: var(--hx-red);
+}
+
+/* Switch */
+.hexline-sw {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--hx-line-5);
+  border-radius: 9999px;
+  background: var(--hx-card);
+  transition: background-color 160ms var(--hx-ease);
+}
+
+.hexline-sw > span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--hx-muted);
+  transition: left 160ms var(--hx-ease), background-color 160ms;
+}
+
+.hexline-sw[aria-checked="true"] {
+  background: var(--hx-accent);
+  border-color: var(--hx-accent);
+}
+
+.hexline-sw[aria-checked="true"] > span {
+  left: 14px;
+  background: #ffffff;
+}
+
+:is(hexline-segmented > button, .hexline-gb, .hexline-sw):focus-visible {
+  outline: 2px solid var(--hx-accent-text);
+  outline-offset: 1px;
+}
+
+/* API key field with the Works badge */
+hexline-claude-key,
+hexline-claude-custom-model {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+hexline-claude-custom-model {
+  align-items: stretch;
+}
+
+.hexline-key-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hexline-key-field {
+  width: 210px;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid var(--hx-line-3);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 12px var(--hx-mono);
+  color: var(--hx-text-3);
+}
+
+.hexline-key-field.grow {
+  flex: 1;
+  width: auto;
+}
+
+.hexline-key-field > svg {
+  color: var(--hx-muted);
+}
+
+.hexline-key-field:focus-within {
+  border-color: var(--hx-accent-line);
+}
+
+.hexline-key-input {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--hx-text);
+  font: 12px var(--hx-mono);
+}
+
+.hexline-key-input::placeholder {
+  color: var(--hx-faint);
+}
+
+.hexline-key-remove {
+  padding: 0;
+  border: 0;
+  min-height: 0;
+  min-width: 0;
+  background: transparent;
+  color: var(--hx-muted);
+  font: 12px var(--hx-font);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.hexline-key-remove:hover {
+  color: var(--hx-red);
+}
+
+.hexline-key-error {
+  font-size: 12px;
+  color: var(--hx-red);
+}
+
+.hexline-key-error:empty {
+  display: none;
+}
+
+.hexline-badge {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--hx-hover);
+  color: var(--hx-icon);
+}
+
+.hexline-badge.ok {
+  background: rgba(79, 209, 139, 0.12);
+  color: var(--hx-green);
+}
+
+/* ALT C, This month's tokens */
+hexline-text.hexline-kbd {
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 1px solid var(--hx-line-3);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  font: 11px var(--hx-mono);
+  color: var(--hx-text-3);
+}
+
+hexline-text.hexline-mono {
+  font: 13px var(--hx-mono);
+  color: var(--hx-text);
+}
+
+/* Usage cards */
+hexline-claude-usage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 4px 0 16px;
+}
+
+.hexline-usage-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  color: var(--hx-muted);
+}
+
+.hexline-usage-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--hx-panel);
+  box-shadow: inset 0 0 0 1px var(--hx-line-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hexline-usage-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.hexline-usage-head > span:first-child {
+  flex: 1;
+}
+
+.hexline-usage-value {
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+
+.hexline-usage-bar {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--hx-hover);
+  overflow: hidden;
+}
+
+.hexline-usage-fill {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+}
+
+.hexline-usage-foot {
+  font-size: 12px;
+  color: var(--hx-muted);
+}
+
+/* Models sub-page */
+hexline-claude-models {
+  display: flex;
+  flex-direction: column;
+}
+
+.hexline-model-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 0;
+  box-sizing: border-box;
+  border-top: 1px solid var(--hx-line-1);
+}
+
+.hexline-model-row:first-child {
+  border-top: 0;
+}
+
+.hexline-model-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hexline-model-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.hexline-model-tag {
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  font: 9px var(--hx-mono);
+  letter-spacing: 0.08em;
+  background: var(--hx-line-1);
+  color: var(--hx-muted);
+}
+
+.hexline-model-tag.new {
+  background: var(--hx-accent-soft);
+  color: var(--hx-accent-text);
+}
+
+.hexline-model-desc {
+  font-size: 12px;
+  color: var(--hx-muted);
+}
+
+.hexline-model-id {
+  font: 10px var(--hx-mono);
+  color: var(--hx-faint);
+}
+
+.hexline-model-default {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--hx-accent-soft);
+  color: var(--hx-accent-text);
+  font-size: 11px;
+}
+
+.hexline-model-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--hx-muted);
+}
+
 /* ---------- Add-ons (about:addons) ---------- */
 
 #categories {

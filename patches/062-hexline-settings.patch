@@ -19,6 +19,31 @@
        "pageNavigation",
        "keyboardShortcuts",
        "media",
+@@ -527,6 +532,24 @@
+     groupIds: ["vpnSiteRules"],
+     replaces: "privacy",
+   },
++  // Hexline Browser: Claude AI and its Models sub-page (config/hexline-claude.mjs).
++  claude: {
++    l10nId: "hexline-claude-pane-header",
++    iconSrc: "chrome://browser/content/hexline/icons/spark.svg",
++    groupIds: ["hexlineClaude", "hexlineClaudeUsage"],
++    module: "chrome://browser/content/preferences/config/hexline-claude.mjs",
++  },
++  claudeModels: {
++    parent: "claude",
++    l10nId: "hexline-claude-models-pane-header",
++    groupIds: [
++      "hexlineClaudeModels",
++      "hexlineClaudeTasks",
++      "hexlineClaudeThinkingGroup",
++      "hexlineClaudeCustom",
++    ],
++    module: "chrome://browser/content/preferences/config/hexline-claude.mjs",
++  },
+   containers: {
+     parent: srdSectionEnabled("tabsBrowsing") ? "tabsBrowsing" : "general",
+     l10nId: "containers-section-header2",
 --- a/browser/components/preferences/preferences.xhtml
 +++ b/browser/components/preferences/preferences.xhtml
 @@ -39,6 +39,8 @@
@@ -30,6 +55,19 @@
  
    <link rel="localization" href="branding/brand.ftl"/>
    <link rel="localization" href="browser/browser.ftl"/>
+@@ -189,6 +191,12 @@
+         iconsrc="chrome://browser/skin/labs-16.svg"
+         data-l10n-id="settings-pane-labs-title2">
+       </html:moz-page-nav-button>
++      <!-- Hexline Browser: Claude AI (config/hexline-claude.mjs). -->
++      <html:moz-page-nav-button id="category-hexline-claude"
++        view="paneClaude"
++        iconsrc="chrome://browser/content/hexline/icons/spark.svg"
++        data-l10n-id="pane-hexline-claude-title">
++      </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-about-firefox"
+         view="paneAbout"
+         iconsrc="chrome://browser/skin/sidebar/firefox.svg"
 --- a/browser/components/preferences/config/appearance.mjs
 +++ b/browser/components/preferences/config/appearance.mjs
 @@ -4,6 +4,9 @@
