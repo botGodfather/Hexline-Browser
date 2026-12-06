@@ -1,0 +1,61 @@
+--- a/toolkit/themes/shared/media/pipToggle.css
++++ b/toolkit/themes/shared/media/pipToggle.css
+@@ -397,3 +397,58 @@
+ .pip-wrapper.experiment:not([policy="hidden"]):focus-visible > .pip-expanded {
+   box-shadow: 0 0 10px rgba(0, 96, 223, 0.9);
+ }
++
++/* HEXLINE BROWSER - PIP STYLING
++ * The Picture-in-Picture button on videos in the Hexline design: a 32px dark rounded square with a hairline ring and a
++ * violet stroked icon (the design's floating controls), in the top corner of the video unless a site needs it
++ * elsewhere (a policy). Always the small button; the "Pop out this video" label is never shown. */
++
++.pip-wrapper {
++  --pip-icon-size: 16px;
++  --pip-toggle-margin: 8px;
++  --pip-toggle-distanceFromVideoEdge: 12px;
++  --pip-border-radius-toggle: 8px;
++}
++
++.pip-wrapper:not([policy]) {
++  top: 12px;
++}
++
++.pip-wrapper > .pip-expanded {
++  display: none !important;
++}
++
++.pip-wrapper > .pip-small {
++  opacity: 1 !important;
++  background-color: rgba(22, 22, 26, 0.88) !important;
++  border: 0 !important;
++  border-radius: 8px !important;
++  box-shadow: 0 0 0 1px #2a2a31, 0 10px 30px rgba(0, 0, 0, 0.4) !important;
++  width: 32px;
++  height: 32px;
++  transition: background-color 120ms;
++}
++
++.pip-wrapper.hovering > .pip-small,
++.pip-wrapper:focus-visible > .pip-small {
++  background-color: #1e1e23 !important;
++}
++
++.pip-wrapper > .pip-icon {
++  display: block !important;
++  top: 8px;
++  left: 8px;
++  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a994ff' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v14H3zM12 12h7v5h-7z'/%3E%3C/svg%3E");
++}
++
++.pip-wrapper.hovering > .pip-icon {
++  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2f2f4' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v14H3zM12 12h7v5h-7z'/%3E%3C/svg%3E");
++}
++
++.pip-wrapper,
++.pip-wrapper[has-used],
++.pip-wrapper[small-video] {
++  width: 32px;
++  height: 32px;
++  border-radius: 8px;
++}

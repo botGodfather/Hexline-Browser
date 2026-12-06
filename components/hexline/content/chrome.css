@@ -3988,3 +3988,12 @@
 :root[hexline] #tabbrowser-tabpanels[splitview] .split-view-splitter:hover {
   background-image: linear-gradient(var(--hx-accent), var(--hx-accent)) !important;
 }
+
+/* ---------- Video (and other page) fullscreen: only the page; no rail, web panel, sidebar or floaters ---------- */
+:root[hexline][inDOMFullscreen] :is(#hexline-rail, #hexline-webpanel, #hexline-compact-edge, #hexline-compact-pill, #hexline-selection, #sidebar-main, sidebar-main, #sidebar-launcher-splitter) {
+  display: none !important;
+}
+
+:root[hexline][inDOMFullscreen] #browser {
+  padding-inline-start: 0 !important;
+}

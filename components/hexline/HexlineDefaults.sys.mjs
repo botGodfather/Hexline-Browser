@@ -83,6 +83,9 @@ export const DEFAULTS = {
   // Settings > Privacy and security, as the design has them: on by default.
   "dom.security.https_only_mode": true,
   "browser.contentblocking.category": "strict",
+  // Picture-in-Picture: the small icon button on videos (styled in patches/068-pip-toggle.patch), never the wide
+  // "Pop out this video" label.
+  "media.videocontrols.picture-in-picture.video-toggle.has-used": true,
   // Reader view in the design's dark colours.
   "reader.color_scheme": "dark",
   // Reader view reads in a serif face, as in the design.
