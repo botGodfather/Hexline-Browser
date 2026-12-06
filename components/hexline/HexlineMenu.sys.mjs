@@ -248,14 +248,14 @@ class WindowMenu {
       this.sep(),
       this.item(ICONS.plus, "New tab", "CTRL T", () => this.command("cmd_newNavigatorTab")),
       this.item(ICONS.win, "New window", "CTRL N", () => this.command("cmd_newNavigator")),
-      this.item(ICONS.mask, "New private window", "CTRL SHIFT P", () => this.command("Tools:PrivateBrowsing")),
+      this.item(ICONS.mask, "New private window", "CTRL SHIFT N", () => this.command("Tools:PrivateBrowsing")),
       this.sep(),
       this.zoomRow(),
       this.sep(),
-      this.item(ICONS.book, "Bookmarks", "CTRL SHIFT O", () => this.library("bookmarks")),
+      this.item(ICONS.book, "Bookmarks", "CTRL SHIFT B", () => this.library("bookmarks")),
       this.item(ICONS.clock, "History", "CTRL H", () => this.library("history")),
       this.item(ICONS.dl, "Downloads", "CTRL J", () => this.library("downloads")),
-      this.item(ICONS.puzzle, "Extensions and themes", "CTRL SHIFT A", () => this.command("Tools:Addons")),
+      this.item(ICONS.puzzle, "Extensions and themes", "CTRL SHIFT E", () => this.command("Tools:Addons")),
       this.sep(),
       this.item(ICONS.search, "Find in page", "CTRL F", () => this.command("cmd_find")),
       this.item(ICONS.reader, "Reader view", "F9", () => this.command("View:ReaderView")),
@@ -263,7 +263,7 @@ class WindowMenu {
       this.item(ICONS.copy, "Save page as", "CTRL S", () => this.command("Browser:SavePage")),
       this.item(null, "More tools", "", () => this.renderMore(), { sub: true }),
       this.sep(),
-      this.item(ICONS.gear, "Settings", "", () => this.run(() => w.openPreferences())),
+      this.item(ICONS.gear, "Settings", "ALT P", () => this.run(() => w.openPreferences())),
       this.item(null, "Help and About Hexline", "", () => this.run(() => w.openAboutDialog()))
     );
   }

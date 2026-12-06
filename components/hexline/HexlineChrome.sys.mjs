@@ -17,6 +17,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   HexlineSwitcher: "resource:///modules/hexline/HexlineSwitcher.sys.mjs",
   HexlinePanels: "resource:///modules/hexline/HexlinePanels.sys.mjs",
   HexlinePopovers: "resource:///modules/hexline/HexlinePopovers.sys.mjs",
+  HexlineShortcuts: "resource:///modules/hexline/HexlineShortcuts.sys.mjs",
   HexlineTabList: "resource:///modules/hexline/HexlineTabList.sys.mjs",
   HexlineWorkspaces: "resource:///modules/hexline/HexlineWorkspaces.sys.mjs",
 });
@@ -117,6 +118,7 @@ export const HexlineChrome = {
       lazy.HexlineSwitcher.onWindowReady(window);
       lazy.HexlinePopovers.onWindowReady(window);
       lazy.HexlineTabList.onWindowReady(window);
+      lazy.HexlineShortcuts.onWindowReady(window);
     } catch (e) {
       console.error("Hexline window setup failed", e);
     }

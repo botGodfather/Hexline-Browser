@@ -255,10 +255,11 @@ class WindowWorkspaces {
     if (!Services.prefs.getBoolPref("hexline.workspaces.shortcuts", true)) {
       return;
     }
-    if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) {
+    // Ctrl+Shift+1…9 (Ctrl+1…9 go to tabs, as in Opera). By key position: Shift changes the character.
+    if (!e.ctrlKey || e.altKey || !e.shiftKey || e.metaKey || !/^Digit[1-9]$/.test(e.code)) {
       return;
     }
-    let n = parseInt(e.key, 10);
+    let n = parseInt(e.code.slice(5), 10);
     let list = HexlineWorkspaces.list();
     if (!(n >= 1 && n <= 9) || n > list.length || list.length < 2) {
       return;
@@ -403,7 +404,7 @@ class WindowWorkspaces {
           html(doc, "span", { class: "hexline-ws-row-name" }, w.name),
           html(doc, "span", { class: "hexline-ws-row-sub" }, `${count} ${count === 1 ? "tab" : "tabs"}`)
         ),
-        i < 9 ? html(doc, "span", { class: "hexline-kbd-text" }, `CTRL ${i + 1}`) : null
+        i < 9 ? html(doc, "span", { class: "hexline-kbd-text" }, `CTRL SHIFT ${i + 1}`) : null
       );
       body.append(row);
     });
@@ -543,7 +544,7 @@ class WindowWorkspaces {
           previewName,
           html(doc, "span", { class: "hexline-ws-row-sub" }, editing ? `${this.tabsIn(current.id).length} tabs` : "Starts with one new tab")
         ),
-        n <= 9 ? html(doc, "span", { class: "hexline-kbd-text" }, `CTRL ${n}`) : null
+        n <= 9 ? html(doc, "span", { class: "hexline-kbd-text" }, `CTRL SHIFT ${n}`) : null
       ),
       html(
         doc,
