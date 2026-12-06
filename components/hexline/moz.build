@@ -13,6 +13,7 @@ EXTRA_JS_MODULES.hexline += [
     "HexlineExtensions.sys.mjs",
     "HexlineFormat.sys.mjs",
     "HexlineGlance.sys.mjs",
+    "HexlineIcons.sys.mjs",
     "HexlineMenu.sys.mjs",
     "HexlineNewTab.sys.mjs",
     "HexlinePanels.sys.mjs",

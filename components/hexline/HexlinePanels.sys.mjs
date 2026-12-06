@@ -15,6 +15,7 @@ const CLAUDE_CONNECTION_PREF = "hexline.claude.connection";
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   ClaudeChat: "resource:///modules/hexline/HexlineClaudeChat.sys.mjs",
+  HexlineIcons: "resource:///modules/hexline/HexlineIcons.sys.mjs",
 });
 const XHTML = "http://www.w3.org/1999/xhtml";
 const SVG = "http://www.w3.org/2000/svg";
@@ -77,7 +78,7 @@ function html(document, tag, attrs = {}, ...children) {
   return el;
 }
 
-// The panel's icon: a bundled one, the site's stored favicon, or its letter tile.
+// The panel's icon: a bundled one, else the site's real icon (HexlineIcons), else its letter tile.
 function panelIcon(document, panel, size) {
   let tile = html(document, "span", { class: "hexline-panel-icon" });
   tile.style.width = tile.style.height = `${size}px`;
@@ -92,13 +93,14 @@ function panelIcon(document, panel, size) {
     tile.append(img);
     return tile;
   }
-  if (panel.mono) {
-    letter();
-    return tile;
-  }
-  let img = html(document, "img", { src: `page-icon:${panel.url}`, alt: "" });
-  img.addEventListener("error", () => (img.remove(), letter()), { once: true });
-  tile.append(img);
+  tile.append(
+    lazy.HexlineIcons.img(document, panel.url, {
+      fallback: () => {
+        letter();
+        return document.createTextNode("");
+      },
+    })
+  );
   return tile;
 }
 

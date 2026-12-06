@@ -8,6 +8,7 @@
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  HexlineIcons: "resource:///modules/hexline/HexlineIcons.sys.mjs",
   SessionStore: "resource:///modules/sessionstore/SessionStore.sys.mjs",
 });
 
@@ -45,6 +46,31 @@ class WindowTabList {
     });
     // Workspaces switch by hiding and showing tabs; that fires TabShow / TabHide above.
     this.update();
+    // Almost-black site icons (GitHub, X, Notion…) turned light so they show on the dark tab list.
+    for (let tab of g.tabs) {
+      this.checkIcon(tab);
+    }
+    g.tabContainer.addEventListener("TabAttrModified", e => {
+      if (e.detail?.changed?.includes("image")) {
+        this.checkIcon(e.target);
+      }
+    });
+  }
+
+  checkIcon(tab) {
+    let img = tab.querySelector(".tab-icon-image");
+    if (!img) {
+      return;
+    }
+    if (!tab.getAttribute("image")) {
+      img.classList.remove("hexline-icon-dark");
+      return;
+    }
+    if (img.complete && img.naturalWidth) {
+      lazy.HexlineIcons.fixContrast(img);
+    } else {
+      img.addEventListener("load", () => lazy.HexlineIcons.fixContrast(img), { once: true });
+    }
   }
 
   restore(tab) {

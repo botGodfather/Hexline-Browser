@@ -8,6 +8,7 @@
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   HexlineFormat: "resource:///modules/hexline/HexlineFormat.sys.mjs",
+  HexlineIcons: "resource:///modules/hexline/HexlineIcons.sys.mjs",
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -58,28 +59,19 @@ function monogram(text, size) {
   return span;
 }
 
-// The site's stored icon, or a letter tile when history has none (instead of Firefox's grey globe).
+// The site's real icon (stored, or read from the site: HexlineIcons), or a letter tile when it has none.
 function favicon(link, size) {
-  let img = document.createElement("img");
-  img.className = "favicon";
-  img.alt = "";
-  img.width = img.height = size;
-  let fallback = () => img.replaceWith(monogram(siteName(link), size));
-  img.addEventListener("error", fallback, { once: true });
+  let fallback = () => monogram(siteName(link), size);
   if (link.icon) {
+    let img = document.createElement("img");
+    img.className = "favicon";
+    img.alt = "";
+    img.width = img.height = size;
     img.src = link.icon;
+    img.addEventListener("error", () => img.replaceWith(fallback()), { once: true });
     return img;
   }
-  img.src = `page-icon:${link.url}`;
-  lazy.PlacesUtils.favicons
-    .getFaviconForPage(Services.io.newURI(link.url))
-    .then(icon => {
-      if (!icon && img.isConnected) {
-        fallback();
-      }
-    })
-    .catch(() => {});
-  return img;
+  return lazy.HexlineIcons.img(document, link.url, { className: "favicon", size, fallback });
 }
 
 function greeting() {

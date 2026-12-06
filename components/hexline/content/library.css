@@ -358,3 +358,8 @@ h2 {
 .sins-buttons .ghost {
   height: 32px;
 }
+
+/* An almost-black site icon (HexlineIcons.fixContrast), turned light for the dark surface. */
+.hexline-icon-dark {
+  filter: invert(1) hue-rotate(180deg);
+}

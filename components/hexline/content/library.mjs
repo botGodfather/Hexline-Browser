@@ -10,6 +10,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   HexlineFormat: "resource:///modules/hexline/HexlineFormat.sys.mjs",
+  HexlineIcons: "resource:///modules/hexline/HexlineIcons.sys.mjs",
   Downloads: "resource://gre/modules/Downloads.sys.mjs",
   MigrationUtils: "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
@@ -95,9 +96,7 @@ function favicon(url, label) {
   if (!/^https?:/.test(url)) {
     return monogram(label);
   }
-  let img = el("img", { class: "favicon", alt: "", src: `page-icon:${url}` });
-  img.addEventListener("error", () => img.replaceWith(monogram(label)), { once: true });
-  return img;
+  return lazy.HexlineIcons.img(document, url, { className: "favicon", fallback: () => monogram(label) });
 }
 
 function dayLabel(date) {

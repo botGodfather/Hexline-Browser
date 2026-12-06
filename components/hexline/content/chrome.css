@@ -4134,3 +4134,8 @@
   fill: var(--hx-accent-text) !important;
   -moz-context-properties: fill;
 }
+
+/* An almost-black site icon (HexlineIcons.fixContrast), turned light for the dark surface. */
+.hexline-icon-dark {
+  filter: invert(1) hue-rotate(180deg);
+}

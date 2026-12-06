@@ -223,16 +223,26 @@ class WindowSwitcher {
     return box;
   }
 
+  get icons() {
+    return ChromeUtils.importESModule("resource:///modules/hexline/HexlineIcons.sys.mjs").HexlineIcons;
+  }
+
   favicon(tab) {
     let doc = this.document;
+    let mono = () => {
+      let letter = (tab.label || "?").trim().charAt(0).toUpperCase();
+      let span = html(doc, "span", { class: "hexline-switch-favicon mono" }, letter);
+      span.style.background = MONO_COLOURS[letter.charCodeAt(0) % MONO_COLOURS.length];
+      return span;
+    };
     let src = tab.getAttribute("image");
     if (src) {
-      return html(doc, "img", { class: "hexline-switch-favicon", src, alt: "" });
+      let img = html(doc, "img", { class: "hexline-switch-favicon", src, alt: "" });
+      img.addEventListener("load", () => this.icons.fixContrast(img), { once: true });
+      return img;
     }
-    let letter = (tab.label || "?").trim().charAt(0).toUpperCase();
-    let mono = html(doc, "span", { class: "hexline-switch-favicon mono" }, letter);
-    mono.style.background = MONO_COLOURS[letter.charCodeAt(0) % MONO_COLOURS.length];
-    return mono;
+    // Not loaded yet (a restored tab): the site's icon all the same.
+    return this.icons.img(doc, tab.linkedBrowser.currentURI?.spec ?? "", { className: "hexline-switch-favicon", fallback: mono });
   }
 
   render() {
