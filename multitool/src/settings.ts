@@ -1,4 +1,4 @@
-// Clear my sins settings, kept in storage.local under "settings".
+// MultiTool settings (Clear my sins and cookie windows), kept in storage.local under "settings".
 import { CATEGORIES, type Category } from './matcher';
 
 export interface Settings {
@@ -7,6 +7,8 @@ export interface Settings {
   categories: Record<Category, boolean>;
   keep: string[];
   listBaseUrl: string;
+  /** Hide VG's pay-to-refuse cookie window (cookie-windows.ts). */
+  hideCookieWindows: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -15,6 +17,7 @@ export const DEFAULT_SETTINGS: Settings = {
   categories: { adult: true, gambling: true, warez: true, dating: true },
   keep: [],
   listBaseUrl: 'https://dsi.ut-capitole.fr/blacklists/download/',
+  hideCookieWindows: true,
 };
 
 export async function loadSettings(): Promise<Settings> {

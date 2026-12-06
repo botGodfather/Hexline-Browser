@@ -1,4 +1,4 @@
-// MultiTool settings: the Clear my sins switch, categories and keep list.
+// MultiTool settings: the Clear my sins switch, categories and keep list, and hiding VG's cookie window.
 import { CATEGORIES } from './matcher';
 import { downloadLists, indexedDbListStore } from './lists';
 import { enabledCategories, loadSettings, saveSettings } from './settings';
@@ -25,6 +25,7 @@ export function parseKeepList(text: string): { domains: string[]; rejected: stri
 async function render(): Promise<void> {
   const s = await loadSettings();
   $<HTMLInputElement>('switch').checked = s.switchEnabled;
+  $<HTMLInputElement>('hide-cookie-windows').checked = s.hideCookieWindows;
   $<HTMLInputElement>('days').value = String(s.days);
   for (const c of CATEGORIES) $<HTMLInputElement>(`cat-${c}`).checked = s.categories[c];
   $<HTMLTextAreaElement>('keep').value = s.keep.join('\n');
@@ -45,6 +46,9 @@ $('save').addEventListener('click', async () => {
   await render();
   $('keep-error').textContent = rejected.length ? `Not saved (not a domain):\n${rejected.join('\n')}` : '';
 });
+
+$('hide-cookie-windows').addEventListener('change', () =>
+  void saveSettings({ hideCookieWindows: $<HTMLInputElement>('hide-cookie-windows').checked }));
 
 $('update').addEventListener('click', async () => {
   const s = await loadSettings();

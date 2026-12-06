@@ -4,6 +4,7 @@ import { downloadLists, indexedDbListStore, listsStale } from './lists';
 import { enabledCategories, loadSettings } from './settings';
 import { describeCategories, describeCounts } from './popup-text';
 import { startActivityTracking } from './switch';
+import { syncCookieWindowHiding } from './cookie-windows';
 
 const REFRESH = 'ut1-refresh';
 
@@ -22,7 +23,7 @@ void browser.alarms.get(REFRESH).then((a) => { if (!a) browser.alarms.create(REF
 browser.alarms.onAlarm.addListener((alarm) => { if (alarm.name === REFRESH) void refreshListsIfStale(); });
 void refreshListsIfStale();
 browser.storage.onChanged.addListener((changes) => {
-  if (changes.settings) { void refreshListsIfStale(); void publishStatus(); }
+  if (changes.settings) { void refreshListsIfStale(); void publishStatus(); void syncCookieWindowHiding(); }
 });
 
 /** What the History page's button says it will remove (the turned-on categories). */
@@ -46,3 +47,4 @@ browser.runtime.onMessage.addListener((msg: { type?: string }) => {
 });
 
 startActivityTracking();
+void syncCookieWindowHiding();
