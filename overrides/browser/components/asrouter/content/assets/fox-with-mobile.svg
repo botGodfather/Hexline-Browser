@@ -1,0 +1,15 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<svg xmlns="http://www.w3.org/2000/svg" height="96" viewBox="0 0 158 98" fill="none">
+  <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="43.72" y1="13.72" x2="114.28" y2="84.28"><stop offset="0" stop-color="#ab8eff"/><stop offset="1" stop-color="#6237e9"/></linearGradient></defs>
+  <path d="M-0.49 52.2Q1.38 51.12 3.25 52.2L9.9 56.03Q11.77 57.11 11.77 59.27L11.77 66.95Q11.77 69.11 9.9 70.19L3.25 74.03Q1.38 75.11 -0.49 74.03L-7.13 70.19Q-9 69.11 -9 66.95L-9 59.27Q-9 57.11 -7.13 56.03Z" stroke="#ab8eff" stroke-opacity="0.4" stroke-width="1.76"/>
+  <path d="M151.77 21.89Q153.09 21.13 154.41 21.89L159.1 24.6Q160.42 25.36 160.42 26.89L160.42 32.31Q160.42 33.83 159.1 34.59L154.41 37.3Q153.09 38.06 151.77 37.3L147.08 34.59Q145.76 33.83 145.76 32.31L145.76 26.89Q145.76 25.36 147.08 24.6Z" fill="#ab8eff" fill-opacity="0.3"/>
+  <path d="M73.5 16.9Q79 13.72 84.5 16.9L104.05 28.18Q109.55 31.36 109.55 37.71L109.55 60.29Q109.55 66.64 104.05 69.82L84.5 81.1Q79 84.28 73.5 81.1L53.95 69.82Q48.45 66.64 48.45 60.29L48.45 37.71Q48.45 31.36 53.95 28.18Z" fill="url(#g)"/>
+  <path d="M74.71 23.96Q79 21.48 83.29 23.96L98.54 32.76Q102.83 35.24 102.83 40.19L102.83 57.81Q102.83 62.76 98.54 65.24L83.29 74.04Q79 76.52 74.71 74.04L59.46 65.24Q55.17 62.76 55.17 57.81L55.17 40.19Q55.17 35.24 59.46 32.76Z" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="2.12"/>
+  <polygon points="91.92,36.08 83.01,53.01 74.99,44.99" fill="#fff"/>
+  <polygon points="66.08,61.92 74.99,44.99 83.01,53.01" fill="#fff" fill-opacity="0.55"/>
+  <circle cx="79" cy="49" r="2.44" fill="#6237e9" stroke="#fff" stroke-width="1.22"/>
+  <circle cx="104.4" cy="72.28" r="14.82" fill="#5b9cf0" stroke="#0f0f12" stroke-width="2.37"/>
+  <g transform="translate(89.58 57.47) scale(1.23)"><path d="M16.5 11a4.5 4.5 0 0 0-8.2-2.2M7.5 13a4.5 4.5 0 0 0 8.2 2.2M16.5 6.8V9h-2.2M7.5 17.2V15h2.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

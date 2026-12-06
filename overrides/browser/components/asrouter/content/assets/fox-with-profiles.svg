@@ -1,0 +1,14 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="215" viewBox="0 0 352 215" fill="none">
+  <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="98.6" y1="30.1" x2="253.4" y2="184.9"><stop offset="0" stop-color="#ab8eff"/><stop offset="1" stop-color="#6237e9"/></linearGradient></defs>
+  <path d="M1.62 114.51Q5.72 112.14 9.82 114.51L24.41 122.93Q28.51 125.3 28.51 130.04L28.51 146.88Q28.51 151.62 24.41 153.99L9.82 162.41Q5.72 164.78 1.62 162.41L-12.97 153.99Q-17.07 151.62 -17.07 146.88L-17.07 130.04Q-17.07 125.3 -12.97 122.93Z" stroke="#ab8eff" stroke-opacity="0.4" stroke-width="3.87"/>
+  <path d="M335.64 48.03Q338.54 46.35 341.44 48.03L351.73 53.97Q354.63 55.64 354.63 58.99L354.63 70.87Q354.63 74.22 351.73 75.89L341.44 81.83Q338.54 83.51 335.64 81.83L325.35 75.89Q322.45 74.22 322.45 70.87L322.45 58.99Q322.45 55.64 325.35 53.97Z" fill="#ab8eff" fill-opacity="0.3"/>
+  <path d="M163.93 37.07Q176 30.1 188.07 37.07L230.96 61.83Q243.03 68.8 243.03 82.73L243.03 132.27Q243.03 146.2 230.96 153.17L188.07 177.93Q176 184.9 163.93 177.93L121.04 153.17Q108.97 146.2 108.97 132.27L108.97 82.73Q108.97 68.8 121.04 61.83Z" fill="url(#g)"/>
+  <path d="M166.59 52.56Q176 47.13 185.41 52.56L218.87 71.88Q228.28 77.31 228.28 88.18L228.28 126.82Q228.28 137.69 218.87 143.12L185.41 162.44Q176 167.87 166.59 162.44L133.13 143.12Q123.72 137.69 123.72 126.82L123.72 88.18Q123.72 77.31 133.13 71.88Z" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="4.64"/>
+  <polygon points="204.34,79.16 184.81,116.31 167.19,98.69" fill="#fff"/>
+  <polygon points="147.66,135.84 167.19,98.69 184.81,116.31" fill="#fff" fill-opacity="0.55"/>
+  <circle cx="176" cy="107.5" r="5.36" fill="#6237e9" stroke="#fff" stroke-width="2.68"/>
+  
+</svg>

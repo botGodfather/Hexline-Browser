@@ -1,0 +1,14 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" fill="none">
+  <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="571.2" y1="151.2" x2="1348.8" y2="928.8"><stop offset="0" stop-color="#ab8eff"/><stop offset="1" stop-color="#6237e9"/></linearGradient></defs>
+  <path d="M84.03 575.23Q104.64 563.33 125.25 575.23L198.51 617.53Q219.12 629.42 219.12 653.22L219.12 737.82Q219.12 761.62 198.51 773.51L125.25 815.81Q104.64 827.71 84.03 815.81L10.77 773.51Q-9.84 761.62 -9.84 737.82L-9.84 653.22Q-9.84 629.42 10.77 617.53Z" stroke="#ab8eff" stroke-opacity="0.4" stroke-width="19.44"/>
+  <path d="M1761.93 241.25Q1776.48 232.85 1791.03 241.25L1842.74 271.11Q1857.29 279.5 1857.29 296.3L1857.29 356.02Q1857.29 372.82 1842.74 381.21L1791.03 411.07Q1776.48 419.47 1761.93 411.07L1710.22 381.21Q1695.67 372.82 1695.67 356.02L1695.67 296.3Q1695.67 279.5 1710.22 271.11Z" fill="#ab8eff" fill-opacity="0.3"/>
+  <path d="M899.39 186.19Q960 151.2 1020.61 186.19L1236.1 310.61Q1296.71 345.6 1296.71 415.58L1296.71 664.42Q1296.71 734.4 1236.1 769.39L1020.61 893.81Q960 928.8 899.39 893.81L683.9 769.39Q623.29 734.4 623.29 664.42L623.29 415.58Q623.29 345.6 683.9 310.61Z" fill="url(#g)"/>
+  <path d="M912.73 264.03Q960 236.74 1007.27 264.03L1175.36 361.07Q1222.63 388.37 1222.63 442.96L1222.63 637.04Q1222.63 691.63 1175.36 718.93L1007.27 815.97Q960 843.26 912.73 815.97L744.64 718.93Q697.37 691.63 697.37 637.04L697.37 442.96Q697.37 388.37 744.64 361.07Z" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="23.33"/>
+  <polygon points="1102.36,397.64 1004.25,584.25 915.75,495.75" fill="#fff"/>
+  <polygon points="817.64,682.36 915.75,495.75 1004.25,584.25" fill="#fff" fill-opacity="0.55"/>
+  <circle cx="960" cy="540" r="26.93" fill="#6237e9" stroke="#fff" stroke-width="13.47"/>
+  
+</svg>

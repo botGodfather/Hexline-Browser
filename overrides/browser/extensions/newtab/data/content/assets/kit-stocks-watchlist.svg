@@ -1,0 +1,15 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="154" height="94" viewBox="0 0 154 94" fill="none">
+  <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="43.16" y1="13.16" x2="110.84" y2="80.84"><stop offset="0" stop-color="#ab8eff"/><stop offset="1" stop-color="#6237e9"/></linearGradient></defs>
+  <path d="M0.76 50.07Q2.55 49.03 4.35 50.07L10.72 53.75Q12.52 54.78 12.52 56.85L12.52 64.22Q12.52 66.29 10.72 67.32L4.35 71.01Q2.55 72.04 0.76 71.01L-5.62 67.32Q-7.41 66.29 -7.41 64.22L-7.41 56.85Q-7.41 54.78 -5.62 53.75Z" stroke="#ab8eff" stroke-opacity="0.4" stroke-width="1.69"/>
+  <path d="M146.8 21Q148.06 20.27 149.33 21L153.83 23.6Q155.1 24.33 155.1 25.79L155.1 30.99Q155.1 32.45 153.83 33.18L149.33 35.78Q148.06 36.51 146.8 35.78L142.3 33.18Q141.03 32.45 141.03 30.99L141.03 25.79Q141.03 24.33 142.3 23.6Z" fill="#ab8eff" fill-opacity="0.3"/>
+  <path d="M71.72 16.21Q77 13.16 82.28 16.21L101.03 27.03Q106.31 30.08 106.31 36.17L106.31 57.83Q106.31 63.92 101.03 66.97L82.28 77.79Q77 80.84 71.72 77.79L52.97 66.97Q47.69 63.92 47.69 57.83L47.69 36.17Q47.69 30.08 52.97 27.03Z" fill="url(#g)"/>
+  <path d="M72.89 22.98Q77 20.6 81.11 22.98L95.74 31.43Q99.86 33.8 99.86 38.55L99.86 55.45Q99.86 60.2 95.74 62.57L81.11 71.02Q77 73.4 72.89 71.02L58.26 62.57Q54.14 60.2 54.14 55.45L54.14 38.55Q54.14 33.8 58.26 31.43Z" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="2.03"/>
+  <polygon points="89.39,34.61 80.85,50.85 73.15,43.15" fill="#fff"/>
+  <polygon points="64.61,59.39 73.15,43.15 80.85,50.85" fill="#fff" fill-opacity="0.55"/>
+  <circle cx="77" cy="47" r="2.34" fill="#6237e9" stroke="#fff" stroke-width="1.17"/>
+  <circle cx="101.36" cy="69.33" r="14.21" fill="#ab8eff" stroke="#0f0f12" stroke-width="2.27"/>
+  <g transform="translate(87.15 55.12) scale(1.18)"><path d="M12 6.5l1.3 3.9 3.9 1.3-3.9 1.3L12 16.9l-1.3-3.9-3.9-1.3 3.9-1.3z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

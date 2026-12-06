@@ -605,3 +605,91 @@ addon-card .addon.card,
   font-size: 20px !important;
   letter-spacing: -0.02em;
 }
+
+/* ---------- Dropdowns (e.g. Settings › Applications): violet on hover and when open, like every other accent ---------- */
+
+:root,
+moz-select,
+moz-button {
+  --border-color-interactive-hover: var(--hx-accent);
+  --border-color-interactive-active: var(--hx-accent);
+}
+
+menulist {
+  appearance: none !important;
+  min-height: 32px;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--hx-line-3) !important;
+  border-radius: 7px !important;
+  background-color: transparent !important;
+  color: var(--hx-text-3) !important;
+  font: 13px var(--hx-font) !important;
+  transition: border-color 120ms, background-color 120ms, color 120ms;
+}
+
+menulist:not([disabled]):hover {
+  border-color: var(--hx-accent) !important;
+  background-color: var(--hx-accent-soft) !important;
+  color: var(--hx-text) !important;
+}
+
+menulist[open] {
+  border-color: var(--hx-accent) !important;
+  background-color: var(--hx-accent-soft) !important;
+  color: var(--hx-text) !important;
+}
+
+menulist:focus-visible {
+  outline: 2px solid var(--hx-accent-text) !important;
+  outline-offset: 2px !important;
+}
+
+menulist::part(dropmarker) {
+  color: var(--hx-faint);
+  fill: var(--hx-faint);
+}
+
+/* The menu it opens */
+menulist > menupopup,
+menupopup {
+  --panel-background: var(--hx-pop) !important;
+  --panel-color: var(--hx-text) !important;
+  --panel-border-color: var(--hx-line-3) !important;
+  --panel-border-radius: 12px !important;
+  --panel-padding: 6px !important;
+  --menuitem-hover-background-color: var(--hx-accent-soft) !important;
+  --menuitem-border-radius: 7px !important;
+  font: 13px var(--hx-font) !important;
+}
+
+menupopup > menuitem,
+menupopup > menu {
+  min-height: 34px !important;
+  padding: 0 10px !important;
+  border-radius: 7px !important;
+}
+
+menupopup > menuitem[_moz-menuactive],
+menupopup > menu[_moz-menuactive] {
+  background-color: var(--hx-accent-soft) !important;
+  color: var(--hx-text) !important;
+}
+
+menupopup > menuitem[selected="true"] {
+  color: var(--hx-accent-text) !important;
+}
+
+menupopup > menuseparator {
+  margin: 5px 6px !important;
+  border-color: var(--hx-line-3) !important;
+}
+
+moz-select {
+  --select-border-color: var(--hx-line-3);
+  --select-border-color-hover: var(--hx-accent);
+  --select-background-color: transparent;
+  --select-background-color-hover: var(--hx-accent-soft);
+  --select-text-color-hover: var(--hx-text);
+  --select-border-radius: 7px;
+}

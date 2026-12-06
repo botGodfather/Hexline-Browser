@@ -96,3 +96,146 @@ out('browser/themes/shared/privatebrowsing/fox-tail.svg', `<svg xmlns="http://ww
   ${hexes.trim()}
 </svg>`);
 console.log('ok');
+
+// ---- Firefox's mascot ("Kit") and Firefox logos everywhere else: the Hexline mark at the same size, with a small
+// badge that keeps each picture's meaning (check, alert, lock, heart). [file, width, height, viewBox, badge, mono]
+const SPOT = [
+  ['toolkit/themes/shared/illustrations/shield-check.svg', 100, 106, '0 0 100 106', 'check'],
+  ['toolkit/themes/shared/illustrations/shield-alert.svg', 100, 106, '0 0 100 106', 'alert'],
+  ['toolkit/themes/shared/illustrations/kit-happy.svg', 50, 40, '0 0 50 40', 'check'],
+  ['toolkit/themes/shared/illustrations/kit-concerned.svg', 50, 40, '0 0 50 40', 'alert'],
+  ['toolkit/themes/shared/illustrations/kit-confetti.svg', 80, 60, '0 0 80 60', 'spark'],
+  ['toolkit/themes/shared/illustrations/kit-holding-lock.svg', 80, 100, '0 0 80 100', 'lock'],
+  ['toolkit/themes/shared/illustrations/kit-in-circle.svg', 120, 120, '0 0 120 120', null],
+  ['toolkit/themes/shared/illustrations/kit-sympathetic.svg', 250, 250, '0 0 250 250', 'alert'],
+  ['toolkit/themes/shared/extensions/kit-addons.svg', 225, 154, '0 0 225 154', 'puzzle'],
+  ['toolkit/themes/shared/extensions/kit-themes.svg', 201, 152, '0 0 201 152', 'spark'],
+  ['toolkit/components/satchel/megalist/content/icons/cpm-fox-illustration.svg', 204, 182, '0 0 204 182', 'lock'],
+  ['browser/base/content/kit-signed-out.svg', 30, 30, '0 0 30 30', null],
+  ['browser/base/content/logos/firefox-enterprise.svg', 512, 512, '0 0 512 512', null],
+  ['browser/base/content/logos/share-firefox.svg', 16, 16, '0 0 16 16', null, true],
+  ['browser/themes/shared/preferences/mozilla-16.svg', 16, 16, '0 0 16 16', null, true],
+  ['browser/themes/shared/preferences/mozilla-logo.svg', 20, 20, '0 0 20 20', null, true],
+  ['browser/components/asrouter/content/assets/smiling-fox-icon.svg', 22, 22, '0 0 22 22', null],
+  ['browser/components/asrouter/content/assets/fox-with-box-on-cloud.svg', null, 96, '0 0 216 185', 'check'],
+  ['browser/components/asrouter/content/assets/fox-with-checkmark.svg', 106, 97, '0 0 106 97', 'check'],
+  ['browser/components/asrouter/content/assets/fox-with-devices.svg', null, 96, '0 0 216 164', 'sync'],
+  ['browser/components/asrouter/content/assets/fox-with-locked-box.svg', null, 96, '0 0 206 216', 'lock'],
+  ['browser/components/asrouter/content/assets/fox-with-mobile.svg', null, 96, '0 0 158 98', 'sync'],
+  ['browser/components/asrouter/content/assets/fox-with-profiles.svg', 352, 215, '0 0 352 215', null],
+  ['browser/components/asrouter/content/assets/kit-checkmark.svg', 98, 111, '0 0 98 111', 'check'],
+  ['browser/components/asrouter/content/assets/kit-checkmark-flipped.svg', 98, 111, '33 0 98 111', 'check'],
+  ['browser/components/asrouter/content/assets/kit-peek.svg', 99, 108, '0 0 99 108', null],
+  ['browser/components/asrouter/content/assets/kit-peek-bottom.svg', 296, 121, '0 0 296 121', null],
+  ['browser/components/controlcenter/content/assets/fox-concern.svg', 71.98, 76, '0 0 71.982414 76', 'alert'],
+  ['browser/components/profiles/content/assets/kit-profiles-dark.svg', 224, 137, '0 0 224 137', null],
+  ['browser/components/profiles/content/assets/kit-profiles-light.svg', 224, 137, '0 0 224 137', null],
+  ['browser/components/aboutwelcome/assets/br-amo-fox-paint.svg', 351, 322, '0 0 351 322', 'puzzle'],
+  ['browser/components/aboutwelcome/assets/br-backup-fox-in-box.svg', 438, 286, '0 0 438 286', 'check'],
+  ['browser/components/aboutwelcome/assets/br-backup-fox-outside-box.svg', 438, 437, '0 0 438 437', 'check'],
+  ['browser/components/aboutwelcome/assets/br-fxa-fox-mirror.svg', 411, 322, '0 0 411 322', 'sync'],
+  ['browser/components/aboutwelcome/assets/br-gratitude-fox-rock.svg', 324, 307, '0 0 324 307', 'heart'],
+  ['browser/components/aboutwelcome/assets/br-import-fox-house.svg', 242, 279, '0 0 242 279', 'sync'],
+  ['browser/components/aboutwelcome/assets/br-kit-with-heart.svg', 76, 81, '0 0 76 81', 'heart'],
+  ['browser/components/aboutwelcome/assets/br-migration-fox-juggle.svg', 302, 493, '0 0 302 493', 'sync'],
+  ['browser/components/aboutwelcome/assets/br-set-default-fox-heart.svg', 262, 279, '0 0 262 279', 'heart'],
+  ['browser/components/aboutwelcome/assets/fox-doodle-backup-restore.svg', 318, 213, '0 0 318 213', 'check'],
+  ['browser/components/aboutwelcome/assets/kit-sit-look-up.svg', 406, 323, '0 0 406 323', null],
+  ['browser/components/aboutwelcome/assets/mr-kit-smart-window.svg', 485, 424, '0 0 485 424', 'spark'],
+  ['browser/components/aiwindow/ui/assets/agent-watch-kit.svg', 140, 98, '0 0 140 98', 'spark'],
+  ['browser/components/aiwindow/ui/assets/aitab-error-kit.svg', 300, 300, '0 0 300 300', 'alert'],
+  ['browser/components/aiwindow/ui/assets/kit-meditating.svg', 56, 56, '29 1 56 56', 'spark'],
+  ['browser/components/aiwindow/ui/assets/kit.svg', 1920, 1080, '0 0 1920 1080', null],
+  ['browser/extensions/newtab/data/content/assets/firefox-mascot-prop-heart-dark-narrow.svg', 99, 154, '0 0 99 154', 'heart'],
+  ['browser/extensions/newtab/data/content/assets/firefox-mascot-prop-heart-dark-responsive.svg', 300, 113, '0 0 300 113', 'heart'],
+  ['browser/extensions/newtab/data/content/assets/firefox-mascot-prop-heart-dark.svg', 134, 118, '0 0 134 118', 'heart'],
+  ['browser/extensions/newtab/data/content/assets/firefox-mascot-prop-heart-light-narrow.svg', 99, 154, '0 0 99 154', 'heart'],
+  ['browser/extensions/newtab/data/content/assets/firefox-mascot-prop-heart-light-responsive.svg', 300, 113, '0 0 300 113', 'heart'],
+  ['browser/extensions/newtab/data/content/assets/firefox-mascot-prop-heart-light.svg', 134, 118, '0 0 134 118', 'heart'],
+  ['browser/extensions/newtab/data/content/assets/firefox-mascot-prop-paintbucket-rgb.svg', 540, 400, '0 0 540 400', 'spark'],
+  ['browser/extensions/newtab/data/content/assets/highlights/firefox-mascot-prop-paintbucket-rgb.svg', 540, 400, '0 0 540 400', 'spark'],
+  ['browser/extensions/newtab/data/content/assets/firefox-motion-head-pop-up-no-bg.svg', 1920, 1080, '0 0 1920 1080', null],
+  ['browser/extensions/newtab/data/content/assets/firefox.svg', null, null, '0 0 1856 1847.5', null],
+  ['browser/extensions/newtab/data/content/assets/kit-circle-animated.svg', 116, 130, '0 0 116 130', null],
+  ['browser/extensions/newtab/data/content/assets/kit-in-circle.svg', 120, 120, '0 0 120 120', null],
+  ['browser/extensions/newtab/data/content/assets/kit-stocks-watchlist.svg', 154, 94, '0 0 154 94', 'spark'],
+  ['browser/extensions/newtab/data/content/assets/puzzle-fox.svg', 196, 132, '0 0 196 132', 'puzzle'],
+  ['browser/extensions/newtab/data/content/assets/widget-privacy-kit.svg', 47, 50, '0 0 47 50', 'lock'],
+  ['browser/themes/shared/privatebrowsing/kit-pbw.svg', 61, 103, '0 0 61 103', 'lock'],
+  ['browser/themes/shared/sidebar/kit-history-import.svg', 65, 76, '0 0 65 76', 'sync'],
+  ['browser/themes/shared/sidebar/kit-page-history.svg', null, null, '0 0 262 218', null],
+  ['browser/themes/shared/sidebar/kit-pinned-tabs-promo.svg', 35, 39, '0 0 35 39', null],
+  ['browser/themes/shared/sidebar/kit-qr-tabs-devices-empty.svg', null, null, '0 0 272 115', 'sync'],
+  ['browser/themes/shared/sidebar/kit-tabs-devices-error.svg', null, null, '0 0 262 109', 'alert'],
+  ['browser/themes/shared/sidebar/kit-tabs-devices.svg', null, null, '0 0 262 109', 'sync'],
+];
+// Bitmaps (PNG/GIF) of the mascot: the same art, rendered. [file, width, height, badge]
+const SPOT_BITMAPS = [
+  ['browser/components/aboutwelcome/assets/fox-doodle-tail.png', 308, 144, null],
+  ['browser/components/aboutwelcome/assets/fox-doodle-waving-static.png', 157, 125, null],
+  ['browser/components/aboutwelcome/assets/fox-doodle-waving.gif', 220, 173, null],
+  ['browser/components/shell/assets/kit.gif', 576, 324, null],
+  ['browser/extensions/newtab/data/content/assets/kit.png', 529, 529, null],
+  ['browser/extensions/newtab/data/content/assets/spaces-preview-kit-activity.png', 581, 373, null],
+  ['browser/extensions/newtab/data/content/assets/spaces-preview-kit-stories.png', 554, 384, null],
+  ['browser/extensions/newtab/data/content/assets/spaces-preview-kit-widgets.png', 474, 396, null],
+];
+
+// Badge glyphs, drawn white on a coloured disc in a 24 box.
+const BADGES = {
+  check: ['#4fd18b', 'M7 12.5l3.2 3.2L17 9'],
+  alert: ['#f2b546', 'M12 7v6M12 16.5v.5'],
+  lock: ['#6d4aff', 'M8.5 11.5h7v5.5h-7zM9.8 11.5V9.8a2.2 2.2 0 0 1 4.4 0v1.7'],
+  heart: ['#ff5c70', 'M12 17s-5-3.1-5-6.5A2.6 2.6 0 0 1 12 9a2.6 2.6 0 0 1 5 1.5C17 13.9 12 17 12 17z'],
+  spark: ['#ab8eff', 'M12 6.5l1.3 3.9 3.9 1.3-3.9 1.3L12 16.9l-1.3-3.9-3.9-1.3 3.9-1.3z'],
+  sync: ['#5b9cf0', 'M16.5 11a4.5 4.5 0 0 0-8.2-2.2M7.5 13a4.5 4.5 0 0 0 8.2 2.2M16.5 6.8V9h-2.2M7.5 17.2V15h2.2'],
+  puzzle: ['#6d4aff', 'M10.5 7.5a1.5 1.5 0 0 1 3 0V9h3v3h-1.5a1.5 1.5 0 0 0 0 3H16.5v2.5h-9V15h1.5a1.5 1.5 0 0 0 0-3H7.5V9h3z'],
+};
+
+function spotSvg(id, vb, badge, mono) {
+  const [x0, y0, w, h] = vb.split(/\s+/).map(Number);
+  const cx = x0 + w / 2, cy = y0 + h / 2;
+  const r = Math.min(w, h) * 0.36;
+  if (mono) return mono_(cx, cy, r * 1.3);
+  let deco = '';
+  if (w / h > 1.6) {
+    // Wide pictures: two faint hexagons either side, like the extensions-panel art.
+    deco = `<path d="${hexPath(cx - r * 2.2, cy + r * 0.4, r * 0.34)}" stroke="#ab8eff" stroke-opacity="0.4" stroke-width="${f(r * 0.05)}"/>
+  <path d="${hexPath(cx + r * 2.1, cy - r * 0.55, r * 0.24)}" fill="#ab8eff" fill-opacity="0.3"/>`;
+  }
+  let b = '';
+  if (badge) {
+    const [c, d] = BADGES[badge];
+    const br = r * 0.42, bx = cx + r * 0.72, by = cy + r * 0.66;
+    const k = (br * 2) / 24;
+    b = `<circle cx="${f(bx)}" cy="${f(by)}" r="${f(br)}" fill="${c}" stroke="#0f0f12" stroke-width="${f(br * 0.16)}"/>
+  <g transform="translate(${f(bx - br)} ${f(by - br)}) scale(${f(k)})"><path d="${d}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  }
+  return `<defs>${grad(id, cx - r, cy - r, cx + r, cy + r)}</defs>
+  ${deco}
+  ${mark(id, cx, cy, r)}
+  ${b}`;
+}
+function mono_(cx, cy, r) {
+  return mono(cx, cy, r);
+}
+
+for (const [file, w, h, vb, badge, isMono] of SPOT) {
+  const size = (w ? ` width="${w}"` : '') + (h ? ` height="${h}"` : '');
+  const fill = isMono ? ' fill="context-fill" fill-opacity="context-fill-opacity"' : ' fill="none"';
+  out(file, `<svg xmlns="http://www.w3.org/2000/svg"${size} viewBox="${vb}"${fill}>
+  ${spotSvg('g', vb, badge, isMono)}
+</svg>`);
+}
+
+const sharp = (await import('sharp')).default;
+for (const [file, w, h, badge] of SPOT_BITMAPS) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none">${spotSvg('g', `0 0 ${w} ${h}`, badge)}</svg>`;
+  let img = sharp(Buffer.from(svg), { density: 144 }).resize(w, h);
+  const buf = file.endsWith('.gif') ? await img.gif().toBuffer() : await img.png().toBuffer();
+  const p = join(repo, 'overrides', file);
+  mkdirSync(dirname(p), { recursive: true });
+  writeFileSync(p, buf);
+}
+console.log('spot art ok');
+

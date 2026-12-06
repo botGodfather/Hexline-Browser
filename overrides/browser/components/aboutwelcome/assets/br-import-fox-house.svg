@@ -1,0 +1,14 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="242" height="279" viewBox="0 0 242 279" fill="none">
+  <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="33.88" y1="52.38" x2="208.12" y2="226.62"><stop offset="0" stop-color="#ab8eff"/><stop offset="1" stop-color="#6237e9"/></linearGradient></defs>
+  
+  <path d="M107.42 60.22Q121 52.38 134.58 60.22L182.87 88.1Q196.45 95.94 196.45 111.62L196.45 167.38Q196.45 183.06 182.87 190.9L134.58 218.78Q121 226.62 107.42 218.78L59.13 190.9Q45.55 183.06 45.55 167.38L45.55 111.62Q45.55 95.94 59.13 88.1Z" fill="url(#g)"/>
+  <path d="M110.41 77.66Q121 71.55 131.59 77.66L169.26 99.41Q179.85 105.52 179.85 117.75L179.85 161.25Q179.85 173.48 169.26 179.59L131.59 201.34Q121 207.45 110.41 201.34L72.74 179.59Q62.15 173.48 62.15 161.25L62.15 117.75Q62.15 105.52 72.74 99.41Z" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="5.23"/>
+  <polygon points="152.9,107.6 130.91,149.41 111.09,129.59" fill="#fff"/>
+  <polygon points="89.1,171.4 111.09,129.59 130.91,149.41" fill="#fff" fill-opacity="0.55"/>
+  <circle cx="121" cy="139.5" r="6.03" fill="#6237e9" stroke="#fff" stroke-width="3.02"/>
+  <circle cx="183.73" cy="197" r="36.59" fill="#5b9cf0" stroke="#0f0f12" stroke-width="5.85"/>
+  <g transform="translate(147.14 160.41) scale(3.05)"><path d="M16.5 11a4.5 4.5 0 0 0-8.2-2.2M7.5 13a4.5 4.5 0 0 0 8.2 2.2M16.5 6.8V9h-2.2M7.5 17.2V15h2.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

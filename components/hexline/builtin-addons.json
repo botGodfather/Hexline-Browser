@@ -23,6 +23,11 @@
           "file": "background/index.js",
           "find": "chrome.tabs.create({url: getHelpURL()});",
           "replace": "/* Hexline Browser: no help tab when the built-in Dark Reader is installed. */"
+        },
+        {
+          "file": "config/dynamic-theme-fixes.config",
+          "find": "IGNORE INLINE STYLE\n.kdPwrb",
+          "replace": "/* Hexline Browser: Google doodles have a white margin drawn into the image; on a darkened page it turns\n   transparent instead of showing as a white box. */\nimg.lnXdpd[src*=\"/logos/doodles/\"],\n#hplogo img[src*=\"/logos/doodles/\"],\nimg[src*=\"/logos/doodles/\"] {\n    filter: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='w' color-interpolation-filters='sRGB'%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -20 -20 -20 0 60'/%3E%3CfeComposite in2='SourceGraphic' operator='in'/%3E%3C/filter%3E%3C/svg%3E#w\") !important;\n}\n\nIGNORE INLINE STYLE\n.kdPwrb"
         }
       ]
     }
