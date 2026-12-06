@@ -288,3 +288,73 @@ h2 {
     display: none;
   }
 }
+
+/* Clear my sins (History): a destructive ghost button, its confirmation and the result line. */
+.ghost.danger {
+  border-color: #3a2226;
+  color: #ff6b6b;
+}
+
+.ghost.danger:hover {
+  background: rgba(255, 107, 107, 0.08);
+  border-color: #5a2a30;
+  color: #ff8585;
+}
+
+.ghost.danger-solid {
+  border-color: #ff6b6b;
+  background: #ff6b6b;
+  color: #1a0d10;
+  font-weight: 500;
+}
+
+.ghost.danger-solid:hover {
+  background: #ff8585;
+  border-color: #ff8585;
+  color: #1a0d10;
+}
+
+.sins-result {
+  margin: 0;
+  font-size: 13px;
+  color: var(--hx-muted);
+}
+
+#sins-dialog {
+  width: 380px;
+  padding: 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--hx-pop);
+  color: var(--hx-text);
+  box-shadow: 0 0 0 1px var(--hx-line-3), 0 24px 60px rgba(0, 0, 0, 0.55);
+  font: 13px var(--hx-font);
+}
+
+#sins-dialog::backdrop {
+  background: rgba(5, 5, 7, 0.55);
+}
+
+#sins-dialog h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+#sins-dialog p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--hx-icon);
+}
+
+.sins-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.sins-buttons .ghost {
+  height: 32px;
+}

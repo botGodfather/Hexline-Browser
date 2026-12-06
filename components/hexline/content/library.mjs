@@ -8,6 +8,7 @@
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   HexlineFormat: "resource:///modules/hexline/HexlineFormat.sys.mjs",
   Downloads: "resource://gre/modules/Downloads.sys.mjs",
   MigrationUtils: "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
@@ -276,6 +277,80 @@ async function runAction() {
   }
 }
 
+// ---------- Clear my sins (Hexline MultiTool does the work; this page asks it to) ----------
+
+const SINS_REQUEST = "hexline-clear-my-sins:request";
+const SINS_RESULT = "hexline-clear-my-sins:result";
+const MULTITOOL_ID = "multitool@rosvold.dev";
+
+function sinsCategories() {
+  try {
+    return JSON.parse(Services.prefs.getStringPref("hexline.clearMySins.status", "{}")).categories || "";
+  } catch {
+    return "";
+  }
+}
+
+// Asks the MultiTool to run and waits for its answer ({ ok, text }).
+function requestClearMySins() {
+  let id = Services.uuid.generateUUID().toString();
+  return new Promise(resolve => {
+    let timer = null;
+    let observer = (subject, topic, data) => {
+      let msg;
+      try {
+        msg = JSON.parse(data);
+      } catch {
+        return;
+      }
+      if (msg.id !== id) {
+        return;
+      }
+      Services.obs.removeObserver(observer, SINS_RESULT);
+      clearTimeout(timer);
+      try {
+        resolve(JSON.parse(msg.result));
+      } catch {
+        resolve({ ok: false, text: "Couldn't clear." });
+      }
+    };
+    Services.obs.addObserver(observer, SINS_RESULT);
+    timer = setTimeout(() => {
+      Services.obs.removeObserver(observer, SINS_RESULT);
+      resolve({ ok: false, text: "Hexline MultiTool didn't answer. Is it turned on in Extensions?" });
+    }, 5 * 60 * 1000);
+    Services.obs.notifyObservers(null, SINS_REQUEST, id);
+  });
+}
+
+function setUpClearMySins() {
+  let button = document.getElementById("sins");
+  let dialog = document.getElementById("sins-dialog");
+  let result = document.getElementById("sins-result");
+  button.addEventListener("click", async () => {
+    let addon = await lazy.AddonManager.getAddonByID(MULTITOOL_ID);
+    if (!addon?.isActive) {
+      result.hidden = false;
+      result.textContent = "Clear my sins needs Hexline MultiTool, which is turned off in Extensions.";
+      return;
+    }
+    let cats = sinsCategories();
+    document.getElementById("sins-text").textContent = `Removes every trace of ${cats || "the flagged"} sites: history, cookies and site data, saved logins, downloads, tabs and bookmarks. This can't be undone.`;
+    dialog.showModal();
+  });
+  document.getElementById("sins-cancel").addEventListener("click", () => dialog.close());
+  document.getElementById("sins-confirm").addEventListener("click", async () => {
+    dialog.close();
+    button.disabled = true;
+    result.hidden = false;
+    result.textContent = "Clearing…";
+    let answer = await requestClearMySins();
+    result.textContent = answer.text;
+    button.disabled = false;
+    render();
+  });
+}
+
 // ---------- Render ----------
 
 let renderToken = 0;
@@ -288,6 +363,7 @@ async function render() {
   search.placeholder = k.search;
   search.setAttribute("aria-label", k.search);
   document.getElementById("action").textContent = k.action;
+  document.getElementById("sins").hidden = kind !== "history";
   for (let b of document.querySelectorAll(".kind")) {
     b.setAttribute("aria-selected", String(b.dataset.kind === kind));
   }
@@ -356,6 +432,7 @@ async function init() {
     timer = setTimeout(render, 150);
   });
   document.getElementById("action").addEventListener("click", runAction);
+  setUpClearMySins();
   await render();
   let n = await counts();
   for (let [id, value] of Object.entries(n)) {

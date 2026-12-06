@@ -38,10 +38,50 @@ function urlsIn(data, out = []) {
 // Whether session data holds a page on one of the given hosts (exact hostnames: the caller already applied the keep list).
 const holdsHost = (data, set) => urlsIn(data).some(u => set.has(hostOf(u)));
 
+// The Library's History page asks for a run through these topics (its "Clear my sins" button); the add-on answers
+// on the result topic. The add-on also keeps a short status (which categories are on) in a pref for that page.
+const REQUEST_TOPIC = "hexline-clear-my-sins:request";
+const RESULT_TOPIC = "hexline-clear-my-sins:result";
+const STATUS_PREF = "hexline.clearMySins.status";
+const LIBRARY_URL = "chrome://browser/content/hexline/library.html";
+const { EventManager } = (globalThis.ExtensionCommon ?? ChromeUtils.importESModule("resource://gre/modules/ExtensionCommon.sys.mjs").ExtensionCommon);
+
 this.clearMySins = class extends ExtensionAPI {
-  getAPI() {
+  getAPI(context) {
     return {
       clearMySins: {
+        onRunRequested: new EventManager({
+          context,
+          name: "clearMySins.onRunRequested",
+          register: fire => {
+            const observer = (subject, topic, data) => fire.async(String(data ?? ""));
+            Services.obs.addObserver(observer, REQUEST_TOPIC);
+            return () => Services.obs.removeObserver(observer, REQUEST_TOPIC);
+          },
+        }).api(),
+
+        async reportResult(id, result) {
+          Services.obs.notifyObservers(null, RESULT_TOPIC, JSON.stringify({ id: String(id), result: String(result) }));
+        },
+
+        async setStatus(status) {
+          Services.prefs.setStringPref(STATUS_PREF, String(status));
+        },
+
+        async openHistory() {
+          const win = Services.wm.getMostRecentWindow("navigator:browser");
+          if (!win) return;
+          const url = `${LIBRARY_URL}?kind=history`;
+          const tab = win.gBrowser.tabs.find(t => t.linkedBrowser.currentURI?.spec.startsWith(LIBRARY_URL));
+          if (tab) {
+            win.gBrowser.selectedTab = tab;
+            tab.linkedBrowser.fixupAndLoadURIString(url, { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
+          } else {
+            win.openTrustedLinkIn(url, "tab");
+          }
+          win.focus();
+        },
+
         async baseDomains(hosts) {
           // The registrable domain (eTLD+1) of each host, in order; the host itself when it has none (e.g. an IP).
           if (!Array.isArray(hosts)) throw new Error("Expected a list of hostnames.");

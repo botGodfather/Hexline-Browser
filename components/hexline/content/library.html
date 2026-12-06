@@ -27,10 +27,20 @@
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
           <input id="search" type="search" autocomplete="off" />
         </label>
+        <button id="sins" class="ghost danger" type="button" hidden>Clear my sins</button>
         <button id="action" class="ghost" type="button"></button>
       </header>
       <div id="groups" role="list"></div>
       <p id="empty" class="empty" hidden></p>
+      <p id="sins-result" class="sins-result" role="status" hidden></p>
     </main>
+    <dialog id="sins-dialog" aria-labelledby="sins-title">
+      <h2 id="sins-title">Clear my sins?</h2>
+      <p id="sins-text">Removes every trace of the flagged sites. This can't be undone.</p>
+      <div class="sins-buttons">
+        <button id="sins-cancel" class="ghost" type="button">Cancel</button>
+        <button id="sins-confirm" class="ghost danger-solid" type="button">Clear</button>
+      </div>
+    </dialog>
   </body>
 </html>

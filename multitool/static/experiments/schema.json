@@ -102,6 +102,50 @@
         "type": "function",
         "async": true,
         "parameters": []
+      },
+      {
+        "name": "reportResult",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "id",
+            "type": "string"
+          },
+          {
+            "name": "result",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "name": "setStatus",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "status",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "name": "openHistory",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      }
+    ],
+    "events": [
+      {
+        "name": "onRunRequested",
+        "type": "function",
+        "parameters": [
+          {
+            "name": "id",
+            "type": "string"
+          }
+        ]
       }
     ]
   }

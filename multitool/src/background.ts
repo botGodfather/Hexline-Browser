@@ -2,6 +2,7 @@
 import { runClearMySins } from './clean';
 import { downloadLists, indexedDbListStore, listsStale } from './lists';
 import { enabledCategories, loadSettings } from './settings';
+import { describeCategories, describeCounts } from './popup-text';
 import { startActivityTracking } from './switch';
 
 const REFRESH = 'ut1-refresh';
@@ -20,7 +21,24 @@ async function refreshListsIfStale(): Promise<void> {
 void browser.alarms.get(REFRESH).then((a) => { if (!a) browser.alarms.create(REFRESH, { periodInMinutes: 24 * 60 }); });
 browser.alarms.onAlarm.addListener((alarm) => { if (alarm.name === REFRESH) void refreshListsIfStale(); });
 void refreshListsIfStale();
-browser.storage.onChanged.addListener((changes) => { if (changes.settings) void refreshListsIfStale(); });
+browser.storage.onChanged.addListener((changes) => {
+  if (changes.settings) { void refreshListsIfStale(); void publishStatus(); }
+});
+
+/** What the History page's button says it will remove (the turned-on categories). */
+async function publishStatus(): Promise<void> {
+  const cats = enabledCategories(await loadSettings());
+  await browser.clearMySins.setStatus(JSON.stringify({ categories: describeCategories(cats) }));
+}
+void publishStatus();
+
+// The "Clear my sins" button on the Library's History page.
+browser.clearMySins.onRunRequested.addListener(async (id: string) => {
+  let result;
+  try { result = { ok: true, text: describeCounts(await runClearMySins('manual')) }; }
+  catch (e) { result = { ok: false, text: `Couldn't clear: ${(e as Error).message}` }; }
+  await browser.clearMySins.reportResult(id, JSON.stringify(result));
+});
 
 browser.runtime.onMessage.addListener((msg: { type?: string }) => {
   if (msg?.type === 'clear-my-sins') return runClearMySins('manual');

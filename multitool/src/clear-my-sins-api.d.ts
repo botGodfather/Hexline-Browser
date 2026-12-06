@@ -10,4 +10,8 @@ declare namespace browser.clearMySins {
   function deleteSiteData(baseDomains: string[]): Promise<number>;
   function forgetPreviousSession(hosts: string[]): Promise<boolean>;
   function refreshBookmarkBackups(): Promise<void>;
+  function reportResult(id: string, result: string): Promise<void>;
+  function setStatus(status: string): Promise<void>;
+  function openHistory(): Promise<void>;
+  const onRunRequested: { addListener(cb: (id: string) => void): void };
 }
