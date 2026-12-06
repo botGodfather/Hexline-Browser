@@ -5,6 +5,7 @@ import { enabledCategories, loadSettings } from './settings';
 import { describeCategories, describeCounts } from './popup-text';
 import { startActivityTracking } from './switch';
 import { syncCookieWindowHiding } from './cookie-windows';
+import { syncAdBlocker } from './adblock';
 
 const REFRESH = 'ut1-refresh';
 
@@ -52,3 +53,4 @@ browser.runtime.onMessage.addListener((msg: { type?: string }) => {
 
 startActivityTracking();
 void syncCookieWindowHiding();
+void syncAdBlocker();

@@ -48,7 +48,7 @@ hexline-catalog-1password-meta = Passwords
 hexline-catalog-1password-desc = Fill passwords, cards and addresses from your 1Password vault.
 hexline-catalog-sponsorblock-meta = YouTube
 hexline-catalog-sponsorblock-desc = Skips sponsor segments and subscribe reminders in YouTube videos.
-hexline-catalog-multitool-desc = Your own tools in one place, built from scratch for Hexline.
+hexline-catalog-multitool-desc = Ad blocker, Clear my sins and pay-to-refuse cookie windows, each one with its own switch. Built for Hexline.
 
 # The page's nav heading, as in the design.
 aboutaddons-sidebar =

@@ -522,14 +522,11 @@ class ExtensionsPopover {
   }
 
   sub(addon) {
-    if (addon.id === UBLOCK_ID) {
-      return "Blocks ads and trackers on every page";
-    }
     if (addon.id === DARK_READER_ID) {
       return Services.prefs.getBoolPref("hexline.forceDark.enabled", true) ? "Force dark pages · on" : "Force dark pages · off";
     }
     if (addon.id === "multitool@rosvold.dev") {
-      return "Clear my sins and your own tools";
+      return "Ad blocker, Clear my sins and more";
     }
     let text = (addon.description ?? "").split(/[.!]/)[0].trim();
     return text.length > 42 ? `${text.slice(0, 40)}…` : text || "Extension";
@@ -538,9 +535,10 @@ class ExtensionsPopover {
   async render() {
     let doc = this.document;
     let w = this.window;
-    let addons = (await lazy.AddonManager.getAddonsByTypes(["extension"])).filter(a => a.isActive && (!a.hidden || a.id === UBLOCK_ID || a.id === "multitool@rosvold.dev"));
+    // uBlock Origin isn't listed: it's the MultiTool's ad blocker.
+    let addons = (await lazy.AddonManager.getAddonsByTypes(["extension"])).filter(a => a.isActive && a.id !== UBLOCK_ID && (!a.hidden || a.id === "multitool@rosvold.dev"));
     // Hexline's own first, then the built-ins, then the rest by name.
-    let rank = a => (a.id === "multitool@rosvold.dev" ? 0 : a.id === UBLOCK_ID ? 1 : a.id === DARK_READER_ID ? 2 : 3);
+    let rank = a => (a.id === "multitool@rosvold.dev" ? 0 : a.id === DARK_READER_ID ? 1 : 2);
     addons.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
     this.body.textContent = "";
     this.body.append(html(doc, "div", { class: "hexline-pop-head" }, html(doc, "span", { class: "hexline-pop-title" }, "Extensions")));

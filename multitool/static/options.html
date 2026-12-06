@@ -1,10 +1,30 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Hexline MultiTool</title><link rel="stylesheet" href="style.css">
-<style>body { max-width: 640px; margin: 0 auto; padding: 32px 16px; } h1 { font-size: 20px; margin-bottom: 4px; } label { display: flex; align-items: center; gap: 8px; margin: 6px 0; } #days { width: 72px; } .sites { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; } .country { margin: 12px 0 2px; } .country:first-child { margin-top: 0; }</style></head>
+<style>body { max-width: 640px; margin: 0 auto; padding: 32px 16px; } h1 { font-size: 20px; margin-bottom: 4px; } label { display: flex; align-items: center; gap: 8px; margin: 6px 0; } #days { width: 72px; } .sites { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; } .country { margin: 12px 0 2px; } .country:first-child { margin-top: 0; } .list { align-items: flex-start; } .list input { margin-top: 3px; } .list span small { display: block; color: var(--text-2); font-size: 12px; }</style></head>
 <body>
   <h1>Hexline MultiTool</h1>
   <p class="muted" style="margin: 0 0 20px">Turn each tool on or off. A tool's settings show when it's on.</p>
+
+  <section class="tool" id="tool-adblock">
+    <header>
+      <div><h2>Ad blocker</h2><p class="hint">Blocks ads, trackers and harmful sites on every page.</p></div>
+      <input type="checkbox" class="switch" id="adblock-on" aria-label="Ad blocker">
+    </header>
+    <div class="config">
+      <div class="card"><strong>What to block</strong><div id="block-lists"></div><p id="lists-status" class="muted"></p></div>
+      <div class="card">
+        <strong>Sites where ads are allowed</strong>
+        <p class="hint">Nothing is blocked on these sites, one per line (subdomains included). You can also allow a site from the MultiTool button while you're on it.</p>
+        <textarea id="allowed" spellcheck="false"></textarea>
+        <button id="save-allowed" class="primary" style="margin-top: 10px">Save</button>
+        <span id="allowed-status" class="muted" style="margin-left: 8px"></span>
+      </div>
+      <button id="dashboard">Advanced settings</button>
+      <p class="muted">Blocking by uBlock Origin (GPLv3), built into Hexline. Advanced settings opens its own dashboard.</p>
+      <p id="adblock-error" class="error"></p>
+    </div>
+  </section>
 
   <section class="tool" id="tool-sins">
     <header>

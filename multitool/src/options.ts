@@ -1,10 +1,11 @@
-// MultiTool settings: every tool with its on/off switch and, below it, its own settings (Clear my sins: the
-// automatic switch, categories and keep list; cookie windows: the sites).
+// MultiTool settings: every tool with its on/off switch and, below it, its own settings (ad blocker: lists and sites
+// where ads are allowed; Clear my sins: the automatic switch, categories and keep list; cookie windows: the sites).
 import { CATEGORIES } from './matcher';
 import { downloadLists, indexedDbListStore } from './lists';
 import { enabledCategories, loadSettings, saveSettings } from './settings';
 import { describeCounts } from './popup-text';
 import { COOKIE_SITES } from './cookie-windows';
+import { BLOCK_LISTS, MANAGED_KEYS, listOn, parseAllowed, setAdBlockerOn } from './adblock';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -91,4 +92,72 @@ $('update').addEventListener('click', async () => {
   await render();
 });
 
+// ---------- Ad blocker (uBlock Origin does the blocking; its on/off is Hexline's, not stored here) ----------
+
+async function renderAdblock(): Promise<void> {
+  const on = await browser.adBlocker.isEnabled();
+  $<HTMLInputElement>('adblock-on').checked = on;
+  $('tool-adblock').classList.toggle('on', on);
+  $('adblock-error').textContent = '';
+  if (!on) return;
+  try {
+    const state = await browser.adBlocker.state();
+    for (const l of BLOCK_LISTS) $<HTMLInputElement>(`list-${l.id}`).checked = listOn(l, state.lists);
+    $<HTMLTextAreaElement>('allowed').value = state.allowed.join('\n');
+  } catch (e) {
+    // Just turned on: the blocker is still starting.
+    $('adblock-error').textContent = (e as Error).message;
+    setTimeout(() => void renderAdblock(), 1500);
+  }
+}
+
+function buildBlockLists(): void {
+  const box = $('block-lists');
+  for (const group of [...new Set(BLOCK_LISTS.map((l) => l.group))]) {
+    const head = document.createElement('p');
+    head.className = 'hint country';
+    head.textContent = group;
+    box.append(head);
+    for (const l of BLOCK_LISTS.filter((x) => x.group === group)) {
+      const label = document.createElement('label');
+      label.className = 'list';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.id = `list-${l.id}`;
+      input.addEventListener('change', () => void applyLists());
+      const text = document.createElement('span');
+      const hint = document.createElement('small');
+      hint.textContent = l.hint;
+      text.append(l.name, hint);
+      label.append(input, text);
+      box.append(label);
+    }
+  }
+}
+
+async function applyLists(): Promise<void> {
+  const keys = BLOCK_LISTS.filter((l) => $<HTMLInputElement>(`list-${l.id}`).checked).flatMap((l) => l.keys);
+  $('lists-status').textContent = 'Updating lists…';
+  try {
+    await browser.adBlocker.setLists(keys, MANAGED_KEYS);
+    $('lists-status').textContent = 'Lists updated.';
+  } catch (e) { $('lists-status').textContent = `Couldn't update the lists: ${(e as Error).message}`; }
+}
+
+$('adblock-on').addEventListener('change', async () => {
+  await setAdBlockerOn($<HTMLInputElement>('adblock-on').checked);
+  await renderAdblock();
+});
+$('save-allowed').addEventListener('click', async () => {
+  const lines = parseAllowed($<HTMLTextAreaElement>('allowed').value);
+  try {
+    await browser.adBlocker.setAllowed(lines);
+    $<HTMLTextAreaElement>('allowed').value = lines.join('\n');
+    $('allowed-status').textContent = 'Saved.';
+  } catch (e) { $('allowed-status').textContent = `Not saved: ${(e as Error).message}`; }
+});
+$('dashboard').addEventListener('click', () => void browser.adBlocker.openDashboard());
+
+buildBlockLists();
+void renderAdblock();
 void render();

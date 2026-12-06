@@ -3,7 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // The extensions built into Hexline Browser (browser/components/hexline/addons):
-// - uBlock Origin blocks ads and is always on. It can't be removed, and if anything turns it off it is turned back on.
+// - uBlock Origin blocks ads: it's the Hexline MultiTool's "Ad blocker". It's always running (it can't be removed, and
+//   if anything turns it off it is turned back on); the MultiTool's switch pauses and resumes it instead.
 // - Dark Reader is "Force dark pages". It follows the hexline.forceDark.enabled pref (Settings > Appearance).
 
 const lazy = {};

@@ -1,0 +1,128 @@
+[
+  {
+    "namespace": "adBlocker",
+    "description": "The MultiTool's ad blocker: a front for the uBlock Origin built into Hexline.",
+    "functions": [
+      {
+        "name": "isEnabled",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "setEnabled",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "enabled",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "name": "openDashboard",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "setPaused",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "paused",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "name": "state",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "setAllowed",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "lines",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      {
+        "name": "setLists",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "keys",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "managed",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      {
+        "name": "tabState",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "tabId",
+            "type": "integer"
+          },
+          {
+            "name": "url",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "name": "allowOnSite",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "tabId",
+            "type": "integer"
+          },
+          {
+            "name": "url",
+            "type": "string"
+          },
+          {
+            "name": "allowed",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "name": "pickElement",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "tabId",
+            "type": "integer"
+          }
+        ]
+      }
+    ]
+  }
+]

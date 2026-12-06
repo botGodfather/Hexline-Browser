@@ -29,7 +29,7 @@ export const SECTIONS = [
   {
     key: "builtin",
     entries: [
-      { key: "ublock", id: "uBlock0@raymondhill.net", nameL10n: "hexline-catalog-ublock-name", icon: "ublock-origin.png", tint: "rgba(255,107,107,0.14)", kind: "locked" },
+      // uBlock Origin isn't a card of its own: it's the Hexline MultiTool's ad blocker.
       { key: "darkreader", id: "addon@darkreader.org", nameL10n: "hexline-catalog-darkreader-name", icon: "dark-reader.png", tint: "#1e1838", kind: "toggle" },
     ],
   },
