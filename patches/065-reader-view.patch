@@ -1,0 +1,99 @@
+--- a/toolkit/themes/shared/aboutReader.css
++++ b/toolkit/themes/shared/aboutReader.css
+@@ -1181,3 +1181,96 @@
+   display: block;
+   overflow: auto;
+ }
++
++
++/* Reader view in the Hexline Browser design (HBWindow view=reader): a 52px tool column down the left edge, the
++ * article in a serif face on a dark violet-grey page, find matches in violet. Appended to aboutReader.css
++ * (patches/065-reader-view.patch); only the dark scheme is restyled, the other schemes stay Firefox's. */
++
++body.dark {
++  --main-background: #16151a;
++  --main-foreground: #c8c6ce;
++  --primary-color: #a994ff;
++  --icon-fill: #9a9aa4;
++  --toolbar-border: transparent;
++  --toolbar-button-background-hover: #1e1e23;
++  --toolbar-button-background-active: #26262c;
++  --toolbar-button-foreground-hover: #f2f2f4;
++  --toolbar-button-foreground-active: #f2f2f4;
++  --popup-background: #16161a;
++  --popup-button-background: #1e1e23;
++  --popup-line: #26262c;
++  --selected-background: rgba(109, 74, 255, 0.35);
++}
++
++body.dark.serif {
++  font-family: Georgia, "Times New Roman", serif;
++}
++
++body.dark::before {
++  /* The tool column's hairline, the full height of the page. */
++  content: "";
++  position: fixed;
++  inset-block: 0;
++  inset-inline-start: 52px;
++  width: 1px;
++  background: #1e1e23;
++}
++
++body.dark .toolbar-container {
++  position: fixed;
++  top: 24px;
++  inset-inline-start: 0;
++  width: 52px;
++  margin: 0;
++}
++
++body.dark .toolbar {
++  width: 28px;
++  margin: 0 auto;
++  padding: 0;
++  border: 0;
++  border-radius: 0;
++  box-shadow: none;
++  font-family: Geist, system-ui, sans-serif;
++}
++
++body.dark .toolbar .toolbar-button {
++  width: 28px;
++  height: 28px;
++  margin: 0 0 8px;
++  border: 0;
++  border-radius: 7px;
++  background-size: 15px 15px;
++}
++
++body.dark .domain,
++body.dark .header > .meta-data,
++body.dark .header > .credits {
++  font-family: Geist, system-ui, sans-serif;
++  font-size: 12px;
++  font-style: normal;
++  color: #8a8a95;
++  text-decoration: none !important;
++  border-bottom: 0;
++}
++
++body.dark .header > h1 {
++  font-size: 36px;
++  line-height: 44px;
++  font-weight: 600;
++  color: #e6e4ea;
++}
++
++body.dark .moz-reader-content p {
++  line-height: 32px;
++  color: #c8c6ce;
++}
++
++body.dark .moz-reader-content :is(h2, h3, h4) {
++  color: #e6e4ea;
++}
++
++body.dark a {
++  color: #a994ff;
++}

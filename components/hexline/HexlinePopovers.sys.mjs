@@ -13,7 +13,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   Downloads: "resource://gre/modules/Downloads.sys.mjs",
   ExtensionParent: "resource://gre/modules/ExtensionParent.sys.mjs",
   HexlineWorkspaces: "resource:///modules/hexline/HexlineWorkspaces.sys.mjs",
-  NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   SessionStore: "resource:///modules/sessionstore/SessionStore.sys.mjs",
 });
 
@@ -138,6 +137,18 @@ export const HexlinePopovers = {
       downloads: new DownloadsPopover(window),
       extensions: new ExtensionsPopover(window),
     };
+    // Permission prompts: the design's buttons have no underlined access keys.
+    // The buttons inherit their access keys from these attributes on each notification.
+    window.document.getElementById("notification-popup")?.addEventListener("popupshowing", e => {
+      for (let n of e.currentTarget.querySelectorAll("popupnotification")) {
+        n.removeAttribute("buttonaccesskey");
+        n.removeAttribute("secondarybuttonaccesskey");
+        for (let button of n.querySelectorAll(".panel-footer > moz-button")) {
+          button.removeAttribute("accesskey");
+          button.accessKey = null;
+        }
+      }
+    });
   },
 };
 
@@ -233,15 +244,13 @@ class TabMenu {
     let items = [
       this.item(ICONS.reload, "Reload tab", "CTRL R", () => this.run(() => g.reloadTab(tab))),
       this.item(ICONS.copy, "Duplicate tab", "", () => this.run(() => (g.selectedTab = g.duplicateTab(tab)))),
-      this.item(ICONS.pin, tab.pinned ? "Unpin tab" : "Pin tab", "", () => this.run(() => (tab.pinned ? g.unpinTab(tab) : g.pinTab(tab)))),
-      web
-        ? this.item(ICONS.star, "Add to Essentials", "", () =>
-            this.run(() => {
-              // Essentials on the new tab page: the site goes first in its shortcuts.
-              lazy.NewTabUtils.pinnedLinks.pin({ url, label: tab.label }, 0);
-            })
-          )
+      // Pin tab: a pinned row at the top of the workspace's list. Essentials: the tile grid (Firefox's pinned tabs).
+      !tab.pinned && w.__hexlineTabList
+        ? this.item(ICONS.pin, w.__hexlineTabList.isPinned(tab) ? "Unpin tab" : "Pin tab", "", () => this.run(() => w.__hexlineTabList.togglePin(tab)))
         : null,
+      this.item(ICONS.star, tab.pinned ? "Remove from Essentials" : "Add to Essentials", "", () =>
+        this.run(() => (tab.pinned ? g.unpinTab(tab) : g.pinTab(tab)))
+      ),
       this.item(muted ? ICONS.vol : ICONS.mute, muted ? "Unmute tab" : "Mute tab", "CTRL M", () => this.run(() => tab.toggleMuteAudio())),
       this.sep(),
       next && !tab.pinned && !next.pinned && !tab.splitview

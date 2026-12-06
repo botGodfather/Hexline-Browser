@@ -152,6 +152,9 @@
 
 :root[hexline] #nav-bar-customization-target > :is(#sidebar-button, #back-button, #forward-button, #stop-reload-button) {
   flex: none;
+  /* The sidebar's header row is 10px from the top (y 10..38); the toolbar on the right is centred (y 6..34). */
+  position: relative;
+  top: 4px;
 }
 
 /* The four header buttons take exactly the sidebar column: 252 - 10 (left pad) - 8 (right pad). */
@@ -251,7 +254,7 @@
 :root[hexline]:not([hexline-compact]):not(:has(#urlbar[open])):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) #urlbar-container {
   position: fixed !important;
   inset-inline-start: 10px;
-  top: calc(var(--hx-top-h) + 6px);
+  top: calc(var(--hx-top-h) + 8px);
   width: calc(var(--hx-side-w) - 18px) !important;
   min-width: 0 !important;
   max-width: none !important;
@@ -309,6 +312,57 @@
   fill: var(--hx-green) !important;
 }
 
+/* The site button is one 26px square with the design's lock (green on secure pages); no tracker count pill. */
+:root[hexline] #urlbar #trust-icon-container {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  padding: 6px !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+  border-radius: 7px !important;
+  background-color: transparent !important;
+  justify-content: center;
+}
+
+:root[hexline] #urlbar #trust-icon-container:is(.secure, .scanning, .has-blocked-trackers):not(.insecure) {
+  list-style-image: url("icons/lock.svg") !important;
+}
+
+:root[hexline] #urlbar #trust-icon-container :is(#trust-label, #trust-icon-tracker-count-longform-wrapper, #trust-icon-tracker-count-shortform-wrapper) {
+  display: none !important;
+}
+
+:root[hexline] #urlbar #trust-icon-container > #trust-icon {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+:root[hexline] #urlbar #trust-icon-container:hover {
+  background-color: var(--hx-hover) !important;
+}
+
+/* Reader view and the star: 26px squares, 4px apart. */
+:root[hexline] #urlbar #page-action-buttons {
+  gap: 4px;
+  margin-inline-start: 4px;
+}
+
+:root[hexline] #urlbar #page-action-buttons > :is(#reader-mode-button, #star-button-box) {
+  width: 26px !important;
+  height: 26px !important;
+  padding: 6px !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+  border-radius: 7px !important;
+}
+
+:root[hexline] #urlbar #page-action-buttons > :is(#reader-mode-button, #star-button-box) > .urlbar-icon {
+  width: 14px !important;
+  height: 14px !important;
+  padding: 0 !important;
+}
+
 /* The design's field is just the site button, the address, reader view and the star. */
 :root[hexline] #urlbar .searchmode-switcher:not([searchmode]) {
   display: none !important;
@@ -326,6 +380,8 @@
 /* ---------- Sidebar (tabs) ---------- */
 
 :root[hexline] sidebar-main {
+  /* Firefox sizes the sidebar's inner column from the pinned-tab grid (242px); the design's is the full 252. */
+  --sidebar-expanded-launcher-width: var(--hx-side-w);
   width: var(--hx-side-w) !important;
   min-width: var(--hx-side-w) !important;
   max-width: var(--hx-side-w) !important;
@@ -333,7 +389,7 @@
 
 /* Room for the address field (36) + the 10px gap above the tabs. */
 :root[hexline]:not([hexline-compact]):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) sidebar-main {
-  padding-top: 52px !important;
+  padding-top: 54px !important;
 }
 
 :root[hexline] #vertical-tabs {
@@ -343,10 +399,11 @@
 :root[hexline] #tabbrowser-tabs[orient="vertical"] {
   --tab-inner-inline-margin: 0 !important;
   padding: 0 !important;
+  gap: 0 !important;
   border: 0 !important;
 }
 
-:root[hexline] #drag-to-pin-promo-card {
+:root[hexline] :is(#drag-to-pin-promo-card, #vertical-pinned-tabs-splitter) {
   display: none !important;
 }
 
@@ -452,7 +509,7 @@
   gap: 10px;
 }
 
-:root[hexline] #tabbrowser-arrowscrollbox tab-group .tabbrowser-tab .tab-content {
+:root[hexline] #tabbrowser-arrowscrollbox tab-group .tabbrowser-tab:not([pinned]) .tab-content {
   padding-inline-start: 24px !important;
 }
 
@@ -522,6 +579,7 @@
 :root[hexline] tab-group > .tab-group-label-container {
   height: 30px !important;
   margin-top: 4px !important;
+  margin-inline: 0 !important;
   padding: 0 8px !important;
 }
 
@@ -801,7 +859,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 4px 0 8px;
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
 
 :root[hexline] .hexline-ws-chip {
@@ -873,7 +931,7 @@
 }
 
 :root[hexline] .hexline-ws-panel-body {
-  width: 264px;
+  width: 280px;
   display: flex;
   flex-direction: column;
   font: 13px var(--hx-font);
@@ -1942,7 +2000,7 @@
   margin: 0 !important;
   padding: 0 !important;
   inset-inline-start: calc(var(--hx-rail-w) + 10px) !important;
-  top: calc(var(--hx-top-h) + 6px) !important;
+  top: calc(var(--hx-top-h) + 8px) !important;
   width: 520px !important;
   height: 36px !important;
   z-index: 30 !important;
@@ -2055,6 +2113,39 @@
   text-transform: uppercase;
   color: var(--hx-muted) !important;
   padding: 10px 10px 4px !important;
+}
+
+/* The design's footer: how to move, open and split, and the @ / > shortcuts. */
+:root[hexline] .urlbarView-body-outer {
+  position: relative;
+}
+
+:root[hexline] .urlbarView-body-outer::after {
+  content: "\2191\2193  to move\a0\a0\a0\a0\a0 Enter to open\a0\a0\a0\a0\a0Shift Enter: new split";
+  display: block;
+  height: 36px;
+  line-height: 36px;
+  padding: 0 16px;
+  border-top: 1px solid var(--hx-line-3);
+  font: 11px var(--hx-font);
+  color: var(--hx-faint);
+  white-space: pre;
+}
+
+:root[hexline] .urlbarView-body-inner::after {
+  content: "@ picks a search engine \b7  > runs a command";
+  position: absolute;
+  inset-inline-end: 16px;
+  bottom: 0;
+  height: 36px;
+  line-height: 36px;
+  font: 11px var(--hx-font);
+  color: var(--hx-faint);
+  white-space: pre;
+}
+
+:root[hexline]:not([hexline-compact]) .urlbarView-body-inner::after {
+  display: none;
 }
 
 :root[hexline] .search-one-offs {
@@ -2177,11 +2268,37 @@
   display: none !important;
 }
 
-:root[hexline] findbar .findbar-case-sensitive {
-  border-inline-start: 1px solid var(--hx-line-3);
-  border-radius: 0 4px 4px 0;
-  padding-inline-start: 10px !important;
+/* Design order: search field, "1 of 3", previous, next, a divider, Aa, Whole words, close. */
+:root[hexline] findbar [anonid="findbar-textbox-wrapper"] {
+  display: contents !important;
 }
+
+:root[hexline] findbar .findbar-textbox { order: 1; }
+:root[hexline] findbar :is(.found-matches, .findbar-find-status, .find-status-icon) { order: 2; }
+:root[hexline] findbar .findbar-find-previous { order: 3; }
+:root[hexline] findbar .findbar-find-next { order: 4; }
+:root[hexline] findbar .findbar-case-sensitive { order: 5; }
+:root[hexline] findbar .findbar-entire-word { order: 6; }
+:root[hexline] findbar .findbar-label:not(.found-matches, .findbar-find-status) { display: none !important; }
+
+:root[hexline] findbar .findbar-case-sensitive {
+  position: relative;
+  margin-inline-start: 9px !important;
+}
+
+:root[hexline] findbar .findbar-case-sensitive::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -9px;
+  top: 0;
+  width: 1px;
+  height: 20px;
+  background: var(--hx-line-3);
+}
+
+:root[hexline] findbar .findbar-find-previous { list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9aa4' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5 12l7-7 7 7'/%3E%3C/svg%3E") !important; }
+:root[hexline] findbar .findbar-find-next { list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9aa4' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M19 12l-7 7-7-7'/%3E%3C/svg%3E") !important; }
+:root[hexline] findbar .findbar-closebutton > .toolbarbutton-icon { width: 13px !important; height: 13px !important; }
 
 /* ---------- Dialogs (workspace, add web panel): design canvas "New workspace dialog" / "Add web panel dialog" ---------- */
 
@@ -2571,7 +2688,7 @@
 }
 
 :root[hexline] .hexline-menu {
-  width: 288px;
+  width: 300px;
   display: flex;
   flex-direction: column;
   font: 13px var(--hx-font);
@@ -2650,6 +2767,9 @@
 :root[hexline] .hexline-menu-account-sub {
   font-size: 11px;
   color: var(--hx-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 :root[hexline] .hexline-menu-account-sub.ok {
@@ -2682,7 +2802,8 @@
 
 :root[hexline] .hexline-zoom-stepper > button {
   appearance: none;
-  height: 26px;
+  height: 17px;
+  line-height: 17px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -2706,9 +2827,11 @@
 }
 
 :root[hexline] .hexline-menu-zoom > .hexline-ib {
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  border-radius: 3px;
+  background: transparent;
 }
 
 :root[hexline] .hexline-menu-zoom > .hexline-ib > svg {
@@ -2727,7 +2850,7 @@
 }
 
 :root[hexline] .hexline-site {
-  width: 308px;
+  width: 340px;
   display: flex;
   flex-direction: column;
   font: 13px var(--hx-font);
@@ -3286,7 +3409,7 @@
 }
 
 :root[hexline] .hexline-tab-menu {
-  width: 252px;
+  width: 250px;
 }
 
 :root[hexline] .hexline-tab-menu .hexline-mi-label {
@@ -3351,7 +3474,7 @@
 
 /* Downloads: 360px */
 :root[hexline] .hexline-dl {
-  width: 344px;
+  width: 360px;
 }
 
 :root[hexline] .hexline-dl-row {
@@ -3431,13 +3554,15 @@
 
 /* Extensions: 320px */
 :root[hexline] .hexline-ext {
-  width: 304px;
+  width: 320px;
 }
 
 :root[hexline] .hexline-ext-row {
   display: flex;
   align-items: center;
   gap: 12px;
+  height: 50px;
+  box-sizing: border-box;
   padding: 9px 10px;
   border-radius: 8px;
   transition: background-color 100ms;
@@ -3528,7 +3653,8 @@
 }
 
 :root[hexline] #notification-popup popupnotification {
-  width: 360px !important;
+  /* 360px of content plus 18px padding each side, as in the design. */
+  width: 396px !important;
   padding: 18px !important;
   box-sizing: border-box;
   font: 13px var(--hx-font) !important;
@@ -3619,4 +3745,246 @@
   --button-background-color-primary: var(--hx-accent);
   --button-background-color-primary-hover: var(--hx-accent-hover);
   --button-text-color-primary: #ffffff;
+}
+
+/* ---------- Pinned rows and "Clear" (HexlineTabList.sys.mjs): design "Tab sidebar" 3.6 / 3.7 ---------- */
+
+/* A workspace's pinned rows come first, above the separator and New tab. */
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab[hexline-pinned] {
+  order: -2;
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab[hexline-pinned] .tab-content {
+  padding-inline-end: 6px !important;
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab[hexline-pinned] .tab-content::after {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 5px;
+  background: url("icons/pin.svg") center / 12px no-repeat;
+  -moz-context-properties: fill;
+  fill: var(--hx-disabled);
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab[hexline-pinned]:not(:hover) .tab-close-button {
+  display: none !important;
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab[hexline-pinned]:hover .tab-content::after {
+  display: none;
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox-periphery {
+  flex-direction: column !important;
+  align-items: stretch !important;
+}
+
+:root[hexline] #hexline-pin-sep {
+  display: none;
+}
+
+:root[hexline][hexline-has-pins] #hexline-pin-sep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 4px 4px 10px;
+}
+
+:root[hexline] .hexline-pin-line {
+  flex: 1;
+  height: 1px;
+  background: var(--hx-line-2);
+}
+
+:root[hexline] .hexline-pin-clear {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hx-faint);
+  font: 11px var(--hx-font);
+  cursor: pointer;
+}
+
+:root[hexline] .hexline-pin-clear:hover {
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-pin-clear > svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 1.75;
+}
+
+/* Group header: "3 tabs" at the end, in mono. */
+:root[hexline] tab-group > .tab-group-label-container {
+  flex-direction: row !important;
+  align-items: center !important;
+}
+
+:root[hexline] tab-group .tab-group-label-container > .tab-group-label-hover-highlight {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  align-items: stretch !important;
+}
+
+:root[hexline] tab-group .tab-group-label-container .tab-group-label {
+  flex: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[hexline] tab-group > .tab-group-label-container[hexline-count]::after {
+  content: attr(hexline-count);
+  margin-inline-start: auto;
+  font: 10px var(--hx-mono);
+  color: var(--hx-faint);
+  white-space: nowrap;
+  align-self: center;
+}
+
+/* Downloads button while downloading: the icon stays, with a 2px progress line under it (design top bar). */
+:root[hexline] #downloads-button[progress] #downloads-indicator-icon {
+  visibility: visible !important;
+  list-style-image: url("icons/download.svg") !important;
+}
+
+:root[hexline] #downloads-button > .toolbarbutton-badge-stack > #downloads-indicator-progress-outer {
+  background: var(--hx-line-3) !important;
+  align-self: end;
+  justify-content: flex-start !important;
+  width: 16px;
+  height: 2px;
+  margin-bottom: -2px;
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+:root[hexline] #downloads-indicator-progress-inner {
+  width: var(--download-progress-pcent) !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  background: var(--hx-accent) !important;
+}
+
+:root[hexline] .hexline-dialog-buttons > .hexline-spacer {
+  flex: 1;
+}
+
+/* Permission prompt, design "perm": Block (outlined, muted) before Allow (violet), no close button,
+ * the checkbox from the panel's left edge (under the icon). */
+:root[hexline] #notification-popup .popup-notification-closebutton {
+  display: none !important;
+}
+
+:root[hexline] #notification-popup .popup-notification-secondary-button {
+  order: 0;
+  --button-background-color: transparent !important;
+  --button-border-color: var(--hx-line-3) !important;
+  --button-text-color: var(--hx-text-3) !important;
+  --button-background-color-hover: #141418 !important;
+  --button-border-color-hover: #3a3a42 !important;
+  --button-text-color-hover: var(--hx-text) !important;
+  --button-border-color-active: #3a3a42 !important;
+  --button-border-color-split: var(--hx-line-3) !important;
+  /* The shorthand is resolved where the tokens live, so set it here too. */
+  --button-border: 1px solid var(--hx-line-3) !important;
+}
+
+:root[hexline] #notification-popup .popup-notification-primary-button {
+  order: 1;
+}
+
+:root[hexline] #notification-popup .panel-footer > :is(.popup-notification-primary-button, .popup-notification-secondary-button) {
+  --button-min-height: 32px;
+  --button-font-weight: 500;
+}
+
+:root[hexline] #notification-popup .popup-notification-checkbox {
+  margin-inline-start: -48px !important;
+}
+
+:root[hexline] tab-group > .tab-group-label-container[hexline-count]::after {
+  flex: none;
+  min-width: max-content;
+  padding-inline-start: 8px;
+}
+
+/* Tab titles end in "…" (design), not Firefox's fade. */
+:root[hexline] .tabbrowser-tab .tab-label-container {
+  mask-image: none !important;
+  overflow: hidden;
+}
+
+:root[hexline] .tabbrowser-tab .tab-label-container {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  min-width: 0 !important;
+}
+
+:root[hexline] .tabbrowser-tab .tab-label {
+  display: block !important;
+  flex: none !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* Suggested web panels: 40px rows with no gap, the label 6px above them (design "Add web panel"). */
+:root[hexline] .hexline-suggested {
+  gap: 0;
+}
+
+:root[hexline] .hexline-suggested > .hexline-field-label {
+  padding-bottom: 6px;
+}
+
+/* ---------- Split view (design 4.7): two cards, a 6px gutter with a grip, a violet ring on the focused pane ---------- */
+:root[hexline]:not([inDOMFullscreen]) #tabbrowser-tabbox:has(#tabbrowser-tabpanels[splitview]) {
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+
+:root[hexline] #tabbrowser-tabpanels[splitview] {
+  background: var(--hx-frame) !important;
+}
+
+:root[hexline] #tabbrowser-tabpanels[splitview] .split-view-panel > .browserContainer {
+  border: 0 !important;
+  border-radius: 10px !important;
+  overflow: clip;
+  outline: none !important;
+  box-shadow: 0 0 0 1px var(--hx-line-2) !important;
+}
+
+:root[hexline] #tabbrowser-tabpanels[splitview] .split-view-panel.deck-selected > .browserContainer {
+  box-shadow: 0 0 0 1px var(--hx-line-2), 0 0 0 2px var(--hx-accent) !important;
+}
+
+:root[hexline] #tabbrowser-tabpanels[splitview] .split-view-splitter {
+  width: 6px !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: linear-gradient(#3a3a42, #3a3a42) center / 3px 40px no-repeat !important;
+  cursor: col-resize;
+}
+
+:root[hexline] #tabbrowser-tabpanels[splitview] .split-view-splitter:hover {
+  background-image: linear-gradient(var(--hx-accent), var(--hx-accent)) !important;
 }

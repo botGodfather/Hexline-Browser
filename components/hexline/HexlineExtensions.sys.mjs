@@ -67,26 +67,42 @@ export const HexlineExtensions = {
     }
   },
 
-  // uBlock Origin and Dark Reader start in the extensions panel, not on the toolbar (once; the user can pin them).
+  // uBlock Origin and Dark Reader start in the extensions panel, not on the toolbar. Their buttons appear whenever
+  // the extensions get going, so each is moved the first time it shows up; after that the user's choice stands.
   unpinBuiltIns() {
+    const IDS = ["ublock0_raymondhill_net-browser-action", "addon_darkreader_org-browser-action"];
     const DONE_PREF = "hexline.extensions.builtInsUnpinned";
-    if (Services.prefs.getBoolPref(DONE_PREF, false)) {
-      return;
+    let saved = "";
+    if (Services.prefs.getPrefType(DONE_PREF) === Services.prefs.PREF_BOOL) {
+      // Version 0.2.10 kept a yes/no here; a yes means both were already handled.
+      saved = Services.prefs.getBoolPref(DONE_PREF) ? IDS.join(",") : "";
+      Services.prefs.clearUserPref(DONE_PREF);
+    } else {
+      saved = Services.prefs.getStringPref(DONE_PREF, "");
     }
-    let move = () => {
-      for (let id of ["ublock0_raymondhill_net-browser-action", "addon_darkreader_org-browser-action"]) {
-        let placement = lazy.CustomizableUI.getPlacementOfWidget(id);
-        if (placement?.area === lazy.CustomizableUI.AREA_NAVBAR) {
-          lazy.CustomizableUI.addWidgetToArea(id, lazy.CustomizableUI.AREA_ADDONS);
-        }
+    let done = new Set(saved.split(",").filter(Boolean));
+    let move = id => {
+      if (!IDS.includes(id) || done.has(id)) {
+        return;
+      }
+      let placement = lazy.CustomizableUI.getPlacementOfWidget(id);
+      if (!placement) {
+        return;
+      }
+      done.add(id);
+      Services.prefs.setStringPref(DONE_PREF, [...done].join(","));
+      if (placement.area === lazy.CustomizableUI.AREA_NAVBAR) {
+        lazy.CustomizableUI.addWidgetToArea(id, lazy.CustomizableUI.AREA_ADDONS);
       }
     };
-    // The buttons are created as the extensions start; give them a moment, then settle it for good.
-    lazy.setTimeout(() => {
-      move();
-      Services.prefs.setBoolPref(DONE_PREF, true);
-    }, 5000);
-    move();
+    if (IDS.every(id => done.has(id))) {
+      return;
+    }
+    lazy.CustomizableUI.addListener({
+      onWidgetAdded: id => lazy.setTimeout(() => move(id), 0),
+      onWidgetAfterCreation: id => lazy.setTimeout(() => move(id), 0),
+    });
+    IDS.forEach(move);
   },
 
   async keepAdBlockerOn() {

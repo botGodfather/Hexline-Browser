@@ -396,7 +396,8 @@ class WindowPanels {
         }
       },
     });
-    input.value = current?.schemeIs("https") || current?.schemeIs("http") ? current.spec : "";
+    // The current site, as its address (the design shows the host); "https://" is added when it is used.
+    input.value = current?.schemeIs("https") || current?.schemeIs("http") ? current.host : "";
     let siteIcon = svg(doc, current?.schemeIs("https") ? ICONS.lock : ICONS.search, 13);
     siteIcon.classList.toggle("secure", !!current?.schemeIs("https"));
     let toggle = html(doc, "button", {
@@ -447,7 +448,7 @@ class WindowPanels {
         ? html(
             doc,
             "div",
-            { class: "hexline-field" },
+            { class: "hexline-field hexline-suggested" },
             html(doc, "span", { class: "hexline-field-label" }, "SUGGESTED"),
             ...suggestions.map(p =>
               html(
@@ -496,7 +497,12 @@ class WindowPanels {
   addPanel(address, name, mobile) {
     let uri;
     try {
-      uri = Services.uriFixup.getFixupURIInfo(address.trim(), Ci.nsIURIFixup.FIXUP_FLAG_NONE).preferredURI;
+      let text = address.trim();
+      // A bare host ("notes.rosvold.dev") means its https:// site.
+      if (text && !/^[a-z][a-z0-9+.-]*:/i.test(text)) {
+        text = `https://${text}`;
+      }
+      uri = Services.uriFixup.getFixupURIInfo(text, Ci.nsIURIFixup.FIXUP_FLAG_NONE).preferredURI;
     } catch {
       return null;
     }

@@ -20,3 +20,6 @@ browser.jar:
   content/browser/hexline/fonts                          (content/fonts/*.woff2)
   content/browser/preferences/config/hexline.mjs         (content/settings.mjs)
   content/browser/preferences/config/hexline-claude.mjs  (content/claude-settings.mjs)
+  content/browser/preferences/config/hexline-general.mjs (content/settings-general.mjs)
+  content/browser/preferences/config/hexline-privacy.mjs (content/settings-privacy.mjs)
+  content/browser/preferences/config/hexline-integration.mjs (content/settings-integration.mjs)

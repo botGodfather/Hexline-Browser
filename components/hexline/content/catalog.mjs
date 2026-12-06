@@ -102,10 +102,64 @@ function addInstallFromFile() {
     )
   );
 }
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", addInstallFromFile, { once: true });
-} else {
+// The sidebar nav as in the design ("Extensions"): Hexline extensions, Installed and Themes with counts, then
+// Shortcuts (Firefox's keyboard-shortcuts view). Plugins and the Settings / Support links are hidden in pages.css.
+async function enhanceNav() {
+  let box = document.querySelector("categories-box");
+  if (!box) {
+    return;
+  }
+  await customElements.whenDefined("categories-box");
+  await box.updateComplete;
+  let nav = box.querySelector("moz-page-nav");
+  if (!nav) {
+    return;
+  }
+  if (!document.getElementById("category-hexline-shortcuts")) {
+    let shortcuts = document.createElement("moz-page-nav-button");
+    shortcuts.id = "category-hexline-shortcuts";
+    shortcuts.setAttribute("iconsrc", "chrome://browser/content/hexline/icons/key.svg");
+    shortcuts.append(el("span", {}, "Shortcuts"));
+    // Not a list view: open Firefox's shortcuts page directly.
+    shortcuts.addEventListener("click", e => {
+      e.preventDefault();
+      e.stopPropagation();
+      window.loadView("addons://shortcuts/shortcuts");
+    }, true);
+    let theme = document.getElementById("category-theme");
+    (theme ?? nav.lastElementChild).after(shortcuts);
+  }
+  let count = (id, n) => {
+    let button = document.getElementById(id);
+    if (!button) {
+      return;
+    }
+    let span = button.querySelector(".hexline-nav-count");
+    if (!span) {
+      span = el("span", { class: "hexline-nav-count" });
+      button.append(span);
+    }
+    span.textContent = String(n);
+  };
+  let update = async () => {
+    let addons = await AddonManager.getAddonsByTypes(["extension", "theme"]);
+    let visible = addons.filter(a => !a.hidden && !a.isSystem);
+    count("category-discover", ALL.length);
+    count("category-extension", visible.filter(a => a.type === "extension").length);
+    count("category-theme", visible.filter(a => a.type === "theme").length);
+  };
+  update();
+  AddonManager.addAddonListener({ onInstalled: update, onUninstalled: update, onEnabled: update, onDisabled: update });
+}
+
+function onReady() {
   addInstallFromFile();
+  enhanceNav().catch(e => console.error("Hexline add-ons nav", e));
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", onReady, { once: true });
+} else {
+  onReady();
 }
 
 class HexlineCatalog extends HTMLElement {

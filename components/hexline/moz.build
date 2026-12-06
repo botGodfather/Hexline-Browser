@@ -21,6 +21,7 @@ EXTRA_JS_MODULES.hexline += [
     "HexlineSelectionParent.sys.mjs",
     "HexlineSiteInfo.sys.mjs",
     "HexlineSwitcher.sys.mjs",
+    "HexlineTabList.sys.mjs",
     "HexlineTabSounds.sys.mjs",
     "HexlineWorkspaces.sys.mjs",
 ]

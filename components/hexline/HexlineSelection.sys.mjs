@@ -264,7 +264,7 @@ class WindowSelection {
         }
       }, true),
       kind === "explain"
-        ? link("Make a flashcard", () => this.task("flashcard"))
+        ? link("Add as flashcard", () => this.task("flashcard"))
         : link("Copy", () => Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(body.textContent))
     );
   }

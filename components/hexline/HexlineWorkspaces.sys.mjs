@@ -424,17 +424,6 @@ class WindowWorkspaces {
         html(doc, "span", { class: "hexline-mi-label" }, `Edit ${this.workspace().name} workspace`)
       )
     );
-    if (HexlineWorkspaces.list().length > 1) {
-      body.append(
-        html(
-          doc,
-          "button",
-          { class: "hexline-mi danger", role: "menuitem", onclick: () => (this.panel.hidePopup(), this.remove()) },
-          icon(doc, ICONS.trash, 15),
-          html(doc, "span", { class: "hexline-mi-label" }, `Delete ${this.workspace().name} workspace`)
-        )
-      );
-    }
   }
 
   // The workspace dialog: name, icon, colour and a preview, anchored under the workspace header.
@@ -556,7 +545,18 @@ class WindowWorkspaces {
         ),
         n <= 9 ? html(doc, "span", { class: "hexline-kbd-text" }, `CTRL ${n}`) : null
       ),
-      html(doc, "div", { class: "hexline-dialog-buttons" }, html(doc, "button", { class: "hexline-btn", onclick: close }, "Cancel"), submit)
+      html(
+        doc,
+        "div",
+        { class: "hexline-dialog-buttons" },
+        // Deleting lives here, in the edit dialog, not in the switcher (design: the switcher has New and Edit only).
+        editing && HexlineWorkspaces.list().length > 1
+          ? html(doc, "button", { class: "hexline-btn danger", onclick: () => (close(), this.remove()) }, "Delete")
+          : null,
+        editing && HexlineWorkspaces.list().length > 1 ? html(doc, "span", { class: "hexline-spacer" }) : null,
+        html(doc, "button", { class: "hexline-btn", onclick: close }, "Cancel"),
+        submit
+      )
     );
     render();
     this.editor.openPopup(this.header ?? this.document.getElementById("hexline-sidebar-bottom"), "after_start", 22, 4);

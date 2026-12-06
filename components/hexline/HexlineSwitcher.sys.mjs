@@ -194,7 +194,7 @@ class WindowSwitcher {
           { class: "hexline-switch-foot" },
           kbd("CTRL", "hold"),
           kbd("TAB", "next"),
-          kbd("SHIFT + TAB", "back"),
+          kbd("SHIFT TAB", "back"),
           html(doc, "span", {}, "release Ctrl to switch"),
           html(doc, "span", { class: "hexline-spacer" }),
           html(doc, "span", {}, "Order: last used · ", change)

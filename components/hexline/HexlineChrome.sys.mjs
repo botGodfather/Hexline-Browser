@@ -17,6 +17,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   HexlineSwitcher: "resource:///modules/hexline/HexlineSwitcher.sys.mjs",
   HexlinePanels: "resource:///modules/hexline/HexlinePanels.sys.mjs",
   HexlinePopovers: "resource:///modules/hexline/HexlinePopovers.sys.mjs",
+  HexlineTabList: "resource:///modules/hexline/HexlineTabList.sys.mjs",
   HexlineWorkspaces: "resource:///modules/hexline/HexlineWorkspaces.sys.mjs",
 });
 
@@ -37,7 +38,7 @@ const LIBRARY_URL = "chrome://browser/content/hexline/library.html";
 // Firefox's sidebar launcher draws its own tool buttons (bookmarks, history, ...) inside its shadow root; the
 // design's sidebar ends with Hexline's bottom bar instead.
 const SIDEBAR_MAIN_CSS = `
-  .buttons-wrapper, .tools-splitter, hr { display: none !important; }
+  .buttons-wrapper, .tools-splitter, #sidebar-tools-and-extensions-splitter, hr { display: none !important; }
   .wrapper { padding: 0 !important; gap: 0 !important; }
 `;
 
@@ -114,6 +115,7 @@ export const HexlineChrome = {
       lazy.HexlineSelection.onWindowReady(window);
       lazy.HexlineSwitcher.onWindowReady(window);
       lazy.HexlinePopovers.onWindowReady(window);
+      lazy.HexlineTabList.onWindowReady(window);
     } catch (e) {
       console.error("Hexline window setup failed", e);
     }

@@ -186,6 +186,124 @@ setting-group moz-box-group {
   --box-border-color: var(--hx-line-1);
 }
 
+/* The design's nav (patches/066-hexline-settings-nav.patch): 220px, 28px / 14px padding, "Find in settings" under
+ * the heading, eleven items. Firefox's other pages live inside these, so their buttons are hidden. */
+#categories {
+  width: 220px;
+  min-width: 220px;
+  box-sizing: border-box;
+  margin: 0 !important;
+  padding: 28px 14px !important;
+  --page-nav-margin-inline-start: 0;
+  --page-nav-margin-block-start: 0;
+  --page-nav-border-color: var(--hx-line-1);
+  --page-nav-button-height: 32px;
+}
+
+#categories > :is(#category-passwords-autofill, #category-appearance, #category-downloads, #category-accessibility,
+  #category-languages, #category-ai-features, #category-permissions-data, #category-experimental,
+  #category-more-from-mozilla, #nav-separator, #addonsButton, #helpButton) {
+  display: none !important;
+}
+
+#category-general { order: 1; }
+#category-home { order: 2; }
+#category-search { order: 3; }
+#category-privacy { order: 4; }
+#category-tabs-browsing { order: 5; }
+#category-hexline-panels { order: 6; }
+#category-sync { order: 7; }
+#category-hexline-extensions { order: 8; }
+#category-hexline-integration { order: 9; }
+#category-hexline-claude { order: 10; }
+#category-about-firefox { order: 11; }
+
+#categories > #searchInput {
+  display: block;
+  margin: 14px 4px 10px;
+  --input-text-min-height: 32px;
+  --input-border-radius: 8px;
+  --input-font-size: 12px;
+  font-size: 12px;
+}
+
+/* Content: 28px / 40px padding, sections up to 680px wide. */
+.main-content {
+  padding: 28px 40px !important;
+}
+
+#search-container:empty,
+#search-container:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.pane-container {
+  max-width: 680px !important;
+}
+
+/* Page heading: 18px / 500, no icon (design section heading). */
+setting-pane moz-page-header {
+  --icon-size: 0px;
+  --heading-font-size-xlarge: 18px;
+  --heading-font-size-large: 18px;
+  --heading-font-weight: 500;
+  --font-weight-heading: 500;
+  margin-block-end: 4px;
+}
+
+setting-pane moz-page-header > * {
+  --icon-size: 16px;
+}
+
+/* Groups: no cards, no icons; a 15px / 500 heading and a muted 12px description (design sub-heading). */
+setting-group > moz-card {
+  --card-background-color: transparent;
+  --card-border: 0;
+  --card-box-shadow: none;
+  --card-padding: 0;
+  --card-padding-compact: 0;
+}
+
+setting-group moz-fieldset {
+  --icon-size: 0px;
+  --heading-font-size-medium: 15px;
+  --heading-font-size-large: 15px;
+  --font-weight-semibold: 500;
+  --fieldset-gap-row: 0;
+}
+
+setting-group moz-fieldset > * {
+  --icon-size: 16px;
+}
+
+/* Rows: a hairline above, 10px padding, at least 56px; title 13px, description 12px muted, control at the end. */
+setting-group moz-fieldset > setting-control:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding-block: 10px;
+  border-top: 1px solid var(--hx-line-1);
+}
+
+setting-group moz-fieldset > setting-control:first-of-type {
+  margin-top: 14px;
+}
+
+setting-control :is(moz-toggle, moz-checkbox, moz-select, moz-radio-group) {
+  --input-description-font-size: 12px;
+  font-size: 13px;
+}
+
+setting-pane {
+  --setting-group-gap: 32px;
+}
+
+setting-pane > setting-group + setting-group {
+  margin-top: 32px;
+}
+
 /* ---------- Settings > Claude AI (claude-settings.mjs) ---------- */
 
 .hexline-ic {
@@ -590,6 +708,60 @@ hexline-claude-models {
 
 /* ---------- Add-ons (about:addons) ---------- */
 
+/* Nav heading as in the design ("Settings", "Extensions"): 20px, regular weight, no logo. */
+moz-page-nav {
+  --page-nav-logo-display: none;
+  --page-nav-heading-font-size: 20px;
+  --page-nav-heading-font-weight: 400;
+  --page-nav-heading-letter-spacing: -0.02em;
+}
+
+/* Sidebar: 220px, 28px / 14px padding, hairline on the right (design "Extensions catalog page"). */
+#full > #sidebar {
+  width: 220px;
+  min-width: 220px;
+  box-sizing: border-box;
+  padding: 28px 14px;
+  border-inline-end: 1px solid var(--hx-line-1);
+}
+
+categories-box moz-page-nav {
+  --page-nav-margin-inline-start: 0;
+  --page-nav-margin-block-start: 0;
+  --page-nav-border-color: transparent;
+  --page-nav-button-height: 34px;
+  margin: 0;
+  padding: 0;
+  width: auto;
+}
+
+categories-box moz-page-nav-button {
+  --page-nav-button-height: 34px;
+}
+
+/* Only the catalog, Installed, Themes and Shortcuts, as in the design. */
+categories-box :is(#category-plugin, #category-dictionary, #category-locale, #category-sitepermission, #preferencesButton, [support-page]) {
+  display: none !important;
+}
+
+.hexline-nav-count {
+  margin-inline-start: auto;
+  padding-inline-start: 8px;
+  font: 11px var(--hx-mono);
+  color: var(--hx-faint);
+}
+
+/* The catalog has its own heading and search: no Firefox page header above it, full-width cards. */
+addon-page-header[current-view="discover"] {
+  display: none !important;
+}
+
+#content:has(addon-page-header[current-view="discover"]) > #main {
+  max-width: none;
+  margin: 0;
+  padding: 28px 36px;
+}
+
 #categories {
   --category-background-color-selected: var(--hx-accent-soft);
 }
@@ -692,4 +864,38 @@ moz-select {
   --select-background-color-hover: var(--hx-accent-soft);
   --select-text-color-hover: var(--hx-text);
   --select-border-radius: 7px;
+}
+
+/* Settings: a green "Always off" badge (design badge recipe, success). */
+.hexline-badge-ok {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 12px var(--hx-font);
+  white-space: nowrap;
+  background: rgba(79, 209, 139, 0.12);
+  color: var(--hx-green);
+}
+
+.hexline-badge-ok::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234fd18b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / 11px no-repeat;
+}
+
+/* moz-box-item rows inside a group look like the other rows: no box, the control at the end. */
+setting-group moz-fieldset > setting-control > moz-box-item {
+  --box-background-color: transparent;
+  --box-border-color: transparent;
+  --box-padding: 0;
+  --box-item-padding: 0;
+}
+
+categories-box moz-page-nav-button::part(button),
+#categories moz-page-nav-button::part(button) {
+  white-space: nowrap;
 }

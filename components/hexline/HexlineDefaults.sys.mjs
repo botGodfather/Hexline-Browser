@@ -80,8 +80,13 @@ export const DEFAULTS = {
   "browser.ctrlTab.sortByRecentlyUsed": false,
   // Find in page highlights every match (the find bar has no Highlight All box in the design).
   "findbar.highlightAll": true,
+  // Settings > Privacy and security, as the design has them: on by default.
+  "dom.security.https_only_mode": true,
+  "browser.contentblocking.category": "strict",
   // Reader view in the design's dark colours.
   "reader.color_scheme": "dark",
+  // Reader view reads in a serif face, as in the design.
+  "reader.font_type": "serif",
   // Firefox's AI chatbot features (selection shortcut, "Ask an AI chatbot") use Claude, like the Claude panel.
   "browser.ml.chat.provider": "https://claude.ai/new",
 };

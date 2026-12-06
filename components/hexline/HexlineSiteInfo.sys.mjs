@@ -121,7 +121,13 @@ class WindowSiteInfo {
       this.panel.hidePopup();
       return;
     }
-    this.render().then(() => this.panel.openPopup(anchor, "bottomleft topleft", -6, 8));
+    // Design: 9px in from the address field's left edge, 8px under it (the panel's own margin is -4px).
+    let field = this.document.querySelector("#urlbar .urlbar-background");
+    this.render().then(() =>
+      field?.getBoundingClientRect().width
+        ? this.panel.openPopup(field, "bottomleft topleft", 13, 12)
+        : this.panel.openPopup(anchor, "bottomleft topleft", -6, 8)
+    );
   }
 
   get browser() {

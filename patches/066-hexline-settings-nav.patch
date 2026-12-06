@@ -1,0 +1,214 @@
+--- a/browser/components/preferences/preferences.xhtml
++++ b/browser/components/preferences/preferences.xhtml
+@@ -117,31 +117,34 @@
+   <hbox flex="1">
+ 
+     <html:moz-page-nav id="categories" data-l10n-id="category-nav-heading" allownoselection="true">
++      <!-- Hexline Browser: the design's nav (General, Home and new tab, Search, Privacy and security, Tabs and
++           workspaces, Web panels, Sync, Extensions and themes, Hexline integration, Claude AI, Updates and about).
++           Firefox's other pages are folded into these; their buttons are hidden in pages.css. -->
+       <html:moz-page-nav-button id="category-general"
+         hidden="true"
+         view="paneGeneral"
+-        iconsrc="chrome://browser/skin/preferences/category-general.svg"
++        iconsrc="chrome://browser/content/hexline/icons/gear.svg"
+         data-l10n-id="pane-general-title">
+       </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-sync"
+         hidden="true"
+         view="paneSync"
+-        iconsrc="chrome://browser/skin/preferences/category-sync.svg"
++        iconsrc="chrome://browser/content/hexline/icons/sync.svg"
+         data-l10n-id="pane-sync-title3">
+       </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-home"
+         view="paneHome"
+-        iconsrc="chrome://browser/skin/home.svg"
++        iconsrc="chrome://browser/content/hexline/icons/window.svg"
+         data-l10n-id="pane-home-startup-title2">
+       </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-search"
+         view="paneSearch"
+-        iconsrc="chrome://browser/skin/preferences/category-search.svg"
++        iconsrc="chrome://browser/content/hexline/icons/search.svg"
+         data-l10n-id="pane-search-title2">
+       </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-privacy"
+         view="panePrivacy"
+-        iconsrc="chrome://browser/skin/preferences/category-privacy-security.svg"
++        iconsrc="chrome://browser/content/hexline/icons/shield.svg"
+         data-l10n-id="pane-privacy-title3">
+       </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-passwords-autofill"
+@@ -161,9 +164,24 @@
+       </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-tabs-browsing"
+         view="paneTabsBrowsing"
+-        iconsrc="chrome://global/skin/icons/cursor-arrow.svg"
++        iconsrc="chrome://browser/content/hexline/icons/side.svg"
+         data-l10n-id="pane-tabs-browsing-title2">
+       </html:moz-page-nav-button>
++      <html:moz-page-nav-button id="category-hexline-panels"
++        view="paneHexlinePanels"
++        iconsrc="chrome://browser/content/hexline/icons/pin.svg"
++        data-l10n-id="pane-hexline-panels-title">
++      </html:moz-page-nav-button>
++      <html:moz-page-nav-button id="category-hexline-extensions"
++        href="about:addons"
++        iconsrc="chrome://browser/content/hexline/icons/puzzle.svg"
++        data-l10n-id="addons-button-label2">
++      </html:moz-page-nav-button>
++      <html:moz-page-nav-button id="category-hexline-integration"
++        view="paneHexlineIntegration"
++        iconsrc="chrome://browser/content/hexline/icons/hex.svg"
++        data-l10n-id="pane-hexline-integration-title">
++      </html:moz-page-nav-button>
+       <html:hr class="nav-separator" id="nav-separator" role="presentation" />
+       <html:moz-page-nav-button id="category-accessibility"
+         view="paneAccessibility"
+@@ -199,7 +217,7 @@
+       </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-about-firefox"
+         view="paneAbout"
+-        iconsrc="chrome://browser/skin/sidebar/firefox.svg"
++        iconsrc="chrome://browser/content/hexline/icons/reload.svg"
+         data-l10n-id="pane-about-firefox-title">
+       </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-more-from-mozilla"
+@@ -229,6 +247,13 @@
+         iconsrc="chrome://global/skin/icons/help.svg"
+         data-l10n-id="help-button-label2">
+       </html:moz-page-nav-button>
++      <!-- Hexline Browser: "Find in settings" sits in the nav, under its heading (design). -->
++      <html:moz-input-search
++        id="searchInput"
++        slot="subheading"
++        data-l10n-id="search-input-box2"
++        data-l10n-attrs="placeholder"
++      />
+     </html:moz-page-nav>
+ 
+     <keyset>
+@@ -252,11 +277,6 @@
+             data-l10n-id="tls-key-logging-notice-nav"
+             support-page="sslkeylogfile-warning"
+           />
+-          <html:moz-input-search
+-            id="searchInput"
+-            data-l10n-id="search-input-box2"
+-            data-l10n-attrs="placeholder"
+-          />
+         </html:div>
+         <vbox id="mainPrefPane">
+ #include searchResults.inc.xhtml
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -341,10 +341,43 @@
+     groupIds: ["firefoxLabsFeatures"],
+     module: "chrome://browser/content/preferences/config/firefoxLabs.mjs",
+   },
++  // Hexline Browser: General holds Firefox's Appearance, Downloads, Languages and Accessibility pages
++  // (config/hexline-general.mjs), as the design's nav has no separate items for them.
+   general: {
+-    l10nId: "pane-general-title",
+-    groupIds: [],
+-    visible: () => !srdSectionPrefs.all,
++    l10nId: "hexline-general-pane-header",
++    iconSrc: "chrome://browser/content/hexline/icons/gear.svg",
++    groupIds: [
++      "appearance",
++      "hexlineForceDark",
++      "browserTheme",
++      "windowDensity",
++      "downloads",
++      "applications",
++      "browserLanguage",
++      "websiteLanguage",
++      "translations",
++      "spellCheck",
++      "zoom",
++      "fonts",
++      "contrast",
++      "keyboardAndScrolling",
++      "motionAndLink",
++    ],
++    module: "chrome://browser/content/preferences/config/hexline-general.mjs",
++    visible: () => true,
++  },
++  // Hexline Browser: Web panels and Hexline integration (config/hexline.mjs).
++  hexlinePanels: {
++    l10nId: "hexline-panels-pane-header",
++    iconSrc: "chrome://browser/content/hexline/icons/pin.svg",
++    groupIds: ["hexlineWebPanelsGroup"],
++    module: "chrome://browser/content/preferences/config/hexline.mjs",
++  },
++  hexlineIntegration: {
++    l10nId: "hexline-integration-pane-header",
++    iconSrc: "chrome://browser/content/hexline/icons/hex.svg",
++    groupIds: ["hexlineStudy", "firefoxLabsFeatures"],
++    module: "chrome://browser/content/preferences/config/hexline-integration.mjs",
+   },
+   history: {
+     parent: "privacy",
+@@ -447,7 +480,8 @@
+     l10nId: "pane-privacy-section",
+     iconSrc: "chrome://browser/skin/preferences/category-privacy-security.svg",
+     groupIds: [
+-      "securityPrivacyStatus",
++      // Hexline Browser: the design's first section (config/hexline.mjs) instead of Firefox's status banner.
++      "hexlinePrivacyBasics",
+       "securityPrivacyWarnings",
+       "etpStatus",
+       "ipprotection",
+@@ -456,8 +490,16 @@
+       "nonTechnicalPrivacy2",
+       "dnsOverHttps",
+       "connectionLink",
++      // Hexline Browser: Passwords and autofill, and Permissions, folded in (config/hexline-privacy.mjs).
++      "passwords",
++      "payments",
++      "addresses",
++      "personalInfo",
++      "notificationsEntry",
++      "permissions",
++      "dataCollection",
+     ],
+-    module: "chrome://browser/content/preferences/config/privacy.mjs",
++    module: "chrome://browser/content/preferences/config/hexline-privacy.mjs",
+     replaces: "privacy",
+   },
+   search: {
+@@ -500,7 +542,7 @@
+   tabsBrowsing: {
+     l10nId: "tabs-browsing-section",
+     groupIds: [
+-      "browserLayout",
++      // Hexline Browser: tabs are always in the sidebar, so no horizontal / vertical choice.
+       "tabs",
+       // Hexline Browser (config/hexline.mjs).
+       "hexlineWorkspaces",
+@@ -783,10 +825,9 @@
+ ) {
+   let redesignEnabled = srdSectionPrefs.all;
+   let categories = document.getElementById("categories");
+-  const kDefaultCategoryInternalName = redesignEnabled
+-    ? "paneSync"
+-    : "paneGeneral";
+-  const kDefaultCategory = redesignEnabled ? "sync" : "general";
++  // Hexline Browser: Settings opens on General, the design's first item.
++  const kDefaultCategoryInternalName = "paneGeneral";
++  const kDefaultCategory = "general";
+   let hash = document.location.hash;
+   let category = aCategory || hash.substring(1) || kDefaultCategoryInternalName;
+ 
+--- a/browser/components/preferences/config/LegacyPaneMappings.mjs
++++ b/browser/components/preferences/config/LegacyPaneMappings.mjs
+@@ -22,7 +22,7 @@
+   ["privacy-doh", { category: "privacy", subcategory: "dnsOverHttps" }],
+   ["search-firefoxSuggest", { category: "search", subcategory: "locationBar" }],
+ 
+-  ["general", { category: "sync" }],
++  // Hexline Browser: General is a page of its own again (patches/066-hexline-settings-nav.patch).
+   ["general-layout", { category: "appearance", subcategory: "layout" }],
+   [
+     "general-update-box-group",

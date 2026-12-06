@@ -1,0 +1,23 @@
+--- a/browser/components/preferences/widgets/setting-control/setting-control.mjs
++++ b/browser/components/preferences/widgets/setting-control/setting-control.mjs
+@@ -477,6 +477,10 @@
+     this.config = this.setting.getControlConfig(this.config);
+     let { config } = this;
+     let control = config.control || "moz-checkbox";
++    // Hexline Browser: on/off settings are switches at the end of the row, as in the design's settings rows.
++    if (control == "moz-checkbox") {
++      control = "moz-toggle";
++    }
+ 
+     let nestedSettings =
+       "items" in config
+@@ -486,6 +490,9 @@
+     // Get the properties for this element: id, fluent, disabled, etc.
+     // These will be applied to the control using the spread directive.
+     let controlProps = this.getControlPropertyMapping(config);
++    if (control == "moz-toggle") {
++      controlProps.inputlayout ??= "inline-end";
++    }
+ 
+     let tag = unsafeStatic(control);
+     let messageBar;
