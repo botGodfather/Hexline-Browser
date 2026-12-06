@@ -13,9 +13,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const PIN_KEY = "hexlinePinned";
 const PIN_ATTR = "hexline-pinned";
-const XHTML = "http://www.w3.org/1999/xhtml";
-const SVG = "http://www.w3.org/2000/svg";
-const DOWN = "M12 5v14M6 13l6 6 6-6";
 
 export const HexlineTabList = {
   onWindowReady(window) {
@@ -31,7 +28,7 @@ class WindowTabList {
     this.window = window;
     this.document = window.document;
     let g = window.gBrowser;
-    this.addSeparator();
+    this.watchClear();
     for (let tab of g.tabs) {
       this.restore(tab);
     }
@@ -125,30 +122,46 @@ class WindowTabList {
     }
   }
 
-  addSeparator() {
-    let doc = this.document;
-    let periphery = doc.getElementById("tabbrowser-arrowscrollbox-periphery");
-    if (!periphery || doc.getElementById("hexline-pin-sep")) {
-      return;
+  // The separator under the pinned rows is drawn by the last pinned row itself (chrome.css: [hexline-last-pin]), so
+  // it moves with the rows; "Clear" is its right end. A press there is "Clear", not a click on the tab.
+  watchClear() {
+    let g = this.window.gBrowser;
+    let onClear = e => {
+      let tab = e.target?.closest?.(".tabbrowser-tab[hexline-last-pin]");
+      if (!tab) {
+        return false;
+      }
+      let r = tab.getBoundingClientRect();
+      return e.clientY > r.bottom && e.clientY < r.bottom + 26;
+    };
+    for (let type of ["mousedown", "mouseup", "dragstart", "contextmenu", "dblclick"]) {
+      g.tabContainer.addEventListener(
+        type,
+        e => {
+          if (onClear(e)) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        },
+        true
+      );
     }
-    let icon = doc.createElementNS(SVG, "svg");
-    icon.setAttribute("viewBox", "0 0 24 24");
-    icon.setAttribute("aria-hidden", "true");
-    icon.setAttribute("class", "hexline-ic");
-    let path = doc.createElementNS(SVG, "path");
-    path.setAttribute("d", DOWN);
-    icon.append(path);
-    let line = doc.createElementNS(XHTML, "span");
-    line.className = "hexline-pin-line";
-    let clear = doc.createElementNS(XHTML, "button");
-    clear.className = "hexline-pin-clear";
-    clear.title = "Close the tabs below";
-    clear.append(icon, "Clear");
-    clear.addEventListener("click", () => this.clear());
-    this.separator = doc.createElementNS(XHTML, "div");
-    this.separator.id = "hexline-pin-sep";
-    this.separator.append(line, clear);
-    periphery.prepend(this.separator);
+    g.tabContainer.addEventListener(
+      "click",
+      e => {
+        if (!onClear(e)) {
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        let r = e.target.closest(".tabbrowser-tab").getBoundingClientRect();
+        // Only the word (the last 60px), not the line.
+        if (e.button === 0 && e.clientX > r.right - 64) {
+          this.clear();
+        }
+      },
+      true
+    );
   }
 
   update() {
@@ -160,7 +173,11 @@ class WindowTabList {
         tab.removeAttribute(PIN_ATTR);
       }
     }
-    doc.documentElement.toggleAttribute("hexline-has-pins", g.visibleTabs.some(t => !t.pinned && this.isPinned(t)));
+    let rows = g.visibleTabs.filter(t => !t.pinned && this.isPinned(t));
+    doc.documentElement.toggleAttribute("hexline-has-pins", rows.length > 0);
+    for (let tab of g.tabs) {
+      tab.toggleAttribute("hexline-last-pin", tab === rows.at(-1));
+    }
     for (let group of doc.querySelectorAll("tab-group")) {
       let n = group.tabs?.length ?? 0;
       group.querySelector(".tab-group-label-container")?.setAttribute("hexline-count", `${n} tab${n === 1 ? "" : "s"}`);
