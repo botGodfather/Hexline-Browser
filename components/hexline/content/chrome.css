@@ -4118,3 +4118,8 @@
   color: var(--hx-text);
   font-weight: 500;
 }
+
+/* Any picture still coming from Mozilla's servers (message art is the Firefox fox) shows the Hexline mark. */
+:root[hexline] img:is([src*="firefox-settings-attachments.cdn.mozilla.net"], [src*="cdn.mozilla.net/main-workspace/ms-images"]) {
+  content: url("chrome://branding/content/about-logo.svg");
+}

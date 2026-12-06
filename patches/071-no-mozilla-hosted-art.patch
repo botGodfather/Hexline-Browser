@@ -1,0 +1,142 @@
+--- a/browser/components/asrouter/modules/FeatureCalloutMessages.sys.mjs
++++ b/browser/components/asrouter/modules/FeatureCalloutMessages.sys.mjs
+@@ -387,7 +387,7 @@
+               width: "330px",
+               title_logo: {
+                 imageURL:
+-                  "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260827211103--b43f674d-b404-4bd4-b4ae-50ae1f75563d--7073e1ab-9b89-4787-96b2-20ab2302437a.svg",
++                  "chrome://branding/content/about-logo.svg",
+                 width: "30px",
+                 height: "30px",
+                 marginInline: "0 16px",
+@@ -448,7 +448,7 @@
+               width: "330px",
+               title_logo: {
+                 imageURL:
+-                  "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260827211103--b43f674d-b404-4bd4-b4ae-50ae1f75563d--7073e1ab-9b89-4787-96b2-20ab2302437a.svg",
++                  "chrome://branding/content/about-logo.svg",
+                 width: "30px",
+                 height: "30px",
+                 marginInline: "0 16px",
+@@ -511,7 +511,7 @@
+               width: "330px",
+               title_logo: {
+                 imageURL:
+-                  "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260827211103--b43f674d-b404-4bd4-b4ae-50ae1f75563d--7073e1ab-9b89-4787-96b2-20ab2302437a.svg",
++                  "chrome://branding/content/about-logo.svg",
+                 width: "30px",
+                 height: "30px",
+                 marginInline: "0 16px",
+@@ -574,7 +574,7 @@
+               width: "330px",
+               title_logo: {
+                 imageURL:
+-                  "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260827211103--b43f674d-b404-4bd4-b4ae-50ae1f75563d--7073e1ab-9b89-4787-96b2-20ab2302437a.svg",
++                  "chrome://branding/content/about-logo.svg",
+                 width: "30px",
+                 height: "30px",
+                 marginInline: "0 16px",
+@@ -887,9 +887,9 @@
+               position: "callout",
+               logo: {
+                 imageURL:
+-                  "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260826181028--7f65b212-972a-4d49-a896-27c687ba149f--ea3315b7-2b00-4a73-95ec-492d30d1c736.svg",
++                  "chrome://branding/content/about-logo.svg",
+                 darkModeImageURL:
+-                  "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260826164831--30a2ac66-7a85-41e8-98c1-caf29c5d3c65--9ddf04c9-fc70-43b4-8e60-bdfbca425f16.svg",
++                  "chrome://branding/content/about-logo.svg",
+                 height: "100%",
+                 width: "100%",
+               },
+--- a/browser/components/asrouter/modules/OnboardingMessageProvider.sys.mjs
++++ b/browser/components/asrouter/modules/OnboardingMessageProvider.sys.mjs
+@@ -551,7 +551,7 @@
+                   type: "backup",
+                   icon: {
+                     background:
+-                      "center / contain no-repeat url('https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260630170407--kit-meditate-clouds--d5c6cb35-ef96-499e-8d55-4868d90c0b69.svg')",
++                      "center / contain no-repeat url('chrome://branding/content/about-logo.svg')",
+                     width: "133.9601px",
+                     height: "90.1186px",
+                     marginBlockStart: "8px",
+@@ -614,7 +614,7 @@
+                   type: "backup",
+                   icon: {
+                     background:
+-                      "center / contain no-repeat url('https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260630170315--kit-house--cda7d830-d152-44ce-b7c2-fc636a02ece3.svg')",
++                      "center / contain no-repeat url('chrome://branding/content/about-logo.svg')",
+                     width: "114.475px",
+                     height: "90.1186px",
+                     marginBlockStart: "8px",
+@@ -752,7 +752,7 @@
+                   type: "backup",
+                   icon: {
+                     background:
+-                      "center / contain no-repeat url('https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260630170537--kit-tail-folder-bookmarks--9d2688f2-9e5f-46a2-9cad-e043eaef45fb.svg')",
++                      "center / contain no-repeat url('chrome://branding/content/about-logo.svg')",
+                     width: "54px",
+                     height: "54px",
+                     marginBlockStart: "22px",
+@@ -837,7 +837,7 @@
+                   type: "backup",
+                   icon: {
+                     background:
+-                      "center / contain no-repeat url('https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260630170514--kit-sparkle-ai--5fe0137d-e5c4-42f5-8b32-e1a448c2e88c.svg')",
++                      "center / contain no-repeat url('chrome://branding/content/about-logo.svg')",
+                     width: "54px",
+                     height: "54px",
+                     marginBlockStart: "22px",
+@@ -947,7 +947,7 @@
+             zap_shadow: true,
+             logo: {
+               imageURL:
+-                "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260630170437--kit-sleep-lock-chest--e568cedf-5160-4824-91d3-4aec7fa44057.svg",
++                "chrome://branding/content/about-logo.svg",
+               height: "110px",
+             },
+             title: {
+@@ -999,7 +999,7 @@
+             isEncryptedBackup: true,
+             logo: {
+               imageURL:
+-                "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260630170437--kit-sleep-lock-chest--e568cedf-5160-4824-91d3-4aec7fa44057.svg",
++                "chrome://branding/content/about-logo.svg",
+               height: "110px",
+             },
+             title: {
+@@ -1060,7 +1060,7 @@
+             },
+             logo: {
+               imageURL:
+-                "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260630170340--kit-lock-hold--ee927c95-6161-4aa0-9b3a-12dec66b7cad.svg",
++                "chrome://branding/content/about-logo.svg",
+               height: "130px",
+             },
+             tiles: {
+@@ -1103,7 +1103,7 @@
+             },
+             logo: {
+               imageURL:
+-                "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260630170238--kit-checkmark-tail--5e9fb572-37af-426a-bd85-f7f71dd6c3a5.svg",
++                "chrome://branding/content/about-logo.svg",
+               height: "96px",
+             },
+             title: {
+@@ -1208,7 +1208,7 @@
+             },
+             logo: {
+               imageURL:
+-                "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260630170238--kit-checkmark-tail--5e9fb572-37af-426a-bd85-f7f71dd6c3a5.svg",
++                "chrome://branding/content/about-logo.svg",
+               height: "96px",
+             },
+             title: {
+@@ -1526,7 +1526,7 @@
+             },
+             progress_bar: "true",
+             background:
+-              "url('https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/ms-images/20260630170340--kit-lock-hold--ee927c95-6161-4aa0-9b3a-12dec66b7cad.svg') var(--mr-secondary-position) no-repeat light-dark(rgba(252, 245, 240, 1), rgba(33, 3, 64, 1)",
++              "url('chrome://branding/content/about-logo.svg') var(--mr-secondary-position) no-repeat light-dark(rgba(252, 245, 240, 1), rgba(33, 3, 64, 1)",
+             logo: {},
+             title: {
+               string_id: "mr2022-upgrade-onboarding-pin-private-window-header",

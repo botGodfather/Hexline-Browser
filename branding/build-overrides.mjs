@@ -280,3 +280,65 @@ function guidanceSvg(w, h) {
   writeFileSync(p, buf);
   console.log('guidance art ok');
 }
+
+// Second sweep (2026-12-06): every remaining fox / Firefox picture found by rendering everything the build ships.
+// [file, width, height, viewBox, badge, mono]
+const SPOT_MORE = [
+  ['browser/extensions/newtab/data/content/assets/highlights/omc-newtab-follow.svg', 320, 196, '0 0 320 196', 'heart'],
+  ['browser/extensions/newtab/data/content/assets/highlights/omc-newtab-wallpapers.svg', 320, 196, '0 0 320 196', null],
+  ['browser/extensions/newtab/data/content/assets/widgets-cta.svg', 243, 210, '0 0 243 210', null],
+  ['browser/extensions/newtab/data/content/assets/firefox.svg', null, null, '0 0 1856 1847.5', null],
+  ['browser/components/aboutwelcome/assets/mr-rtamo-background-image.svg', 400, 550, '0 0 400 550', 'puzzle'],
+  ['browser/components/aboutwelcome/assets/person-typing.svg', 191, 186, '0 0 191 186', null],
+  ['browser/components/aboutwelcome/assets/splash-logo.svg', null, null, '-338.5 0 1109 432', null],
+  ['browser/components/aiwindow/ui/assets/agent-watch-empty.svg', null, null, '0 0 200 100', null],
+  ['browser/components/aiwindow/ui/assets/set-default-onboarding.svg', 435, 435, '0 0 435 435', 'check'],
+  ['browser/components/aiwindow/ui/assets/smart-window-promo-default.svg', null, null, '0 0 1473.38 1436.62', 'spark'],
+  ['browser/components/asrouter/content/assets/desktop-to-mobile-banner.svg', 329, 114, '0 0 329 114', 'sync'],
+  ['browser/components/asrouter/content/assets/hnt-center-animated-no-loop.svg', 372, 337, '0 0 372 337', null],
+  ['browser/components/privatebrowsing/content/assets/focus-logo.svg', 40, 42, '0 0 40 42', null],
+  ['browser/components/firefoxview/content/history-empty.svg', null, null, '0 0 1174.8 1189.87', null],
+  ['browser/components/firefoxview/content/synced-tabs-empty.svg', null, null, '0 0 1579 891', 'sync'],
+  ['browser/components/firefoxview/content/synced-tabs-error.svg', null, null, '0 0 1595 887', 'alert'],
+  ['browser/components/ipprotection/assets/vpn-settings-get-started.svg', 104, 111, '0 0 104 111', 'lock'],
+  ['browser/themes/shared/illustrations/tab-groups.svg', 213, 145, '0 0 213 145', null],
+  ['browser/themes/shared/identity-block/trustpanel-graphic-disabled.svg', 90, 90, '0 0 90 90', 'alert'],
+  ['browser/themes/shared/identity-block/trustpanel-graphic-enabled.svg', 100, 100, '0 0 100 100', 'check'],
+  ['browser/themes/shared/identity-block/trustpanel-graphic-warning.svg', 100, 100, '0 0 100 100', 'alert'],
+  ['devtools/client/themes/images/aboutdebugging-fenix-nightly.svg', null, null, '26 26 56 56', null],
+  ['devtools/client/themes/images/aboutdebugging-fenix.svg', null, null, '26 26 56 56', null],
+  ['devtools/client/themes/images/aboutdebugging-firefox-aurora.svg', null, null, '0 0 512 512', null],
+  ['devtools/client/themes/images/aboutdebugging-firefox-beta.svg', 512, 512, '0 0 512 512', null],
+  ['devtools/client/themes/images/aboutdebugging-firefox-nightly.svg', null, null, '0 0 512 512', null],
+  ['devtools/client/themes/images/aboutdebugging-firefox-release.svg', null, null, '0 0 512 512', null],
+  ['devtools/client/themes/images/aboutdebugging-firefox-logo.svg', null, null, '0 0 512 512', null, true],
+  ['devtools/client/themes/images/browsers/firefox.svg', 28, 28, '0 0 512 512', null, true],
+  ['devtools/client/themes/images/fox-smiling.svg', 72, 72, '0 0 72 72', null],
+  ['toolkit/mozapps/defaultagent/assets/default-browser-notification-privacy-image.svg', 552, 340, '0 0 276 170', 'lock'],
+  ['toolkit/themes/shared/illustrations/no-connection.svg', 220, 156, '0 0 220 156', 'alert'],
+  ['toolkit/themes/shared/illustrations/security-error.svg', 162, 159, '28 15 162 159', 'alert'],
+];
+for (const [file, w, h, vb, badge, isMono] of SPOT_MORE) {
+  const size = (w ? ` width="${w}"` : '') + (h ? ` height="${h}"` : '');
+  const fill = isMono ? ' fill="context-fill" fill-opacity="context-fill-opacity"' : ' fill="none"';
+  out(file, `<svg xmlns="http://www.w3.org/2000/svg"${size} viewBox="${vb}"${fill}>
+  ${spotSvg('g', vb, badge, isMono)}
+</svg>`);
+}
+const SPOT_BITMAPS_MORE = [
+  // "Get Firefox on your phone" QR codes with the fox on top: just the mark (the code pointed at Mozilla).
+  ['browser/extensions/newtab/data/content/assets/download-qr-code-var-a.png', 240, 382, null],
+  ['browser/extensions/newtab/data/content/assets/download-qr-code-var-b.png', 240, 382, null],
+  ['browser/extensions/newtab/data/content/assets/download-qr-code-var-c.png', 240, 382, null],
+  ['browser/extensions/newtab/data/content/assets/highlights/widget-non-worldcup.png', 768, 462, null],
+  ['browser/components/topsites/content/tippytop/images/addons-mozilla@2x.png', 64, 64, 'puzzle'],
+  ['browser/components/topsites/content/tippytop/favicons/addons-mozilla.png', 32, 32, 'puzzle'],
+];
+for (const [file, w, h, badge] of SPOT_BITMAPS_MORE) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none">${spotSvg('g', `0 0 ${w} ${h}`, badge)}</svg>`;
+  const buf = await sharp(Buffer.from(svg), { density: 144 }).resize(w, h).png().toBuffer();
+  const p = join(repo, 'overrides', file);
+  mkdirSync(dirname(p), { recursive: true });
+  writeFileSync(p, buf);
+}
+console.log('second sweep ok');

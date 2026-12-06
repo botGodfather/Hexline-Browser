@@ -1,0 +1,15 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1595 887" fill="none">
+  <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="478.18" y1="124.18" x2="1116.82" y2="762.82"><stop offset="0" stop-color="#ab8eff"/><stop offset="1" stop-color="#6237e9"/></linearGradient></defs>
+  <path d="M78.07 472.43Q95 462.66 111.92 472.43L172.1 507.17Q189.02 516.94 189.02 536.49L189.02 605.97Q189.02 625.51 172.1 635.28L111.92 670.03Q95 679.8 78.07 670.03L17.9 635.28Q0.97 625.51 0.97 605.97L0.97 536.49Q0.97 516.94 17.9 507.17Z" stroke="#ab8eff" stroke-opacity="0.4" stroke-width="15.97"/>
+  <path d="M1456.13 198.13Q1468.07 191.24 1480.02 198.13L1522.49 222.66Q1534.44 229.56 1534.44 243.35L1534.44 292.4Q1534.44 306.19 1522.49 313.09L1480.02 337.61Q1468.07 344.51 1456.13 337.61L1413.65 313.09Q1401.7 306.19 1401.7 292.4L1401.7 243.35Q1401.7 229.56 1413.65 222.66Z" fill="#ab8eff" fill-opacity="0.3"/>
+  <path d="M747.72 152.92Q797.5 124.18 847.28 152.92L1024.26 255.1Q1074.04 283.84 1074.04 341.32L1074.04 545.68Q1074.04 603.16 1024.26 631.9L847.28 734.08Q797.5 762.82 747.72 734.08L570.74 631.9Q520.96 603.16 520.96 545.68L520.96 341.32Q520.96 283.84 570.74 255.1Z" fill="url(#g)"/>
+  <path d="M758.67 216.85Q797.5 194.43 836.33 216.85L974.37 296.55Q1013.2 318.97 1013.2 363.8L1013.2 523.2Q1013.2 568.03 974.37 590.45L836.33 670.15Q797.5 692.57 758.67 670.15L620.63 590.45Q581.8 568.03 581.8 523.2L581.8 363.8Q581.8 318.97 620.63 296.55Z" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="19.16"/>
+  <polygon points="914.42,326.58 833.84,479.84 761.16,407.16" fill="#fff"/>
+  <polygon points="680.58,560.42 761.16,407.16 833.84,479.84" fill="#fff" fill-opacity="0.55"/>
+  <circle cx="797.5" cy="443.5" r="22.12" fill="#6237e9" stroke="#fff" stroke-width="11.06"/>
+  <circle cx="1027.41" cy="654.25" r="134.11" fill="#f2b546" stroke="#0f0f12" stroke-width="21.46"/>
+  <g transform="translate(893.3 520.14) scale(11.18)"><path d="M12 7v6M12 16.5v.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

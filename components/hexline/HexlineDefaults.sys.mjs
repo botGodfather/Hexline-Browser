@@ -91,6 +91,14 @@ export const DEFAULTS = {
   "media.videocontrols.picture-in-picture.video-toggle.has-used": true,
   // No bookmarks toolbar, not even on new tab pages (the design has none).
   "browser.toolbars.bookmarks.visibility": "never",
+  // No messages pushed from Mozilla's servers (promotions, "recommended features", experiments): their art is the
+  // Firefox fox and they advertise Firefox products. Hexline's own built-in notices (local) still show.
+  "browser.newtabpage.activity-stream.asrouter.providers.cfr": '{"id":"cfr","enabled":false,"type":"remote-settings","collection":"cfr","updateCycleInMs":3600000}',
+  "browser.newtabpage.activity-stream.asrouter.providers.message-groups": '{"id":"message-groups","enabled":false,"type":"remote-settings","collection":"message-groups","updateCycleInMs":3600000}',
+  "browser.newtabpage.activity-stream.asrouter.providers.messaging-experiments": '{"id":"messaging-experiments","enabled":false,"type":"remote-experiments","updateCycleInMs":3600000}',
+  "messaging-system.rsexperimentloader.enabled": false,
+  "app.shield.optoutstudies.enabled": false,
+  "app.normandy.enabled": false,
   // Reader view in the design's dark colours.
   "reader.color_scheme": "dark",
   // Reader view reads in a serif face, as in the design.
