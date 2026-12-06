@@ -888,7 +888,7 @@ moz-select {
 }
 
 /* moz-box-item rows inside a group look like the other rows: no box, the control at the end. */
-setting-group moz-fieldset > setting-control > moz-box-item {
+setting-group moz-fieldset > setting-control > :is(moz-box-item, moz-box-button, moz-box-link) {
   --box-background-color: transparent;
   --box-border-color: transparent;
   --box-padding: 0;
@@ -898,4 +898,64 @@ setting-group moz-fieldset > setting-control > moz-box-item {
 categories-box moz-page-nav-button::part(button),
 #categories moz-page-nav-button::part(button) {
   white-space: nowrap;
+}
+
+/* Settings > Updates and about: the design's update row (settings-about.mjs). */
+hexline-update-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.hexline-update-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hexline-update-title {
+  font-size: 13px;
+  color: var(--hx-text);
+}
+
+.hexline-update-desc {
+  font-size: 12px;
+  color: var(--hx-muted);
+}
+
+.hexline-update-button {
+  appearance: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--hx-line-3);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hx-text-3);
+  font: 12px var(--hx-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+
+.hexline-update-button:hover:not(:disabled) {
+  background: #141418;
+  border-color: #3a3a42;
+  color: var(--hx-text);
+}
+
+.hexline-update-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.hexline-update-button.primary {
+  border-color: var(--hx-accent);
+  background: var(--hx-accent);
+  color: #fff;
+}
+
+.hexline-update-button.primary:hover {
+  background: var(--hx-accent-hover);
 }

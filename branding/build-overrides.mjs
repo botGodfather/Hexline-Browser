@@ -239,3 +239,44 @@ for (const [file, w, h, badge] of SPOT_BITMAPS) {
 }
 console.log('spot art ok');
 
+
+// Windows "make default" guidance toast (asrouter windows-guidance.*): Windows' Default apps page in Hexline colours,
+// with the Hexline mark, "Hexline Browser" and a violet "Set default" button instead of Firefox's fox and logo.
+function guidanceSvg(w, h) {
+  const F = "font-family=\"Segoe UI, Geist, sans-serif\"";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 311 159" fill="none">
+  <defs>${grad('gm', 104, 34, 118, 48)}
+    <radialGradient id="glow" cx="0.5" cy="0" r="0.9"><stop offset="0" stop-color="#6d4aff" stop-opacity="0.28"/><stop offset="1" stop-color="#6d4aff" stop-opacity="0"/></radialGradient></defs>
+  <rect width="311" height="159" fill="#0f0f12"/>
+  <rect width="311" height="159" fill="url(#glow)"/>
+  <rect x="30.5" y="22.5" width="250" height="150" rx="8" fill="#16161a" stroke="#26262c"/>
+  <circle cx="46" cy="38" r="5" fill="#26262c"/>
+  <rect x="55" y="35.5" width="22" height="5" rx="2.5" fill="#26262c"/>
+  <rect x="40" y="54" width="34" height="5" rx="2.5" fill="#26262c"/>
+  <rect x="40" y="65" width="28" height="5" rx="2.5" fill="#1e1e23"/>
+  <rect x="40" y="76" width="32" height="5" rx="2.5" fill="#1e1e23"/>
+  <rect x="40" y="87" width="26" height="5" rx="2.5" fill="#1e1e23"/>
+  <rect x="84" y="35.5" width="12" height="5" rx="2.5" fill="#3a3a42"/>
+  <path d="M100 35l3 3-3 3" stroke="#6b6b76" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  ${mark('gm', 111, 38, 7)}
+  <text x="122" y="42" ${F} font-size="10" font-weight="600" fill="#f2f2f4">Hexline Browser</text>
+  <rect x="84.5" y="56.5" width="186" height="30" rx="6" fill="#1e1e23" stroke="#2a2a31"/>
+  <rect x="94" y="66" width="70" height="5" rx="2.5" fill="#3a3a42"/>
+  <rect x="94" y="75" width="48" height="4" rx="2" fill="#26262c"/>
+  <path d="M186 71.5l3.5 3.5 7-7.5" stroke="#a994ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="204" y="63" width="58" height="16" rx="5" fill="#6d4aff"/>
+  <text x="233" y="74" ${F} font-size="7.5" font-weight="600" fill="#ffffff" text-anchor="middle">Set default</text>
+  <rect x="84.5" y="96.5" width="186" height="30" rx="6" fill="#141418" stroke="#1e1e23"/>
+  <path d="M94 111.5h8M98 107.5v8" stroke="#4a4a52" stroke-width="1.3" stroke-linecap="round"/>
+  <rect x="108" y="109" width="60" height="5" rx="2.5" fill="#26262c"/>
+  <path d="M252 84l0 20 5-5 4 9 3.5-1.6-4-8.8 7-.3z" fill="#f2f2f4" stroke="#0f0f12" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>`;
+}
+{
+  out('browser/components/asrouter/content/assets/windows-guidance-static.svg', guidanceSvg(311, 159).replace(/^<svg/, '<svg'));
+  const buf = await sharp(Buffer.from(guidanceSvg(556, 290)), { density: 216 }).resize(556, 290).gif().toBuffer();
+  const p = join(repo, 'overrides', 'browser/components/asrouter/content/assets/windows-guidance.gif');
+  mkdirSync(dirname(p), { recursive: true });
+  writeFileSync(p, buf);
+  console.log('guidance art ok');
+}

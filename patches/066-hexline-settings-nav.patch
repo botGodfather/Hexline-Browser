@@ -103,7 +103,19 @@
  #include searchResults.inc.xhtml
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -341,10 +341,43 @@
+@@ -257,8 +257,9 @@
+   about: {
+     l10nId: "about-firefox-header",
+     iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
+-    groupIds: ["updates", "support"],
+-    module: "chrome://browser/content/preferences/config/about-firefox.mjs",
++    // Hexline Browser: the design's Updates row, the installation choices and support (config/hexline-about.mjs).
++    groupIds: ["hexlineUpdates", "hexlineUpdateInstall", "support"],
++    module: "chrome://browser/content/preferences/config/hexline-about.mjs",
+     visible: () => srdSectionPrefs.all,
+   },
+   accessibility: {
+@@ -341,10 +342,43 @@
      groupIds: ["firefoxLabsFeatures"],
      module: "chrome://browser/content/preferences/config/firefoxLabs.mjs",
    },
@@ -150,7 +162,7 @@
    },
    history: {
      parent: "privacy",
-@@ -447,7 +480,8 @@
+@@ -447,7 +481,8 @@
      l10nId: "pane-privacy-section",
      iconSrc: "chrome://browser/skin/preferences/category-privacy-security.svg",
      groupIds: [
@@ -160,7 +172,7 @@
        "securityPrivacyWarnings",
        "etpStatus",
        "ipprotection",
-@@ -456,8 +490,16 @@
+@@ -456,8 +491,16 @@
        "nonTechnicalPrivacy2",
        "dnsOverHttps",
        "connectionLink",
@@ -178,7 +190,7 @@
      replaces: "privacy",
    },
    search: {
-@@ -500,7 +542,7 @@
+@@ -500,7 +543,7 @@
    tabsBrowsing: {
      l10nId: "tabs-browsing-section",
      groupIds: [
@@ -187,7 +199,7 @@
        "tabs",
        // Hexline Browser (config/hexline.mjs).
        "hexlineWorkspaces",
-@@ -783,10 +825,9 @@
+@@ -783,10 +826,9 @@
  ) {
    let redesignEnabled = srdSectionPrefs.all;
    let categories = document.getElementById("categories");

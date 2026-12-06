@@ -1,0 +1,135 @@
+--- a/toolkit/themes/shared/pictureinpicture/player.css
++++ b/toolkit/themes/shared/pictureinpicture/player.css
+@@ -810,3 +810,132 @@
+     justify-self: center;
+   }
+ }
++
++/* HEXLINE BROWSER - PICTURE-IN-PICTURE WINDOW
++ * The design's PiP window: back-to-tab and close as plain white icon buttons in the top right over a soft gradient,
++ * a 52px round play / pause in the middle, and along the bottom a thin violet progress line with mono timestamps.
++ * The icons come from Hexline's package (the window only loads chrome: URLs). */
++
++:root {
++  --player-control-icon-fill: #fff;
++  --close-btn-fill-color: #fff;
++}
++
++#controls::before {
++  content: "";
++  position: absolute;
++  inset: calc(-1 * var(--resize-margin)) calc(-1 * var(--resize-margin)) auto;
++  height: 46px;
++  background: linear-gradient(rgba(0, 0, 0, 0.5), transparent);
++  pointer-events: none;
++  opacity: 0;
++  transition: opacity 160ms linear;
++}
++
++body:not(:fullscreen) #controls:hover::before,
++#controls:is([keying], [showing], [donthide])::before {
++  opacity: 1;
++}
++
++.control-button {
++  border-radius: 7px;
++}
++
++.control-button:hover:enabled {
++  background-color: rgba(255, 255, 255, 0.14);
++}
++
++#close,
++#unpip {
++  width: 28px;
++  height: 28px;
++  min-width: 28px;
++  max-width: 28px;
++  top: 6px;
++  background-color: transparent;
++  background-size: 14px;
++}
++
++#close:is(:hover, :focus-visible),
++#unpip:is(:hover, :focus-visible) {
++  background-color: rgba(255, 255, 255, 0.14);
++}
++
++#close {
++  right: 6px;
++  background-image: url("chrome://browser/content/hexline/icons/close.svg");
++}
++
++#unpip {
++  left: auto;
++  right: 36px;
++  background-image: url("chrome://browser/content/hexline/icons/window.svg");
++}
++
++/* Play / pause: a 52px dark circle in the middle of the video. */
++#playpause {
++  position: fixed;
++  left: 50%;
++  top: 50%;
++  translate: -50% -50%;
++  width: 52px;
++  height: 52px;
++  min-width: 52px;
++  max-width: 52px;
++  border-radius: 9999px;
++  background-color: rgba(0, 0, 0, 0.45);
++  background-size: 20px;
++}
++
++#playpause:hover:enabled {
++  background-color: rgba(0, 0, 0, 0.6);
++}
++
++#controls.playing #playpause {
++  background-image: url("chrome://browser/content/hexline/icons/pause.svg");
++}
++
++#controls:not(.playing) #playpause {
++  background-image: url("chrome://browser/content/hexline/icons/play.svg");
++}
++
++/* Progress: 3px, a faint track and a violet fill. */
++#scrubber {
++  --scrubber-thumb-background-color: #a994ff;
++
++  &::-moz-range-thumb {
++    width: 10px;
++    height: 10px;
++    border: 0;
++    background-color: #a994ff;
++  }
++
++  &::-moz-range-track {
++    background-color: rgba(255, 255, 255, 0.25);
++  }
++
++  &::-moz-range-progress {
++    background-color: #a994ff;
++  }
++
++  &,
++  &::-moz-range-track,
++  &::-moz-range-progress {
++    height: 3px;
++    border-radius: 2px;
++  }
++}
++
++#audio-scrubber::-moz-range-progress {
++  background-color: #a994ff;
++}
++
++#timestamp {
++  font-family: "Geist Mono", ui-monospace, monospace;
++  font-size: 11px;
++  color: #c8c8ce;
++}
++
++#controls-bottom-gradient {
++  background: linear-gradient(0deg, rgba(0, 0, 0, 0.6), transparent);
++}

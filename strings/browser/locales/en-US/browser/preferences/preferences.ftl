@@ -207,3 +207,9 @@ hexline-privacy-telemetry-badge = Always off
 hexline-privacy-clear-on-close =
     .label = Clear data when closing
     .description = Cookies and site data for sites you have not kept.
+
+hexline-updates-group =
+    .label = Updates
+support-application-heading =
+    .label = Support
+    .description = Help with { -brand-short-name }, or share an idea.
