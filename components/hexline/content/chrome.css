@@ -1630,3 +1630,266 @@
   border-radius: 0 4px 4px 0;
   padding-inline-start: 10px !important;
 }
+
+/* ---------- Dialogs (workspace, add web panel): design canvas "New workspace dialog" / "Add web panel dialog" ---------- */
+
+:root[hexline] :is(#hexline-ws-editor, #hexline-panel-dialog) {
+  --panel-padding: 16px !important;
+}
+
+:root[hexline] .hexline-dialog {
+  width: 288px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font: 13px var(--hx-font);
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-dialog.wide {
+  width: 308px;
+}
+
+:root[hexline] .hexline-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:root[hexline] .hexline-dialog-head .hexline-ib {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+}
+
+:root[hexline] .hexline-dialog-head .hexline-ib > svg {
+  width: 13px;
+  height: 13px;
+}
+
+:root[hexline] .hexline-dialog-title {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+:root[hexline] .hexline-dialog-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--hx-muted);
+}
+
+:root[hexline] .hexline-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+:root[hexline] .hexline-field-label {
+  font: 10px var(--hx-mono);
+  letter-spacing: 0.1em;
+  color: var(--hx-muted);
+}
+
+:root[hexline] .hexline-field-input,
+:root[hexline] .hexline-field-input-box {
+  height: 36px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 0;
+  outline: none;
+  background: var(--hx-input);
+  box-shadow: inset 0 0 0 1px var(--hx-line-3);
+  color: var(--hx-text);
+  font: 13px var(--hx-font);
+  caret-color: var(--hx-accent-text);
+}
+
+:root[hexline] .hexline-field-input:focus,
+:root[hexline] .hexline-field-input-box:focus-within {
+  box-shadow: inset 0 0 0 1px var(--hx-accent);
+}
+
+:root[hexline] .hexline-field-input-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:root[hexline] .hexline-field-input-box > .hexline-field-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[hexline] .hexline-field-input-box > svg {
+  color: var(--hx-muted);
+  stroke-width: 1.75;
+}
+
+:root[hexline] .hexline-field-input-box > svg.secure {
+  color: var(--hx-green);
+}
+
+:root[hexline] .hexline-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+
+:root[hexline] .hexline-icon-choice {
+  appearance: none;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--hx-input);
+  color: var(--hx-icon);
+  font: 13px var(--hx-font);
+}
+
+:root[hexline] .hexline-icon-choice:hover {
+  background: var(--hx-hover);
+}
+
+:root[hexline] .hexline-colour-row {
+  display: flex;
+  gap: 10px;
+  padding: 2px 2px 0;
+}
+
+:root[hexline] .hexline-colour-choice {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+}
+
+:root[hexline] :is(.hexline-icon-choice, .hexline-colour-choice, .hexline-btn, .hexline-switch):focus-visible {
+  outline: 2px solid var(--hx-accent-text);
+  outline-offset: 2px;
+}
+
+:root[hexline] .hexline-ws-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--hx-panel);
+  box-shadow: inset 0 0 0 1px var(--hx-line-2);
+}
+
+:root[hexline] .hexline-suggestion {
+  height: 40px;
+  padding: 0 6px 0 8px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: background-color 100ms;
+}
+
+:root[hexline] .hexline-suggestion:hover {
+  background: #1c1c21;
+}
+
+:root[hexline] .hexline-dialog-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hx-line-3);
+}
+
+:root[hexline] .hexline-switch {
+  appearance: none;
+  position: relative;
+  width: 30px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--hx-line-5);
+  border-radius: 9999px;
+  background: var(--hx-card);
+  transition: background-color 160ms var(--hx-ease);
+}
+
+:root[hexline] .hexline-switch > span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--hx-muted);
+  transition: left 160ms var(--hx-ease), background-color 160ms;
+}
+
+:root[hexline] .hexline-switch[aria-checked="true"] {
+  background: var(--hx-accent);
+  border-color: var(--hx-accent);
+}
+
+:root[hexline] .hexline-switch[aria-checked="true"] > span {
+  left: 14px;
+  background: #ffffff;
+}
+
+:root[hexline] .hexline-dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+:root[hexline] .hexline-btn {
+  appearance: none;
+  height: 32px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--hx-line-3);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hx-text-3);
+  font: 13px var(--hx-font);
+  white-space: nowrap;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+
+:root[hexline] .hexline-btn:hover {
+  background: var(--hx-card);
+  border-color: var(--hx-line-5);
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-btn.primary {
+  padding: 0 16px;
+  border: 0;
+  background: var(--hx-accent);
+  color: #ffffff;
+  font-weight: 500;
+}
+
+:root[hexline] .hexline-btn.primary:hover {
+  background: var(--hx-accent-hover);
+}
+
+:root[hexline] .hexline-btn.primary:disabled {
+  opacity: 0.5;
+}
+
+:root[hexline] .hexline-btn.small {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+}

@@ -23,8 +23,16 @@ export const DEFAULT_WORKSPACES = [
   { id: "hexline", name: "Hexline", icon: "⬢", color: "#f2b546" },
   { id: "personal", name: "Personal", icon: "●", color: "#4fd18b" },
 ];
-const NEW_ICONS = ["◆", "▲", "■", "★", "♪", "✦"];
-const NEW_COLOURS = ["#5b9cf0", "#ff7a5c", "#d58cf0", "#6fd1a6", "#f2b546", "#a994ff"];
+// The workspace dialog's choices (design canvas: "New workspace dialog").
+export const WORKSPACE_ICONS = ["✎", "⬢", "●", "◆", "▲", "■", "★", "♪"];
+export const WORKSPACE_COLOURS = [
+  ["Violet", "#a994ff"],
+  ["Amber", "#f2b546"],
+  ["Green", "#4fd18b"],
+  ["Blue", "#5b9cf0"],
+  ["Coral", "#ff7a5c"],
+  ["Pink", "#d58cf0"],
+];
 
 const ICONS = {
   chevD: "M6 9l6 6 6-6",
@@ -32,6 +40,7 @@ const ICONS = {
   plus: "M12 5v14M5 12h14",
   gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .3-1.6-1.6L16.7 4l-3-1-1 2h-1.4l-1-2-3 1 .3 2.7L6.6 8.3 4 8 3 11l2 1v1.4l-2 1 1 3 2.6-.3 1.6 1.6L8 20.3l3 1 1-2h1.4l1 2 3-1-.3-2.7 1.6-1.6 2.7.3 1-3-2-1z",
   trash: "M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9.5 7V4.5h5V7",
+  x: "M18 6 6 18M6 6l12 12",
 };
 
 function soft(color) {
@@ -313,6 +322,16 @@ class WindowWorkspaces {
     panel.append(this.panelBody);
     doc.getElementById("mainPopupSet").append(panel);
     this.panel = panel;
+
+    let editor = doc.createXULElement("panel");
+    editor.id = "hexline-ws-editor";
+    editor.setAttribute("type", "arrow");
+    editor.setAttribute("role", "dialog");
+    editor.setAttribute("aria-label", "Workspace");
+    this.editorBody = html(doc, "div", { class: "hexline-dialog" });
+    editor.append(this.editorBody);
+    doc.getElementById("mainPopupSet").append(editor);
+    this.editor = editor;
   }
 
   openPanel(anchor) {
@@ -402,7 +421,7 @@ class WindowWorkspaces {
         "button",
         { class: "hexline-mi", role: "menuitem", onclick: () => (this.panel.hidePopup(), this.rename()) },
         icon(doc, ICONS.gear, 15),
-        html(doc, "span", { class: "hexline-mi-label" }, `Rename ${this.workspace().name} workspace`)
+        html(doc, "span", { class: "hexline-mi-label" }, `Edit ${this.workspace().name} workspace`)
       )
     );
     if (HexlineWorkspaces.list().length > 1) {
@@ -418,32 +437,138 @@ class WindowWorkspaces {
     }
   }
 
-  ask(title, text, value) {
-    let result = { value };
-    let ok = Services.prompt.prompt(this.window, title, text, result, null, {});
-    return ok ? result.value.trim() : null;
+  // The workspace dialog: name, icon, colour and a preview, anchored under the workspace header.
+  openEditor(mode) {
+    let doc = this.document;
+    let list = HexlineWorkspaces.list();
+    let current = this.workspace();
+    let editing = mode === "rename";
+    let state = editing
+      ? { name: current.name, icon: current.icon, color: current.color }
+      : {
+          name: "",
+          icon: WORKSPACE_ICONS.find(i => !list.some(w => w.icon === i)) ?? "◆",
+          color: (WORKSPACE_COLOURS.find(([, c]) => !list.some(w => w.color === c)) ?? WORKSPACE_COLOURS[3])[1],
+        };
+    let body = this.editorBody;
+    body.textContent = "";
+    let previewChip = html(doc, "span", { class: "hexline-ws-chip big" });
+    let previewName = html(doc, "span", { class: "hexline-ws-row-name" });
+    let render = () => {
+      previewChip.textContent = state.icon;
+      previewChip.style.color = state.color;
+      previewChip.style.background = soft(state.color);
+      previewName.textContent = state.name || (editing ? current.name : "New workspace");
+      for (let b of iconButtons) {
+        let on = b.dataset.icon === state.icon;
+        b.setAttribute("aria-checked", String(on));
+        b.style.color = on ? state.color : "";
+        b.style.background = on ? soft(state.color) : "";
+        b.style.boxShadow = on ? `inset 0 0 0 1px ${state.color}` : "";
+      }
+      for (let b of colourButtons) {
+        let on = b.dataset.color === state.color;
+        b.setAttribute("aria-checked", String(on));
+        b.style.boxShadow = `0 0 0 2px var(--hx-pop), 0 0 0 ${on ? 4 : 0}px ${b.dataset.color}`;
+      }
+      submit.disabled = !state.name.trim();
+    };
+    let input = html(doc, "input", {
+      class: "hexline-field-input",
+      type: "text",
+      maxlength: "40",
+      placeholder: "Exams, Work, Home…",
+      oninput: () => {
+        state.name = input.value;
+        render();
+      },
+      onkeydown: e => {
+        if (e.key === "Enter" && state.name.trim()) {
+          e.preventDefault();
+          save();
+        }
+      },
+    });
+    input.value = state.name;
+    let iconButtons = WORKSPACE_ICONS.map(g => {
+      let b = html(doc, "button", { class: "hexline-icon-choice", role: "radio", "aria-label": g, onclick: () => ((state.icon = g), render()) });
+      b.dataset.icon = g;
+      b.textContent = g;
+      return b;
+    });
+    let colourButtons = WORKSPACE_COLOURS.map(([name, c]) => {
+      let b = html(doc, "button", { class: "hexline-colour-choice", role: "radio", "aria-label": name, onclick: () => ((state.color = c), render()) });
+      b.dataset.color = c;
+      b.style.background = c;
+      return b;
+    });
+    let n = editing ? list.findIndex(w => w.id === current.id) + 1 : list.length + 1;
+    let close = () => this.editor.hidePopup();
+    let save = () => {
+      let name = state.name.trim();
+      if (!name) {
+        return;
+      }
+      close();
+      if (editing) {
+        HexlineWorkspaces.save(list.map(w => (w.id === current.id ? { ...w, name, icon: state.icon, color: state.color } : w)));
+        return;
+      }
+      let ws = { id: `ws-${Date.now().toString(36)}`, name, icon: state.icon, color: state.color };
+      HexlineWorkspaces.save([...list, ws]);
+      this.switchTo(ws.id);
+    };
+    let submit = html(doc, "button", { class: "hexline-btn primary", onclick: save }, editing ? "Save" : "Create workspace");
+    body.append(
+      html(
+        doc,
+        "div",
+        { class: "hexline-dialog-head" },
+        html(doc, "span", { class: "hexline-dialog-title" }, editing ? "Edit workspace" : "New workspace"),
+        html(doc, "button", { class: "hexline-ib", "aria-label": "Close", title: "Close", onclick: close }, icon(doc, ICONS.x, 13))
+      ),
+      html(doc, "label", { class: "hexline-field" }, html(doc, "span", { class: "hexline-field-label" }, "NAME"), input),
+      html(
+        doc,
+        "div",
+        { class: "hexline-field" },
+        html(doc, "span", { class: "hexline-field-label" }, "ICON"),
+        html(doc, "div", { class: "hexline-icon-grid", role: "radiogroup", "aria-label": "Icon" }, ...iconButtons)
+      ),
+      html(
+        doc,
+        "div",
+        { class: "hexline-field" },
+        html(doc, "span", { class: "hexline-field-label" }, "COLOUR"),
+        html(doc, "div", { class: "hexline-colour-row", role: "radiogroup", "aria-label": "Colour" }, ...colourButtons)
+      ),
+      html(
+        doc,
+        "div",
+        { class: "hexline-ws-preview" },
+        previewChip,
+        html(
+          doc,
+          "span",
+          { class: "hexline-ws-text" },
+          previewName,
+          html(doc, "span", { class: "hexline-ws-row-sub" }, editing ? `${this.tabsIn(current.id).length} tabs` : "Starts with one new tab")
+        ),
+        n <= 9 ? html(doc, "span", { class: "hexline-kbd-text" }, `CTRL ${n}`) : null
+      ),
+      html(doc, "div", { class: "hexline-dialog-buttons" }, html(doc, "button", { class: "hexline-btn", onclick: close }, "Cancel"), submit)
+    );
+    render();
+    this.editor.openPopup(this.header ?? this.document.getElementById("hexline-sidebar-bottom"), "after_start", 22, 4);
+    this.editor.addEventListener("popupshown", () => input.focus(), { once: true });
   }
 
   create() {
-    let name = this.ask("New workspace", "Name of the new workspace:", "");
-    if (!name) {
-      return;
-    }
-    let list = HexlineWorkspaces.list().slice();
-    let n = list.length;
-    let ws = { id: `ws-${Date.now().toString(36)}`, name, icon: NEW_ICONS[n % NEW_ICONS.length], color: NEW_COLOURS[n % NEW_COLOURS.length] };
-    list.push(ws);
-    HexlineWorkspaces.save(list);
-    this.switchTo(ws.id);
+    this.openEditor("new");
   }
 
   rename() {
-    let current = this.workspace();
-    let name = this.ask("Rename workspace", "New name:", current.name);
-    if (!name) {
-      return;
-    }
-    HexlineWorkspaces.save(HexlineWorkspaces.list().map(w => (w.id === current.id ? { ...w, name } : w)));
+    this.openEditor("rename");
   }
 
   remove() {

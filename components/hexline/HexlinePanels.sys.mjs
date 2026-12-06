@@ -20,10 +20,24 @@ export const DEFAULT_PANELS = [
   { id: "study", name: "Hexline Study", url: "https://study.rosvold.dev/", icon: "chrome://browser/content/hexline/icons/hexline-study.svg" },
 ];
 
+// The add-panel dialog's suggestions (design canvas: "Add web panel dialog").
+export const SUGGESTED_PANELS = [
+  { name: "Gmail", url: "https://mail.google.com/", mono: "M", bg: "#ea4335", fg: "#ffffff" },
+  { name: "Google Calendar", url: "https://calendar.google.com/", mono: "31", bg: "#3b82f6", fg: "#ffffff" },
+  { name: "Notion", url: "https://www.notion.so/", mono: "N", bg: "#191919", fg: "#ffffff" },
+  { name: "ChatGPT", url: "https://chatgpt.com/", mono: "C", bg: "#10a37f", fg: "#ffffff" },
+  { name: "YouTube Music", url: "https://music.youtube.com/", mono: "Y", bg: "#ff0000", fg: "#ffffff" },
+];
+
+// "Phone-sized layout": sites in such a panel see Firefox for Android, so they serve layouts that fit 340px.
+const MOBILE_UA = `Mozilla/5.0 (Android 15; Mobile; rv:${Services.appinfo.platformVersion.split(".")[0]}.0) Gecko/${Services.appinfo.platformVersion.split(".")[0]}.0 Firefox/${Services.appinfo.platformVersion.split(".")[0]}.0`;
+
 const ICONS = {
   plus: "M12 5v14M5 12h14",
   pin: "M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z",
   x: "M18 6 6 18M6 6l12 12",
+  lock: "M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
 };
 
 function svg(document, d, size) {
@@ -144,7 +158,7 @@ class WindowPanels {
       html(
         doc,
         "button",
-        { class: "hexline-ib hexline-rail-add", "aria-label": "Add web panel", title: "Add web panel", onclick: () => this.add() },
+        { class: "hexline-ib hexline-rail-add", "aria-label": "Add web panel", title: "Add web panel", onclick: e => this.openAddDialog(e.currentTarget) },
         svg(doc, ICONS.plus, 14)
       )
     );
@@ -267,6 +281,9 @@ class WindowPanels {
     } else if (!reload) {
       return;
     }
+    if (panel.mobile && browser.browsingContext) {
+      browser.browsingContext.customUserAgent = MOBILE_UA;
+    }
     browser.fixupAndLoadURIString(panel.url, {
       triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}),
     });
@@ -284,27 +301,156 @@ class WindowPanels {
     this.pinButton.setAttribute("aria-pressed", String(this.pinned));
   }
 
-  add() {
+  // The add-panel dialog: an address (the page you are on, to start with), suggestions and the phone-sized
+  // layout switch, anchored beside the rail's + button.
+  openAddDialog(anchor) {
+    let doc = this.document;
     let w = this.window;
-    let url = { value: w.gBrowser.currentURI?.spec?.startsWith("http") ? w.gBrowser.currentURI.spec : "https://" };
-    if (!Services.prompt.prompt(w, "Add web panel", "Address of the page to keep in a panel:", url, null, {})) {
-      return;
+    if (!this.dialog) {
+      this.dialog = doc.createXULElement("panel");
+      this.dialog.id = "hexline-panel-dialog";
+      this.dialog.setAttribute("type", "arrow");
+      this.dialog.setAttribute("role", "dialog");
+      this.dialog.setAttribute("aria-label", "Add web panel");
+      this.dialogBody = html(doc, "div", { class: "hexline-dialog wide" });
+      this.dialog.append(this.dialogBody);
+      doc.getElementById("mainPopupSet").append(this.dialog);
     }
+    let body = this.dialogBody;
+    body.textContent = "";
+    let current = w.gBrowser.currentURI;
+    let state = { mobile: true };
+    let close = () => this.dialog.hidePopup();
+    let input = html(doc, "input", {
+      class: "hexline-field-input",
+      type: "url",
+      placeholder: "https://",
+      onkeydown: e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submit();
+        }
+      },
+    });
+    input.value = current?.schemeIs("https") || current?.schemeIs("http") ? current.spec : "";
+    let siteIcon = svg(doc, current?.schemeIs("https") ? ICONS.lock : ICONS.search, 13);
+    siteIcon.classList.toggle("secure", !!current?.schemeIs("https"));
+    let toggle = html(doc, "button", {
+      class: "hexline-switch",
+      role: "switch",
+      "aria-checked": "true",
+      "aria-label": "Phone-sized layout",
+      onclick: () => {
+        state.mobile = !state.mobile;
+        toggle.setAttribute("aria-checked", String(state.mobile));
+      },
+    }, html(doc, "span"));
+    let submit = (url = input.value, name = null) => {
+      let added = this.addPanel(url, name, state.mobile);
+      if (added) {
+        close();
+        this.open(added.id);
+      } else {
+        input.focus();
+        input.select();
+      }
+    };
+    let existing = new Set(HexlinePanels.list().map(p => {
+      try {
+        return new URL(p.url).hostname;
+      } catch {
+        return "";
+      }
+    }));
+    let suggestions = SUGGESTED_PANELS.filter(p => !existing.has(new URL(p.url).hostname)).slice(0, 4);
+    body.append(
+      html(
+        doc,
+        "div",
+        { class: "hexline-dialog-head" },
+        html(doc, "span", { class: "hexline-dialog-title" }, "Add web panel"),
+        html(doc, "button", { class: "hexline-ib", "aria-label": "Close", title: "Close", onclick: close }, svg(doc, ICONS.x, 13))
+      ),
+      html(doc, "p", { class: "hexline-dialog-note" }, "A panel keeps a site open beside your tabs, signed in, in every workspace."),
+      html(
+        doc,
+        "label",
+        { class: "hexline-field" },
+        html(doc, "span", { class: "hexline-field-label" }, "ADDRESS"),
+        html(doc, "span", { class: "hexline-field-input-box" }, siteIcon, input)
+      ),
+      suggestions.length
+        ? html(
+            doc,
+            "div",
+            { class: "hexline-field" },
+            html(doc, "span", { class: "hexline-field-label" }, "SUGGESTED"),
+            ...suggestions.map(p =>
+              html(
+                doc,
+                "div",
+                { class: "hexline-suggestion" },
+                panelIcon(doc, p, 20),
+                html(
+                  doc,
+                  "span",
+                  { class: "hexline-ws-text" },
+                  html(doc, "span", { class: "hexline-ws-row-name" }, p.name),
+                  html(doc, "span", { class: "hexline-ws-row-sub" }, new URL(p.url).hostname)
+                ),
+                html(doc, "button", { class: "hexline-btn small", onclick: () => submit(p.url, p.name) }, "Add")
+              )
+            )
+          )
+        : null,
+      html(
+        doc,
+        "div",
+        { class: "hexline-dialog-row" },
+        html(
+          doc,
+          "span",
+          { class: "hexline-ws-text" },
+          html(doc, "span", { class: "hexline-ws-row-name" }, "Phone-sized layout"),
+          html(doc, "span", { class: "hexline-ws-row-sub" }, "Most sites fit a 340px panel better this way.")
+        ),
+        toggle
+      ),
+      html(
+        doc,
+        "div",
+        { class: "hexline-dialog-buttons" },
+        html(doc, "button", { class: "hexline-btn", onclick: close }, "Cancel"),
+        html(doc, "button", { class: "hexline-btn primary", onclick: () => submit() }, "Add panel")
+      )
+    );
+    this.dialog.openPopup(anchor, "end_before", 8, -12);
+    this.dialog.addEventListener("popupshown", () => input.focus(), { once: true });
+  }
+
+  // Adds a panel for an http(s) address; returns it, or null when the address isn't usable.
+  addPanel(address, name, mobile) {
     let uri;
     try {
-      uri = Services.io.newURI(url.value.trim());
+      uri = Services.uriFixup.getFixupURIInfo(address.trim(), Ci.nsIURIFixup.FIXUP_FLAG_NONE).preferredURI;
     } catch {
-      return;
+      return null;
     }
-    if (!uri.schemeIs("https") && !uri.schemeIs("http")) {
-      return;
+    if (!uri || (!uri.schemeIs("https") && !uri.schemeIs("http"))) {
+      return null;
     }
-    let host = uri.host.replace(/^www\./, "");
-    let name = host.split(".")[0];
-    name = name.charAt(0).toUpperCase() + name.slice(1);
-    let list = HexlinePanels.list().slice();
-    list.push({ id: `panel-${Date.now().toString(36)}`, name, url: uri.spec });
-    HexlinePanels.save(list);
+    if (!name) {
+      let host = uri.host.replace(/^www\./, "");
+      name = host.split(".")[0];
+      name = name.charAt(0).toUpperCase() + name.slice(1);
+    }
+    let suggestion = SUGGESTED_PANELS.find(p => p.url === uri.spec);
+    let panel = { id: `panel-${Date.now().toString(36)}`, name, url: uri.spec, mobile: !!mobile };
+    if (suggestion) {
+      Object.assign(panel, { mono: suggestion.mono, bg: suggestion.bg, fg: suggestion.fg });
+    }
+    HexlinePanels.save([...HexlinePanels.list(), panel]);
+    return panel;
   }
 
   remove(id) {

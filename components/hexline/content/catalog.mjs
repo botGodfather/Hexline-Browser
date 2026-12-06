@@ -2,68 +2,64 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Hexline's extensions catalog: the first view in about:addons, in place of Firefox's recommendations from
-// Mozilla's add-on site (patches/061-extensions-catalog.patch). A short, hand-picked list. Extensions install
-// straight from Mozilla's signed downloads with the usual permission prompt; nothing else talks to Mozilla's site.
+// Hexline's extensions catalog (Hexline Browser design canvas: "Extensions catalog page"): the first view in
+// about:addons, in place of Firefox's recommendations from Mozilla's add-on site
+// (patches/061-extensions-catalog.patch). A short, hand-picked list. Extensions install straight from Mozilla's
+// signed downloads with the usual permission prompt; nothing else talks to Mozilla's site.
+
+import { installAddonsFromFilePicker } from "chrome://mozapps/content/extensions/aboutaddons-utils.mjs";
 
 const { AddonManager } = ChromeUtils.importESModule(
   "resource://gre/modules/AddonManager.sys.mjs"
 );
 
 const ICONS = "chrome://browser/content/hexline/icons/";
+const FORCE_DARK_PREF = "hexline.forceDark.enabled";
 const latest = slug =>
   `https://addons.mozilla.org/firefox/downloads/latest/${slug}/latest.xpi`;
+const PATH = {
+  hex: "M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
+  plus: "M12 5v14M5 12h14",
+  folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+};
 
-// Built into the browser (browser/components/hexline/addons): shown so people know they are there.
-export const BUILT_IN = [
+// kind: "locked" (always on), "toggle" (Force dark pages), "add" (one-click install), "own" (made by Hexline).
+export const SECTIONS = [
   {
-    key: "ublock",
-    id: "uBlock0@raymondhill.net",
-    nameL10n: "hexline-catalog-ublock-name",
-    icon: "ublock-origin.png",
-    badge: "hexline-catalog-badge-builtin",
+    key: "builtin",
+    entries: [
+      { key: "ublock", id: "uBlock0@raymondhill.net", nameL10n: "hexline-catalog-ublock-name", icon: "ublock-origin.png", tint: "rgba(255,107,107,0.14)", kind: "locked" },
+      { key: "darkreader", id: "addon@darkreader.org", nameL10n: "hexline-catalog-darkreader-name", icon: "dark-reader.png", tint: "#1e1838", kind: "toggle" },
+    ],
   },
   {
-    key: "darkreader",
-    id: "addon@darkreader.org",
-    nameL10n: "hexline-catalog-darkreader-name",
-    icon: "dark-reader.png",
-    badge: "hexline-catalog-badge-setting",
-    settingsPane: "paneAppearance",
+    key: "get",
+    entries: [
+      { key: "bitwarden", id: "{446900e4-71c2-419f-a6a7-df9c091e268b}", name: "Bitwarden", icon: "bitwarden.png", tint: "rgba(91,156,240,0.14)", kind: "add", url: latest("bitwarden-password-manager") },
+      { key: "1password", id: "{d634138d-c276-4fc8-924b-40a0ea21d284}", name: "1Password", icon: "1password.png", tint: "#1e1e23", kind: "add", url: latest("1password-x-password-manager") },
+      { key: "sponsorblock", id: "sponsorBlocker@ajay.app", name: "SponsorBlock", icon: "sponsorblock.png", tint: "rgba(242,181,70,0.14)", kind: "add", url: latest("sponsorblock") },
+    ],
+  },
+  {
+    key: "own",
+    entries: [
+      // Shown once it is part of the browser.
+      { key: "multitool", id: "multitool@rosvold.dev", name: "Hexline MultiTool", icon: "hexline.svg", tint: "#1e1838", kind: "own" },
+    ],
   },
 ];
+export const ALL = SECTIONS.flatMap(s => s.entries);
 
-// Extensions people can add with one click.
-export const CATALOG = [
-  {
-    key: "bitwarden",
-    id: "{446900e4-71c2-419f-a6a7-df9c091e268b}",
-    name: "Bitwarden",
-    icon: "bitwarden.png",
-    url: latest("bitwarden-password-manager"),
-  },
-  {
-    key: "1password",
-    id: "{d634138d-c276-4fc8-924b-40a0ea21d284}",
-    name: "1Password",
-    icon: "1password.png",
-    url: latest("1password-x-password-manager"),
-  },
-  {
-    key: "sponsorblock",
-    id: "sponsorBlocker@ajay.app",
-    name: "SponsorBlock",
-    icon: "sponsorblock.png",
-    url: latest("sponsorblock"),
-  },
-];
-
-// Hexline's own extensions, as they are made.
-export const HEXLINE_MADE = [];
+const XHTML = "http://www.w3.org/1999/xhtml";
+const SVG = "http://www.w3.org/2000/svg";
 
 function el(tag, attrs = {}, ...children) {
-  let node = document.createElement(tag);
+  let node = document.createElementNS(XHTML, tag);
   for (let [k, v] of Object.entries(attrs)) {
+    if (v == null) {
+      continue;
+    }
     if (k === "l10n") {
       document.l10n.setAttributes(node, v.id, v.args);
     } else if (k === "class") {
@@ -74,8 +70,42 @@ function el(tag, attrs = {}, ...children) {
       node.setAttribute(k, v);
     }
   }
-  node.append(...children.filter(Boolean));
+  node.append(...children.filter(c => c != null));
   return node;
+}
+
+function icon(d, size) {
+  let svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", size);
+  svg.setAttribute("height", size);
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "hexline-catalog-ic");
+  let path = document.createElementNS(SVG, "path");
+  path.setAttribute("d", d);
+  svg.append(path);
+  return svg;
+}
+
+// "Install from file…" at the bottom of the add-ons sidebar, as in the design.
+function addInstallFromFile() {
+  let sidebar = document.getElementById("sidebar");
+  if (!sidebar || document.getElementById("hexline-install-file")) {
+    return;
+  }
+  sidebar.append(
+    el(
+      "button",
+      { id: "hexline-install-file", class: "hexline-catalog-ghost", onclick: () => installAddonsFromFilePicker() },
+      icon(PATH.folder, 14),
+      el("span", { l10n: { id: "hexline-catalog-from-file-button" } })
+    )
+  );
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", addInstallFromFile, { once: true });
+} else {
+  addInstallFromFile();
 }
 
 class HexlineCatalog extends HTMLElement {
@@ -84,27 +114,28 @@ class HexlineCatalog extends HTMLElement {
       return;
     }
     this.cards = new Map();
+    this.sections = new Map();
+    let search = el("input", {
+      type: "search",
+      class: "hexline-catalog-search-input",
+      l10n: { id: "hexline-catalog-search" },
+      oninput: e => this.filter(e.target.value),
+    });
     this.append(
       el(
         "header",
         { class: "hexline-catalog-header" },
-        el("img", { src: `${ICONS}hexline.svg`, alt: "", class: "hexline-catalog-logo" }),
+        el("span", { class: "hexline-catalog-logo" }, icon(PATH.hex, 19)),
         el(
           "div",
-          {},
+          { class: "hexline-catalog-title" },
           el("h1", { l10n: { id: "hexline-catalog-heading" } }),
           el("p", { l10n: { id: "hexline-catalog-intro" } })
-        )
+        ),
+        el("label", { class: "hexline-catalog-search" }, icon(PATH.search, 14), search)
       ),
-      this.section("hexline-catalog-builtin-heading", BUILT_IN.map(e => this.builtInCard(e))),
-      this.section("hexline-catalog-get-heading", CATALOG.map(e => this.catalogCard(e))),
-      this.section(
-        "hexline-catalog-own-heading",
-        HEXLINE_MADE.length
-          ? HEXLINE_MADE.map(e => this.catalogCard(e))
-          : [el("p", { class: "hexline-catalog-empty", l10n: { id: "hexline-catalog-own-empty" } })]
-      ),
-      el("p", { class: "hexline-catalog-footnote", l10n: { id: "hexline-catalog-from-file" } })
+      ...SECTIONS.map(s => this.section(s)),
+      el("p", { class: "hexline-catalog-empty", hidden: "true", l10n: { id: "hexline-catalog-no-match" } })
     );
     this.listener = {
       onInstalled: addon => this.refresh(addon.id),
@@ -113,6 +144,8 @@ class HexlineCatalog extends HTMLElement {
       onDisabled: addon => this.refresh(addon.id),
     };
     AddonManager.addAddonListener(this.listener);
+    this.prefObserver = () => this.refresh("addon@darkreader.org");
+    Services.prefs.addObserver(FORCE_DARK_PREF, this.prefObserver);
     for (let id of this.cards.keys()) {
       this.refresh(id);
     }
@@ -121,45 +154,67 @@ class HexlineCatalog extends HTMLElement {
   disconnectedCallback() {
     if (this.listener) {
       AddonManager.removeAddonListener(this.listener);
+      Services.prefs.removeObserver(FORCE_DARK_PREF, this.prefObserver);
       this.listener = null;
     }
   }
 
-  section(headingL10n, cards) {
-    return el(
+  section(s) {
+    let grid = el("div", { class: "hexline-catalog-grid" }, ...s.entries.map(e => this.card(e)));
+    let node = el(
       "section",
-      { class: "hexline-catalog-section" },
-      el("h2", { l10n: { id: headingL10n } }),
-      el("div", { class: "hexline-catalog-grid" }, ...cards)
+      { class: "hexline-catalog-section", "data-section": s.key },
+      el(
+        "div",
+        { class: "hexline-catalog-section-head" },
+        el("h2", { l10n: { id: `hexline-catalog-${s.key}-heading` } }),
+        el("span", { l10n: { id: `hexline-catalog-${s.key}-note` } })
+      ),
+      grid
     );
+    this.sections.set(s.key, node);
+    return node;
   }
 
-  cardShell(entry, nameNode) {
+  card(entry) {
     let action = el("div", { class: "hexline-catalog-action" });
+    let meta = el("span", { class: "hexline-catalog-meta" });
     let card = el(
       "article",
-      { class: "hexline-catalog-card", "data-key": entry.key },
-      el("img", { class: "hexline-catalog-icon", src: ICONS + entry.icon, alt: "" }),
+      { class: `hexline-catalog-card ${entry.kind}`, "data-key": entry.key },
+      el("span", { class: "hexline-catalog-icon", style: `background: ${entry.tint}` }, el("img", { src: ICONS + entry.icon, alt: "" })),
       el(
         "div",
         { class: "hexline-catalog-text" },
-        nameNode,
+        el(
+          "div",
+          { class: "hexline-catalog-name" },
+          entry.nameL10n ? el("h3", { l10n: { id: entry.nameL10n } }) : el("h3", {}, entry.name),
+          meta
+        ),
         el("p", { l10n: { id: `hexline-catalog-${entry.key}-desc` } })
       ),
       action
     );
-    this.cards.set(entry.id, { entry, card, action });
+    this.cards.set(entry.id, { entry, card, action, meta });
     return card;
   }
 
-  builtInCard(entry) {
-    let card = this.cardShell(entry, el("h3", { l10n: { id: entry.nameL10n } }));
-    card.classList.add("builtin");
-    return card;
-  }
-
-  catalogCard(entry) {
-    return this.cardShell(entry, el("h3", {}, entry.name));
+  filter(text) {
+    let q = text.trim().toLowerCase();
+    let shown = 0;
+    for (let { card } of this.cards.values()) {
+      let match = !q || card.textContent.toLowerCase().includes(q);
+      card.hidden = !match || card.dataset.unavailable === "true";
+      shown += card.hidden ? 0 : 1;
+    }
+    for (let [key, section] of this.sections) {
+      section.hidden = ![...section.querySelectorAll(".hexline-catalog-card")].some(c => !c.hidden);
+      if (key === "own" && !q && section.hidden) {
+        section.hidden = true;
+      }
+    }
+    this.querySelector(".hexline-catalog-empty").hidden = shown > 0;
   }
 
   async refresh(id) {
@@ -167,46 +222,71 @@ class HexlineCatalog extends HTMLElement {
     if (!info) {
       return;
     }
-    let { entry, action } = info;
+    let { entry, action, meta, card } = info;
     let addon = await AddonManager.getAddonByID(id);
     action.textContent = "";
-    if (BUILT_IN.includes(entry)) {
-      action.append(el("span", { class: "hexline-catalog-badge", l10n: { id: entry.badge } }));
-      if (entry.settingsPane) {
+    let setMeta = l10nId => document.l10n.setAttributes(meta, l10nId);
+
+    switch (entry.kind) {
+      case "locked":
+        setMeta("hexline-catalog-meta-always-on");
+        action.append(el("span", { class: "hexline-catalog-badge ok", l10n: { id: "hexline-catalog-badge-builtin" } }));
+        break;
+      case "toggle": {
+        setMeta("hexline-catalog-meta-darkreader");
+        let on = Services.prefs.getBoolPref(FORCE_DARK_PREF, true);
         action.append(
-          el("button", {
-            class: "ghost-button",
-            l10n: { id: "hexline-catalog-open-settings" },
-            onclick: () => window.browsingContext.topChromeWindow.openPreferences(entry.settingsPane),
-          })
+          el(
+            "button",
+            {
+              class: "hexline-catalog-switch",
+              role: "switch",
+              "aria-checked": String(on),
+              l10n: { id: "hexline-catalog-darkreader-switch" },
+              onclick: () => Services.prefs.setBoolPref(FORCE_DARK_PREF, !on),
+            },
+            el("span")
+          )
         );
+        break;
       }
-      return;
+      case "own":
+        card.dataset.unavailable = String(!addon);
+        card.hidden = !addon;
+        this.filter(this.querySelector(".hexline-catalog-search-input")?.value ?? "");
+        setMeta("hexline-catalog-meta-own");
+        if (addon) {
+          action.append(el("span", { class: "hexline-catalog-badge violet", l10n: { id: "hexline-catalog-installed" } }));
+        }
+        break;
+      default:
+        if (addon) {
+          setMeta("hexline-catalog-meta-added");
+          action.append(
+            el("button", {
+              class: "hexline-catalog-ghost hexline-catalog-manage",
+              l10n: { id: "hexline-catalog-manage" },
+              onclick: () => window.loadView(`addons://detail/${encodeURIComponent(id)}`),
+            })
+          );
+        } else {
+          setMeta(`hexline-catalog-${entry.key}-meta`);
+          action.append(
+            el(
+              "button",
+              { class: "primary hexline-catalog-add", onclick: e => this.install(info, e.currentTarget) },
+              icon(PATH.plus, 12),
+              el("span", { l10n: { id: info.failed ? "hexline-catalog-retry" : "hexline-catalog-add" } })
+            )
+          );
+        }
     }
-    if (addon) {
-      action.append(
-        el("span", { class: "hexline-catalog-badge installed", l10n: { id: "hexline-catalog-installed" } }),
-        el("button", {
-          class: "ghost-button",
-          l10n: { id: "hexline-catalog-manage" },
-          onclick: () => window.loadView(`addons://detail/${encodeURIComponent(id)}`),
-        })
-      );
-      return;
-    }
-    action.append(
-      el("button", {
-        class: "primary",
-        l10n: { id: info.failed ? "hexline-catalog-retry" : "hexline-catalog-add" },
-        onclick: e => this.install(info, e.target),
-      })
-    );
   }
 
   async install(info, button) {
     let { entry } = info;
     button.disabled = true;
-    document.l10n.setAttributes(button, "hexline-catalog-adding");
+    document.l10n.setAttributes(button.lastChild, "hexline-catalog-adding");
     let done = failed => {
       info.failed = failed;
       this.refresh(entry.id);
@@ -224,7 +304,7 @@ class HexlineCatalog extends HTMLElement {
         onDownloadFailed: () => done(true),
         onDownloadCancelled: () => done(false),
       });
-      // The usual install flow: the permission prompt, then "added" notice.
+      // The usual install flow: the permission prompt, then the "added" notice.
       AddonManager.installAddonFromAOM(
         window.docShell.chromeEventHandler,
         document.documentURIObject,

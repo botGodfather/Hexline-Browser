@@ -2,142 +2,360 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* Hexline extensions catalog (catalog.mjs), in about:addons. Loaded by aboutaddons.html for the whole page. */
+/* Hexline extensions catalog (catalog.mjs), after the design canvas's "Extensions catalog page". Loaded by
+ * aboutaddons.html for the whole page. */
 
-/* "Find more add-ons" searches Mozilla's add-on site; the catalog replaces it. */
+/* "Find more add-ons" searches Mozilla's add-on site; the catalog has its own search. */
 addon-page-header .main-search {
   display: none !important;
 }
 
 hexline-catalog {
-  --hexline-violet: #6d4aff;
-  --hexline-violet-soft: color-mix(in srgb, var(--hexline-violet) 18%, transparent);
-  display: block;
-  max-width: 880px;
-}
-
-.hexline-catalog-header {
   display: flex;
-  align-items: center;
-  gap: 20px;
-  margin-block: 8px 28px;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 1000px;
+  padding-bottom: 32px;
+  font-family: var(--hx-font);
+  color: var(--hx-text);
 }
 
-.hexline-catalog-logo {
-  width: 64px;
-  height: 64px;
+.hexline-catalog-ic {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   flex: none;
 }
 
-.hexline-catalog-header h1 {
-  margin: 0 0 4px;
-  font-size: var(--font-size-xxlarge, 1.6em);
-  font-weight: var(--font-weight-bold, 600);
+/* Header: hex tile, title and intro, search */
+.hexline-catalog-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
-.hexline-catalog-header p {
+.hexline-catalog-logo {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 11px;
+  background: var(--hx-accent-soft);
+  color: var(--hx-accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hexline-catalog-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hexline-catalog-title h1 {
   margin: 0;
-  color: var(--text-color-deemphasized);
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
 }
 
+.hexline-catalog-title p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--hx-muted);
+}
+
+.hexline-catalog-search {
+  width: 240px;
+  height: 34px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1px solid var(--hx-line-3);
+  color: var(--hx-faint);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hexline-catalog-search:focus-within {
+  border-color: var(--hx-accent);
+}
+
+.hexline-catalog-search-input {
+  flex: 1;
+  min-width: 0;
+  border: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  color: var(--hx-text);
+  font: 13px var(--hx-font);
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.hexline-catalog-search-input::placeholder {
+  color: var(--hx-faint);
+}
+
+/* Sections */
 .hexline-catalog-section {
-  margin-block-end: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.hexline-catalog-section h2 {
-  font-size: var(--font-size-large, 1.15em);
-  font-weight: var(--font-weight-bold, 600);
-  margin: 0 0 12px;
+.hexline-catalog-section[hidden],
+.hexline-catalog-card[hidden],
+.hexline-catalog-empty[hidden] {
+  display: none !important;
+}
+
+.hexline-catalog-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.hexline-catalog-section-head h2 {
+  margin: 0;
+  font: 400 11px var(--hx-mono) !important;
+  letter-spacing: 0.1em;
+  color: var(--hx-muted);
+  text-transform: uppercase;
+}
+
+.hexline-catalog-section-head span {
+  font-size: 12px;
+  color: var(--hx-faint);
 }
 
 .hexline-catalog-grid {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 
+/* Cards */
 .hexline-catalog-card {
-  display: grid;
-  grid-template-columns: 48px 1fr auto;
-  align-items: center;
-  gap: 16px;
-  padding: 16px;
-  border-radius: var(--border-radius-large, 8px);
+  min-height: 84px;
+  padding: 14px 16px;
+  box-sizing: border-box;
+  border-radius: 12px;
   background: var(--hx-panel);
-  box-shadow: var(--card-box-shadow, 0 1px 4px rgb(0 0 0 / 0.2));
-  border: 1px solid var(--card-border-color, transparent);
+  box-shadow: inset 0 0 0 1px var(--hx-line-2);
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
-.hexline-catalog-card.builtin {
-  border-color: var(--hexline-violet-soft);
+.hexline-catalog-card.own {
+  box-shadow: inset 0 0 0 1px var(--hx-accent-line);
 }
 
 .hexline-catalog-icon {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hexline-catalog-icon > img {
+  width: 24px;
+  height: 24px;
   object-fit: contain;
 }
 
-.hexline-catalog-text h3 {
-  margin: 0 0 4px;
-  font-size: 1.05em;
-  font-weight: var(--font-weight-bold, 600);
+.hexline-catalog-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hexline-catalog-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.hexline-catalog-name h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.hexline-catalog-meta {
+  font-size: 11px;
+  color: var(--hx-faint);
 }
 
 .hexline-catalog-text p {
   margin: 0;
-  color: var(--text-color-deemphasized);
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--hx-muted);
 }
 
 .hexline-catalog-action {
   display: flex;
   align-items: center;
   gap: 8px;
-  justify-content: flex-end;
+  flex: none;
 }
 
-.hexline-catalog-action button {
-  margin: 0;
-  min-width: 96px;
-}
-
+/* Actions */
 .hexline-catalog-badge {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.85em;
-  font-weight: var(--font-weight-bold, 600);
-  color: var(--hexline-violet);
-  background: var(--hexline-violet-soft);
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
   white-space: nowrap;
 }
 
-@media (prefers-color-scheme: dark) {
-  .hexline-catalog-badge {
-    color: #c4b5ff;
-  }
+.hexline-catalog-badge.ok {
+  background: rgba(79, 209, 139, 0.12);
+  color: var(--hx-green);
 }
 
-.hexline-catalog-badge.installed {
-  color: var(--text-color);
-  background: var(--background-color-canvas, transparent);
+.hexline-catalog-badge.violet {
+  background: var(--hx-accent-soft);
+  color: var(--hx-accent-text);
 }
 
-.hexline-catalog-empty,
-.hexline-catalog-footnote {
+.hexline-catalog-add {
+  appearance: none;
+  height: 30px;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: var(--hx-accent) !important;
+  color: #ffffff !important;
+  font: 500 12px var(--hx-font) !important;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 120ms;
+}
+
+.hexline-catalog-add:hover {
+  background: var(--hx-accent-hover) !important;
+}
+
+.hexline-catalog-add:disabled {
+  opacity: 0.6;
+}
+
+.hexline-catalog-ghost {
+  appearance: none;
+  height: 30px;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 1px solid var(--hx-line-3) !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--hx-text-3) !important;
+  font: 12px var(--hx-font) !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+
+.hexline-catalog-ghost:hover {
+  background: var(--hx-card) !important;
+  border-color: var(--hx-line-5) !important;
+  color: var(--hx-text) !important;
+}
+
+.hexline-catalog-switch {
+  appearance: none;
+  position: relative;
+  width: 30px !important;
+  height: 18px !important;
+  min-height: 0 !important;
+  box-sizing: border-box;
+  min-width: 0 !important;
+  flex: none;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--hx-line-5) !important;
+  border-radius: 9999px !important;
+  background: var(--hx-card) !important;
+  transition: background-color 160ms var(--hx-ease);
+}
+
+.hexline-catalog-switch > span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--hx-muted);
+  transition: left 160ms var(--hx-ease), background-color 160ms;
+}
+
+.hexline-catalog-switch[aria-checked="true"] {
+  background: var(--hx-accent) !important;
+  border-color: var(--hx-accent) !important;
+}
+
+.hexline-catalog-switch[aria-checked="true"] > span {
+  left: 14px;
+  background: #ffffff;
+}
+
+:is(.hexline-catalog-switch, .hexline-catalog-add, .hexline-catalog-ghost, .hexline-catalog-search-input):focus-visible {
+  outline: 2px solid var(--hx-accent-text) !important;
+  outline-offset: 2px;
+}
+
+.hexline-catalog-empty {
   margin: 0;
-  color: var(--text-color-deemphasized);
+  font-size: 13px;
+  color: var(--hx-muted);
 }
 
-.hexline-catalog-footnote {
-  font-size: 0.9em;
+/* "Install from file…" at the bottom of the sidebar */
+#sidebar {
+  display: flex;
+  flex-direction: column;
 }
 
-@media (max-width: 600px) {
-  .hexline-catalog-card {
-    grid-template-columns: 40px 1fr;
+/* The category list fills the sidebar; the button goes in its last 56px. */
+#sidebar > categories-box {
+  flex: 1;
+  min-height: 0;
+}
+
+#hexline-install-file {
+  align-self: flex-start;
+  flex: none;
+  margin: 12px 0 24px 22px !important;
+  height: 32px;
+}
+
+@media (max-width: 900px) {
+  .hexline-catalog-grid {
+    grid-template-columns: 1fr;
   }
-  .hexline-catalog-action {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
+  .hexline-catalog-search {
+    display: none;
   }
 }
