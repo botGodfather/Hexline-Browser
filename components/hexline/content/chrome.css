@@ -3997,3 +3997,20 @@
 :root[hexline][inDOMFullscreen] #browser {
   padding-inline-start: 0 !important;
 }
+
+/* Dragging a tab: Firefox keeps the list's length by adding a top margin to the New tab row, which it expects after
+ * the tabs. Here that row is above them, so the margin would push every tab down mid-drag. */
+:root[hexline] #tabbrowser-arrowscrollbox-periphery {
+  margin-block-start: 0 !important;
+}
+
+/* No bookmarks toolbar in the design (Firefox shows one on new tab pages). Bookmarks are in the menu and Library. */
+:root[hexline] #PersonalToolbar {
+  display: none !important;
+}
+
+/* A dragged tab is lifted out with a position measured from the tab list (#tabbrowser-tabs); make that list its
+ * positioning box, or it is placed from the top of the sidebar and jumps up by the address field's height. */
+:root[hexline] #tabbrowser-tabs[orient="vertical"] {
+  position: relative;
+}

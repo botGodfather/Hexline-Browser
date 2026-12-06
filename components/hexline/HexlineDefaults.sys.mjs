@@ -86,6 +86,8 @@ export const DEFAULTS = {
   // Picture-in-Picture: the small icon button on videos (styled in patches/068-pip-toggle.patch), never the wide
   // "Pop out this video" label.
   "media.videocontrols.picture-in-picture.video-toggle.has-used": true,
+  // No bookmarks toolbar, not even on new tab pages (the design has none).
+  "browser.toolbars.bookmarks.visibility": "never",
   // Reader view in the design's dark colours.
   "reader.color_scheme": "dark",
   // Reader view reads in a serif face, as in the design.

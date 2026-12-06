@@ -39,6 +39,9 @@ class WindowTabList {
     for (let type of ["TabOpen", "TabClose", "TabShow", "TabHide", "TabPinned", "TabUnpinned", "TabMove", "TabGrouped", "TabUngrouped", "TabGroupCreate", "TabGroupRemoved", "TabGroupCollapse", "TabGroupExpand"]) {
       g.tabContainer.addEventListener(type, () => window.requestAnimationFrame(update));
     }
+    // Dragging a tab in among the pinned rows pins it; dragging a pinned row down among the tabs lets it go. That
+    // keeps what you see (pinned rows first) the same as the tab order.
+    g.tabContainer.addEventListener("TabMove", e => this.onTabMove(e.target));
     g.tabContainer.addEventListener("SSTabRestoring", e => {
       this.restore(e.target);
       update();
@@ -70,10 +73,42 @@ class WindowTabList {
       if (tab.group) {
         g.ungroupTab(tab);
       }
-      // Physically after the Essentials and the other pinned rows, so keyboard order matches what you see.
-      let pinnedRows = g.tabs.filter(t => !t.pinned && this.isPinned(t) && t !== tab).length;
-      g.moveTabTo(tab, { tabIndex: g.pinnedTabCount + pinnedRows });
     }
+    // Pinning: to the end of the pinned rows. Unpinning: to just after them, the top of the ordinary tabs. Either way
+    // the tab order matches what you see (pinned rows first).
+    let pinnedRows = g.tabs.filter(t => !t.pinned && this.isPinned(t) && t !== tab).length;
+    this._moving = true;
+    try {
+      g.moveTabTo(tab, { tabIndex: g.pinnedTabCount + pinnedRows });
+    } finally {
+      this._moving = false;
+    }
+    tab.toggleAttribute(PIN_ATTR, pin);
+    try {
+      lazy.SessionStore.setCustomTabValue(tab, PIN_KEY, pin ? "1" : "");
+    } catch {}
+    this.update();
+  }
+
+  onTabMove(tab) {
+    if (tab.pinned || this._moving) {
+      return;
+    }
+    let g = this.window.gBrowser;
+    let rows = g.tabs.filter(t => !t.pinned && !t.closing);
+    let i = rows.indexOf(tab);
+    let pinnedBefore = rows.slice(0, i).every(t => this.isPinned(t));
+    let pinnedAfter = rows.slice(i + 1).some(t => this.isPinned(t));
+    if (!this.isPinned(tab) && pinnedAfter) {
+      // Landed above a pinned row: it joins them.
+      this.setPinned(tab, true);
+    } else if (this.isPinned(tab) && !pinnedBefore) {
+      // Landed below an ordinary tab: it is an ordinary tab again.
+      this.setPinned(tab, false);
+    }
+  }
+
+  setPinned(tab, pin) {
     tab.toggleAttribute(PIN_ATTR, pin);
     try {
       lazy.SessionStore.setCustomTabValue(tab, PIN_KEY, pin ? "1" : "");
