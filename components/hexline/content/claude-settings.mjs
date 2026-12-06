@@ -10,6 +10,7 @@
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 
+const { HexlineFormat } = ChromeUtils.importESModule("resource:///modules/hexline/HexlineFormat.sys.mjs");
 const { HexlineClaude, PREFS, formatTokens, formatDuration, maskKey } = ChromeUtils.importESModule(
   "resource:///modules/hexline/HexlineClaude.sys.mjs"
 );
@@ -234,7 +235,7 @@ class HexlineClaudeUsage extends HexlineElement {
     let usage = await HexlineClaude.usage();
     let card = (title, u, span) => {
       let resets = u.resetsAt
-        ? `Frees up ${new Date(u.resetsAt).toLocaleString(undefined, { weekday: span > 1 ? "long" : undefined, hour: "2-digit", minute: "2-digit" })}, in ${formatDuration(u.resetsIn)}`
+        ? `Frees up ${span > 1 ? HexlineFormat.dayAndTime(new Date(u.resetsAt)) : HexlineFormat.time(new Date(u.resetsAt))}, in ${formatDuration(u.resetsIn)}`
         : "Nothing used yet";
       let fill = el("span", { class: "hexline-usage-fill" });
       fill.style.width = `${u.pct}%`;

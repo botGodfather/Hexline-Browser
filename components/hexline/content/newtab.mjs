@@ -7,6 +7,7 @@
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  HexlineFormat: "resource:///modules/hexline/HexlineFormat.sys.mjs",
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -29,7 +30,6 @@ const MONO_COLOURS = ["#6d4aff", "#1f6feb", "#2a9468", "#e66000", "#c2410c", "#0
 
 const chromeWindow = () => window.browsingContext.topChromeWindow;
 const isPrivate = () => lazy.PrivateBrowsingUtils.isContentWindowPrivate(window);
-const locale = () => Services.locale.appLocaleAsBCP47;
 
 function host(url) {
   try {
@@ -90,9 +90,7 @@ function greeting() {
 }
 
 function dateLine() {
-  let parts = new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "long" }).formatToParts(new Date());
-  let get = type => parts.find(p => p.type === type)?.value ?? "";
-  return `${get("weekday")} ${get("day")} ${get("month")}`.toUpperCase();
+  return lazy.HexlineFormat.longDate(new Date()).toUpperCase();
 }
 
 async function defaultEngine() {
@@ -393,12 +391,12 @@ function timeLabel(microseconds) {
   let yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
   if (when.toDateString() === today.toDateString()) {
-    return new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(when);
+    return lazy.HexlineFormat.time(when);
   }
   if (when.toDateString() === yesterday.toDateString()) {
     return "Yesterday";
   }
-  return new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" }).format(when);
+  return lazy.HexlineFormat.shortDate(when);
 }
 
 async function renderRecent() {

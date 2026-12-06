@@ -22,6 +22,8 @@ Preferences.addAll([
   { id: "hexline.workspaces.shortcuts", type: "bool" },
   { id: "hexline.webPanels.show", type: "bool" },
   { id: "hexline.switcher.enabled", type: "bool" },
+  { id: "hexline.timeFormat", type: "string" },
+  { id: "hexline.dateFormat", type: "string" },
   { id: "hexline.glance.enabled", type: "bool" },
   { id: "hexline.forceDark.enabled", type: "bool" },
   { id: "hexline.tabSounds.enabled", type: "bool" },
@@ -54,6 +56,10 @@ Preferences.addSetting({
 });
 
 Preferences.addSetting({ id: "hexlineStudyLink" });
+
+// Settings > General > Date and time (HexlineFormat.sys.mjs).
+Preferences.addSetting({ id: "hexlineTimeFormat", pref: "hexline.timeFormat" });
+Preferences.addSetting({ id: "hexlineDateFormat", pref: "hexline.dateFormat" });
 
 // Settings > Privacy and security, first section (design): tracking protection, HTTPS-only, Safe Browsing, telemetry,
 // clearing data on close. The controls reuse Firefox's own settings from privacy.mjs.
@@ -120,6 +126,31 @@ SettingGroupManager.registerGroups({
         id: "hexlineGlance",
         l10nId: "hexline-glance-toggle",
         control: "moz-toggle",
+      },
+    ],
+  },
+  hexlineDateTime: {
+    l10nId: "hexline-date-time-group",
+    headingLevel: 2,
+    items: [
+      {
+        id: "hexlineTimeFormat",
+        l10nId: "hexline-time-format",
+        control: "moz-select",
+        options: [
+          { value: "12h", l10nId: "hexline-time-format-12h" },
+          { value: "24h", l10nId: "hexline-time-format-24h" },
+        ],
+      },
+      {
+        id: "hexlineDateFormat",
+        l10nId: "hexline-date-format",
+        control: "moz-select",
+        options: [
+          { value: "dmy", l10nId: "hexline-date-format-dmy" },
+          { value: "mdy", l10nId: "hexline-date-format-mdy" },
+          { value: "ymd", l10nId: "hexline-date-format-ymd" },
+        ],
       },
     ],
   },

@@ -8,6 +8,7 @@
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  HexlineFormat: "resource:///modules/hexline/HexlineFormat.sys.mjs",
   Downloads: "resource://gre/modules/Downloads.sys.mjs",
   MigrationUtils: "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
@@ -108,10 +109,10 @@ function dayLabel(date) {
   if (date.toDateString() === yesterday.toDateString()) {
     return "Yesterday";
   }
-  return new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "long" }).format(date);
+  return lazy.HexlineFormat.longDate(date);
 }
 
-const time = date => new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+const time = date => lazy.HexlineFormat.time(date);
 
 function size(bytes) {
   if (!bytes) {

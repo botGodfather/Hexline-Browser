@@ -11,11 +11,12 @@
  
      let nestedSettings =
        "items" in config
-@@ -486,6 +490,9 @@
+@@ -486,6 +490,10 @@
      // Get the properties for this element: id, fluent, disabled, etc.
      // These will be applied to the control using the spread directive.
      let controlProps = this.getControlPropertyMapping(config);
-+    if (control == "moz-toggle") {
++    // Hexline Browser: switches and dropdowns sit at the end of the row, the label and description before them.
++    if (control == "moz-toggle" || control == "moz-select") {
 +      controlProps.inputlayout ??= "inline-end";
 +    }
  

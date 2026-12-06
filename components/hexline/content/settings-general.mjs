@@ -10,3 +10,5 @@ import "chrome://browser/content/preferences/config/appearance.mjs";
 import "chrome://browser/content/preferences/config/downloads.mjs";
 import "chrome://browser/content/preferences/config/languages.mjs";
 import "chrome://browser/content/preferences/config/accessibility.mjs";
+// Date and time (hexlineDateTime) and the rest of Hexline's own settings.
+import "chrome://browser/content/preferences/config/hexline.mjs";

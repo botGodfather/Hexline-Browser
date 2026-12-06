@@ -115,7 +115,7 @@
      visible: () => srdSectionPrefs.all,
    },
    accessibility: {
-@@ -341,10 +342,43 @@
+@@ -341,10 +342,44 @@
      groupIds: ["firefoxLabsFeatures"],
      module: "chrome://browser/content/preferences/config/firefoxLabs.mjs",
    },
@@ -132,6 +132,7 @@
 +      "hexlineForceDark",
 +      "browserTheme",
 +      "windowDensity",
++      "hexlineDateTime",
 +      "downloads",
 +      "applications",
 +      "browserLanguage",
@@ -162,7 +163,7 @@
    },
    history: {
      parent: "privacy",
-@@ -447,7 +481,8 @@
+@@ -447,7 +482,8 @@
      l10nId: "pane-privacy-section",
      iconSrc: "chrome://browser/skin/preferences/category-privacy-security.svg",
      groupIds: [
@@ -172,7 +173,7 @@
        "securityPrivacyWarnings",
        "etpStatus",
        "ipprotection",
-@@ -456,8 +491,16 @@
+@@ -456,8 +492,16 @@
        "nonTechnicalPrivacy2",
        "dnsOverHttps",
        "connectionLink",
@@ -190,7 +191,7 @@
      replaces: "privacy",
    },
    search: {
-@@ -500,7 +543,7 @@
+@@ -500,7 +544,7 @@
    tabsBrowsing: {
      l10nId: "tabs-browsing-section",
      groupIds: [
@@ -199,7 +200,7 @@
        "tabs",
        // Hexline Browser (config/hexline.mjs).
        "hexlineWorkspaces",
-@@ -783,10 +826,9 @@
+@@ -783,10 +827,9 @@
  ) {
    let redesignEnabled = srdSectionPrefs.all;
    let categories = document.getElementById("categories");

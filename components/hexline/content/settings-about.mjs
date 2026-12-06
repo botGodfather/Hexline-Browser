@@ -11,6 +11,7 @@ import "chrome://browser/content/preferences/config/about-firefox.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 
 const { AppConstants } = ChromeUtils.importESModule("resource://gre/modules/AppConstants.sys.mjs");
+const { HexlineFormat } = ChromeUtils.importESModule("resource:///modules/hexline/HexlineFormat.sys.mjs");
 
 const LAST_CHECK_PREF = "hexline.update.lastCheck";
 const XHTML = "http://www.w3.org/1999/xhtml";
@@ -41,7 +42,7 @@ function when(ms) {
   }
   let date = new Date(ms);
   let now = new Date();
-  let time = date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  let time = HexlineFormat.time(date);
   if (date.toDateString() === now.toDateString()) {
     return `checked today ${time}`;
   }
@@ -50,7 +51,7 @@ function when(ms) {
   if (date.toDateString() === yesterday.toDateString()) {
     return `checked yesterday ${time}`;
   }
-  return `checked ${date.toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
+  return `checked ${HexlineFormat.shortDate(date)}`;
 }
 
 function lastCheck() {
