@@ -15,3 +15,7 @@ urlbar-placeholder =
 #   $name (String): the default search engine (unused: the design's field just says "Search").
 urlbar-placeholder-with-name =
   .placeholder = Search or enter an address
+
+## Hexline Browser: the full-screen notice, short (the Esc key is shown as a key next to it).
+
+fullscreen-exit-button = Exit full screen

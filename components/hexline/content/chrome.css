@@ -4014,3 +4014,84 @@
 :root[hexline] #tabbrowser-tabs[orient="vertical"] {
   position: relative;
 }
+
+/* ---------- "… is now full screen": a small toast in the design's floating style, not Firefox's big banner ---------- */
+:root[hexline] .pointerlockfswarning {
+  height: 40px;
+  padding: 0 6px 0 14px !important;
+  gap: 10px;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: rgba(22, 22, 26, 0.92) !important;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 1px var(--hx-line-3), 0 24px 60px rgba(0, 0, 0, 0.55) !important;
+  color: var(--hx-text-3) !important;
+  font: 13px var(--hx-font) !important;
+}
+
+:root[hexline] .pointerlockfswarning[onscreen] {
+  translate: 0 16px;
+}
+
+:root[hexline] .pointerlockfswarning[ontop] {
+  translate: 0 8px;
+}
+
+:root[hexline] .pointerlockfswarning:is([data-identity="verifiedDomain"], [data-identity="unknownIdentity"])::before {
+  width: 14px;
+  height: 14px;
+}
+
+:root[hexline] .pointerlockfswarning[data-identity="verifiedDomain"]::before {
+  background-image: url("icons/lock.svg");
+  fill: var(--hx-green);
+}
+
+:root[hexline] .pointerlockfswarning :is(.pointerlockfswarning-domain-text, .pointerlockfswarning-generic-text) {
+  margin: 0;
+}
+
+:root[hexline] .pointerlockfswarning-domain {
+  font-weight: 500;
+  color: var(--hx-text);
+}
+
+/* Pointer lock (no button): a little more room on the right. */
+:root[hexline] #pointerlock-warning {
+  padding-inline-end: 14px !important;
+}
+
+:root[hexline] #fullscreen-exit-button {
+  appearance: none;
+  height: 28px;
+  margin: 0 !important;
+  padding: 0 6px 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--hx-line-3);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hx-text-3);
+  font: 12px var(--hx-font);
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+
+:root[hexline] #fullscreen-exit-button:hover {
+  background: #141418;
+  border-color: #3a3a42;
+  color: var(--hx-text);
+}
+
+:root[hexline] #fullscreen-exit-button::after {
+  content: "ESC";
+  height: 18px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 4px;
+  background: var(--hx-hover);
+  font: 10px var(--hx-mono);
+  color: var(--hx-icon);
+}
