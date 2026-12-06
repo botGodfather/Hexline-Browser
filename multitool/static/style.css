@@ -1,0 +1,20 @@
+/* Hexline design: charcoal surfaces, Hex Violet accent. */
+:root {
+  --bg: #0f0f12; --surface: #141418; --surface-2: #1e1e23; --text: #f2f2f4; --text-2: #9a9aa4;
+  --accent: #6d4aff; --accent-hover: #7552ff; --danger: #ff5c7a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 Geist, "Segoe UI", system-ui, sans-serif; }
+h1 { font-size: 16px; margin: 0 0 12px; }
+p.hint, .muted { color: var(--text-2); font-size: 12px; }
+button { font: inherit; border: 0; border-radius: 8px; padding: 9px 14px; cursor: pointer; background: var(--surface-2); color: var(--text); }
+button.primary { background: var(--accent); color: #fff; font-weight: 600; }
+button.primary:hover { background: var(--accent-hover); }
+button.danger { background: var(--danger); color: #111; font-weight: 600; }
+input[type=number], textarea { background: var(--surface-2); color: var(--text); border: 1px solid #2a2a31; border-radius: 6px; padding: 6px 8px; font: inherit; }
+textarea { width: 100%; min-height: 140px; resize: vertical; }
+input[type=checkbox] { accent-color: var(--accent); }
+.card { background: var(--surface); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+.error { color: var(--danger); font-size: 12px; white-space: pre-line; }
+[hidden] { display: none !important; }
