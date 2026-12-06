@@ -1,38 +1,54 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Hexline MultiTool</title><link rel="stylesheet" href="style.css">
-<style>body { max-width: 640px; margin: 0 auto; padding: 32px 16px; } label { display: flex; align-items: center; gap: 8px; margin: 6px 0; } #days { width: 72px; }</style></head>
+<style>body { max-width: 640px; margin: 0 auto; padding: 32px 16px; } h1 { font-size: 20px; margin-bottom: 4px; } label { display: flex; align-items: center; gap: 8px; margin: 6px 0; } #days { width: 72px; } .sites { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; } .country { margin: 12px 0 2px; } .country:first-child { margin-top: 0; }</style></head>
 <body>
-  <h1>Clear my sins</h1>
-  <div class="card">
-    <label><input type="checkbox" id="switch"> Clear automatically after <input type="number" id="days" min="1" step="1"> days without using the browser</label>
-    <p class="hint">Runs silently the next time the browser starts after that many days.</p>
-  </div>
-  <div class="card">
-    <strong>Categories</strong>
-    <label><input type="checkbox" id="cat-adult"> Adult content</label>
-    <label><input type="checkbox" id="cat-gambling"> Gambling</label>
-    <label><input type="checkbox" id="cat-warez"> Piracy</label>
-    <label><input type="checkbox" id="cat-dating"> Dating</label>
-  </div>
-  <div class="card">
-    <strong>Keep list</strong>
-    <p class="hint">Sites that are never cleared, one per line (subdomains included).</p>
-    <textarea id="keep" spellcheck="false"></textarea>
-    <p id="keep-error" class="error"></p>
-  </div>
-  <button id="save" class="primary">Save</button>
-  <div class="card" style="margin-top: 14px">
-    <p id="lists" class="muted"></p>
-    <button id="update">Update lists now</button>
-    <p id="last-run" class="muted"></p>
-  </div>
-  <h1 style="margin-top: 32px">Cookie windows</h1>
-  <div class="card">
-    <label><input type="checkbox" id="hide-cookie-windows"> Hide VG's cookie window</label>
-    <p class="hint">VG makes you pay to refuse personalised ads. This hides the window and lets you scroll. It doesn't accept anything: no consent is given.</p>
-  </div>
-  <p class="muted">Category lists: Université Toulouse Capitole (UT1), CC BY-SA 4.0.</p>
+  <h1>Hexline MultiTool</h1>
+  <p class="muted" style="margin: 0 0 20px">Turn each tool on or off. A tool's settings show when it's on.</p>
+
+  <section class="tool" id="tool-sins">
+    <header>
+      <div><h2>Clear my sins</h2><p class="hint">The Clear my sins button on the History page: removes every trace of adult, gambling, piracy and dating sites.</p></div>
+      <input type="checkbox" class="switch" id="sins-on" aria-label="Clear my sins">
+    </header>
+    <div class="config">
+      <div class="card">
+        <label><input type="checkbox" id="switch"> Clear automatically after <input type="number" id="days" min="1" step="1"> days without using the browser</label>
+        <p class="hint">Runs silently the next time the browser starts after that many days.</p>
+      </div>
+      <div class="card">
+        <strong>Categories</strong>
+        <label><input type="checkbox" id="cat-adult"> Adult content</label>
+        <label><input type="checkbox" id="cat-gambling"> Gambling</label>
+        <label><input type="checkbox" id="cat-warez"> Piracy</label>
+        <label><input type="checkbox" id="cat-dating"> Dating</label>
+      </div>
+      <div class="card">
+        <strong>Keep list</strong>
+        <p class="hint">Sites that are never cleared, one per line (subdomains included).</p>
+        <textarea id="keep" spellcheck="false"></textarea>
+        <p id="keep-error" class="error"></p>
+      </div>
+      <button id="save" class="primary">Save</button>
+      <div class="card" style="margin-top: 14px">
+        <p id="lists" class="muted"></p>
+        <button id="update">Update lists now</button>
+        <p id="last-run" class="muted"></p>
+      </div>
+      <p class="muted">Category lists: Université Toulouse Capitole (UT1), CC BY-SA 4.0.</p>
+    </div>
+  </section>
+
+  <section class="tool" id="tool-cookies">
+    <header>
+      <div><h2>Pay-to-refuse cookie windows</h2><p class="hint">Some sites make you pay to refuse personalised ads. This hides their cookie window and lets you scroll. It doesn't accept anything: no consent is given.</p></div>
+      <input type="checkbox" class="switch" id="cookies-on" aria-label="Pay-to-refuse cookie windows">
+    </header>
+    <div class="config">
+      <div class="card"><strong>Sites</strong><div id="cookie-sites"></div></div>
+    </div>
+  </section>
+
   <script src="options.js"></script>
 </body>
 </html>

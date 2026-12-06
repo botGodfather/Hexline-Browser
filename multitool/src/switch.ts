@@ -21,6 +21,7 @@ async function checkSwitch(atStartup: boolean): Promise<void> {
   try {
     const now = Date.now();
     const s = await loadSettings();
+    if (!s.clearMySinsEnabled) { await browser.storage.local.set({ lastUsedAt: now }); return; }
     const { lastUsedAt, pending, pendingLogins } = (await browser.storage.local.get(['lastUsedAt', 'pending', 'pendingLogins'])) as
       { lastUsedAt?: number; pending?: boolean; pendingLogins?: boolean };
     const unfinished = s.switchEnabled && (pending || (pendingLogins && (await browser.clearMySins.loginsUnlocked())));

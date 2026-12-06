@@ -283,13 +283,17 @@ const SINS_REQUEST = "hexline-clear-my-sins:request";
 const SINS_RESULT = "hexline-clear-my-sins:result";
 const MULTITOOL_ID = "multitool@rosvold.dev";
 
-function sinsCategories() {
+// What the MultiTool published: { enabled, categories }. Turned off there, the button isn't shown.
+const SINS_STATUS = "hexline.clearMySins.status";
+function sinsStatus() {
   try {
-    return JSON.parse(Services.prefs.getStringPref("hexline.clearMySins.status", "{}")).categories || "";
+    return JSON.parse(Services.prefs.getStringPref(SINS_STATUS, "{}"));
   } catch {
-    return "";
+    return {};
   }
 }
+const sinsCategories = () => sinsStatus().categories || "";
+const sinsEnabled = () => sinsStatus().enabled !== false;
 
 // Asks the MultiTool to run and waits for its answer ({ ok, text }).
 function requestClearMySins() {
@@ -339,6 +343,9 @@ function setUpClearMySins() {
     dialog.showModal();
   });
   document.getElementById("sins-cancel").addEventListener("click", () => dialog.close());
+  let onStatus = () => (document.getElementById("sins").hidden = kind !== "history" || !sinsEnabled());
+  Services.prefs.addObserver(SINS_STATUS, onStatus);
+  window.addEventListener("unload", () => Services.prefs.removeObserver(SINS_STATUS, onStatus));
   document.getElementById("sins-confirm").addEventListener("click", async () => {
     dialog.close();
     button.disabled = true;
@@ -363,7 +370,7 @@ async function render() {
   search.placeholder = k.search;
   search.setAttribute("aria-label", k.search);
   document.getElementById("action").textContent = k.action;
-  document.getElementById("sins").hidden = kind !== "history";
+  document.getElementById("sins").hidden = kind !== "history" || !sinsEnabled();
   for (let b of document.querySelectorAll(".kind")) {
     b.setAttribute("aria-selected", String(b.dataset.kind === kind));
   }

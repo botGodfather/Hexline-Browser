@@ -1,4 +1,4 @@
-/* Hides VG's "accept or pay" cookie window (Sourcepoint) and gives scrolling back. Nothing is accepted or refused:
+/* Hides the "accept or pay" cookie window (Sourcepoint) on the sites in src/cookie-windows.ts and gives scrolling back. Nothing is accepted or refused:
    the window is only hidden, so no consent is given and no personalised-ads consent cookie is set. */
 html div[id^="sp_message_container_"] { display: none !important; }
 html.sp-message-open:root, html.sp-message-open:root > body { overflow: auto !important; position: static !important; }

@@ -1,8 +1,10 @@
-// MultiTool settings: the Clear my sins switch, categories and keep list, and hiding VG's cookie window.
+// MultiTool settings: every tool with its on/off switch and, below it, its own settings (Clear my sins: the
+// automatic switch, categories and keep list; cookie windows: the sites).
 import { CATEGORIES } from './matcher';
 import { downloadLists, indexedDbListStore } from './lists';
 import { enabledCategories, loadSettings, saveSettings } from './settings';
 import { describeCounts } from './popup-text';
+import { COOKIE_SITES } from './cookie-windows';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -24,8 +26,12 @@ export function parseKeepList(text: string): { domains: string[]; rejected: stri
 
 async function render(): Promise<void> {
   const s = await loadSettings();
+  $<HTMLInputElement>('sins-on').checked = s.clearMySinsEnabled;
+  $('tool-sins').classList.toggle('on', s.clearMySinsEnabled);
+  $<HTMLInputElement>('cookies-on').checked = s.hideCookieWindows;
+  $('tool-cookies').classList.toggle('on', s.hideCookieWindows);
+  for (const c of COOKIE_SITES) $<HTMLInputElement>(`site-${c.id}`).checked = s.cookieSites[c.id] !== false;
   $<HTMLInputElement>('switch').checked = s.switchEnabled;
-  $<HTMLInputElement>('hide-cookie-windows').checked = s.hideCookieWindows;
   $<HTMLInputElement>('days').value = String(s.days);
   for (const c of CATEGORIES) $<HTMLInputElement>(`cat-${c}`).checked = s.categories[c];
   $<HTMLTextAreaElement>('keep').value = s.keep.join('\n');
@@ -47,8 +53,36 @@ $('save').addEventListener('click', async () => {
   $('keep-error').textContent = rejected.length ? `Not saved (not a domain):\n${rejected.join('\n')}` : '';
 });
 
-$('hide-cookie-windows').addEventListener('change', () =>
-  void saveSettings({ hideCookieWindows: $<HTMLInputElement>('hide-cookie-windows').checked }));
+// The tools' on/off switches save at once.
+$('sins-on').addEventListener('change', async () => { await saveSettings({ clearMySinsEnabled: $<HTMLInputElement>('sins-on').checked }); await render(); });
+$('cookies-on').addEventListener('change', async () => { await saveSettings({ hideCookieWindows: $<HTMLInputElement>('cookies-on').checked }); await render(); });
+
+// One checkbox per site, by country; each saves at once.
+function buildCookieSites(): void {
+  const box = $('cookie-sites');
+  for (const country of [...new Set(COOKIE_SITES.map((c) => c.country))]) {
+    const head = document.createElement('p');
+    head.className = 'hint country';
+    head.textContent = country;
+    const grid = document.createElement('div');
+    grid.className = 'sites';
+    for (const c of COOKIE_SITES.filter((x) => x.country === country)) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.id = `site-${c.id}`;
+      input.addEventListener('change', async () => {
+        const { cookieSites } = await loadSettings();
+        await saveSettings({ cookieSites: { ...cookieSites, [c.id]: input.checked } });
+      });
+      label.append(input, ` ${c.name}`);
+      label.title = c.id;
+      grid.append(label);
+    }
+    box.append(head, grid);
+  }
+}
+buildCookieSites();
 
 $('update').addEventListener('click', async () => {
   const s = await loadSettings();

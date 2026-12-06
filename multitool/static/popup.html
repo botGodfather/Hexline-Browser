@@ -1,12 +1,27 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Hexline MultiTool</title><link rel="stylesheet" href="style.css">
-<style>body { width: 300px; padding: 16px; } #history { width: 100%; }</style></head>
+<style>
+  body { width: 320px; padding: 16px; }
+  .row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid #24242b; }
+  .row > div { flex: 1; }
+  .row strong { display: block; font-size: 13px; }
+  .row p { margin: 2px 0 0; }
+  a { color: inherit; }
+  .row a { color: var(--accent-hover); font-size: 12px; }
+  footer { border-top: 1px solid #24242b; padding-top: 12px; }
+</style></head>
 <body>
   <h1>Hexline MultiTool</h1>
-  <p class="muted">Clear my sins is on the History page.</p>
-  <button id="history" class="primary">Open History</button>
-  <p class="muted"><a id="settings" href="#" style="color: inherit">Settings</a></p>
+  <div class="row">
+    <div><strong>Clear my sins</strong><p class="muted">Button on the History page. <a id="history" href="#">Open History</a></p></div>
+    <input type="checkbox" class="switch" id="sins-on" aria-label="Clear my sins">
+  </div>
+  <div class="row">
+    <div><strong>Pay-to-refuse cookie windows</strong><p class="muted">Hidden on VG, Aftenposten and other Schibsted sites. Nothing is accepted.</p></div>
+    <input type="checkbox" class="switch" id="cookies-on" aria-label="Pay-to-refuse cookie windows">
+  </div>
+  <footer class="muted"><a id="settings" href="#">Settings</a></footer>
   <script src="popup.js"></script>
 </body>
 </html>

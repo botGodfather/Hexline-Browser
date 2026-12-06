@@ -12,7 +12,7 @@ const REFRESH = 'ut1-refresh';
 async function refreshListsIfStale(): Promise<void> {
   const s = await loadSettings();
   const { lastRun } = await browser.storage.local.get('lastRun');
-  if (!s.switchEnabled && !lastRun) return;
+  if (!s.clearMySinsEnabled || (!s.switchEnabled && !lastRun)) return;
   const store = indexedDbListStore();
   if (!listsStale(await store.updatedAt(), Date.now())) return;
   try { await downloadLists(enabledCategories(s), s.listBaseUrl, store); } catch { /* try again tomorrow */ }
@@ -26,23 +26,27 @@ browser.storage.onChanged.addListener((changes) => {
   if (changes.settings) { void refreshListsIfStale(); void publishStatus(); void syncCookieWindowHiding(); }
 });
 
-/** What the History page's button says it will remove (the turned-on categories). */
+/** Whether the History page shows the button, and what it says it will remove (the turned-on categories). */
 async function publishStatus(): Promise<void> {
-  const cats = enabledCategories(await loadSettings());
-  await browser.clearMySins.setStatus(JSON.stringify({ categories: describeCategories(cats) }));
+  const s = await loadSettings();
+  await browser.clearMySins.setStatus(JSON.stringify({ enabled: s.clearMySinsEnabled, categories: describeCategories(enabledCategories(s)) }));
 }
 void publishStatus();
 
 // The "Clear my sins" button on the Library's History page.
 browser.clearMySins.onRunRequested.addListener(async (id: string) => {
   let result;
+  if (!(await loadSettings()).clearMySinsEnabled) {
+    await browser.clearMySins.reportResult(id, JSON.stringify({ ok: false, text: 'Clear my sins is turned off in the MultiTool.' }));
+    return;
+  }
   try { result = { ok: true, text: describeCounts(await runClearMySins('manual')) }; }
   catch (e) { result = { ok: false, text: `Couldn't clear: ${(e as Error).message}` }; }
   await browser.clearMySins.reportResult(id, JSON.stringify(result));
 });
 
 browser.runtime.onMessage.addListener((msg: { type?: string }) => {
-  if (msg?.type === 'clear-my-sins') return runClearMySins('manual');
+  if (msg?.type === 'clear-my-sins') return loadSettings().then((s) => (s.clearMySinsEnabled ? runClearMySins('manual') : undefined));
   return undefined;
 });
 
