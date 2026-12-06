@@ -19,6 +19,8 @@ pref("hexline.userName", "");
 pref("hexline.workspaces.shortcuts", true);
 // The web panel rail at the far left (HexlinePanels.sys.mjs).
 pref("hexline.webPanels.show", true);
+// Glance (HexlineGlance.sys.mjs): Shift+click on a link previews it over the window instead of a new window.
+pref("hexline.glance.enabled", true);
 // Compact mode (HexlineChrome.sys.mjs): sidebar and top bar hidden, a floating address pill.
 pref("hexline.compact", false);
 

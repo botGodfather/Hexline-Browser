@@ -9,6 +9,7 @@ EXTRA_JS_MODULES.hexline += [
     "HexlineChrome.sys.mjs",
     "HexlineDefaults.sys.mjs",
     "HexlineExtensions.sys.mjs",
+    "HexlineGlance.sys.mjs",
     "HexlineNewTab.sys.mjs",
     "HexlinePanels.sys.mjs",
     "HexlineTabSounds.sys.mjs",

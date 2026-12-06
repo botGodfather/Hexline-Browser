@@ -10,6 +10,7 @@ const SHEET = "chrome://browser/content/hexline/chrome.css";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  HexlineGlance: "resource:///modules/hexline/HexlineGlance.sys.mjs",
   HexlinePanels: "resource:///modules/hexline/HexlinePanels.sys.mjs",
   HexlineWorkspaces: "resource:///modules/hexline/HexlineWorkspaces.sys.mjs",
 });
@@ -26,6 +27,7 @@ export const ICONS = {
 };
 
 const COMPACT_PREF = "hexline.compact";
+const LIBRARY_URL = "chrome://browser/content/hexline/library.html";
 
 // Firefox's sidebar launcher draws its own tool buttons (bookmarks, history, ...) inside its shadow root; the
 // design's sidebar ends with Hexline's bottom bar instead.
@@ -84,6 +86,10 @@ export const HexlineChrome = {
 
   onWindowReady(window) {
     try {
+      // Hexline's own pages show an empty address field, like the new tab page.
+      if (Array.isArray(window.gInitialPages) && !window.gInitialPages.includes(LIBRARY_URL)) {
+        window.gInitialPages.push(LIBRARY_URL);
+      }
       this.addWindowTitle(window);
       this.addSplitButton(window);
       this.addSidebarBottom(window);
@@ -97,6 +103,7 @@ export const HexlineChrome = {
     try {
       lazy.HexlineWorkspaces.onWindowReady(window);
       lazy.HexlinePanels.onWindowReady(window);
+      lazy.HexlineGlance.onWindowReady(window);
     } catch (e) {
       console.error("Hexline window setup failed", e);
     }
@@ -194,7 +201,7 @@ export const HexlineChrome = {
         id: "hexline-library-button",
         label: "Library",
         icon: ICONS.book,
-        onClick: () => window.PlacesCommandHook.showPlacesOrganizer("History"),
+        onClick: () => window.switchToTabHavingURI(LIBRARY_URL, true, { ignoreQueryString: true }),
       }),
       iconButton(document, {
         id: "hexline-settings-button",

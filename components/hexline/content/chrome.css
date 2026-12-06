@@ -1893,3 +1893,117 @@
   padding: 0 10px;
   font-size: 12px;
 }
+
+/* ---------- Glance: link preview (HexlineGlance.sys.mjs) ---------- */
+
+:root[hexline] #hexline-glance {
+  display: none;
+}
+
+:root[hexline][hexline-glance] #hexline-glance {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+:root[hexline] .hexline-glance-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 5, 7, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+:root[hexline] .hexline-glance-frame {
+  position: absolute;
+  inset-inline-start: var(--glance-left, 364px);
+  inset-inline-end: 70px;
+  top: 46px;
+  bottom: 36px;
+  display: flex;
+  gap: 10px;
+}
+
+:root[hexline] .hexline-glance-card {
+  flex: 1;
+  min-width: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px var(--hx-line-4), 0 30px 80px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+}
+
+:root[hexline] .hexline-glance-bar {
+  height: 44px;
+  flex: none;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #ecebf0;
+  background: #ffffff;
+  font: 13px var(--hx-font);
+  color: #6b6a73;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+:root[hexline] .hexline-glance-bar > svg.secure {
+  color: #1a8f55;
+}
+
+:root[hexline] .hexline-glance-host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[hexline] .hexline-glance-body {
+  flex: 1;
+  min-height: 0;
+}
+
+:root[hexline] .hexline-glance-body > browser {
+  flex: 1;
+  min-height: 0;
+}
+
+:root[hexline] .hexline-glance-actions {
+  width: 44px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+:root[hexline] .hexline-glance-action {
+  appearance: none;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--hx-pop);
+  box-shadow: 0 0 0 1px var(--hx-line-3);
+  color: var(--hx-icon);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms, color 120ms;
+}
+
+:root[hexline] .hexline-glance-action.close {
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-glance-action:hover {
+  background: var(--hx-hover);
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-glance-action:focus-visible {
+  outline: 2px solid var(--hx-accent-text);
+  outline-offset: 2px;
+}

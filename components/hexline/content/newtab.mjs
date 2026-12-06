@@ -178,7 +178,7 @@ function timeLabel(microseconds) {
   let yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
   if (when.toDateString() === today.toDateString()) {
-    return new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit" }).format(when);
+    return new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(when);
   }
   if (when.toDateString() === yesterday.toDateString()) {
     return "Yesterday";
@@ -193,8 +193,9 @@ async function renderRecent() {
     let db = await lazy.PlacesUtils.promiseDBConnection();
     rows = await db.executeCached(
       `SELECT url, title, last_visit_date FROM moz_places
-       WHERE last_visit_date NOT NULL AND hidden = 0 AND (url LIKE 'https://%' OR url LIKE 'http://%')
-       ORDER BY last_visit_date DESC LIMIT 3`
+       WHERE last_visit_date NOT NULL AND hidden = 0 AND url LIKE :web
+       ORDER BY last_visit_date DESC LIMIT 3`,
+      { web: "http%" }
     );
   } catch (e) {
     console.error("Hexline new tab: history", e);

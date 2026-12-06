@@ -1,0 +1,290 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Hexline Library page (HBWindow view=library). */
+
+@import url("tokens.css");
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--hx-frame);
+  color: var(--hx-text);
+  font: 13px var(--hx-font);
+}
+
+body {
+  display: flex;
+  overflow: hidden;
+}
+
+.ic {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+  display: block;
+}
+
+/* Left navigation */
+nav {
+  width: 220px;
+  flex: none;
+  padding: 28px 14px;
+  box-sizing: border-box;
+  border-inline-end: 1px solid var(--hx-line-1);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-title {
+  margin: 0;
+  padding: 0 10px 14px;
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+#kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kind {
+  appearance: none;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hx-icon);
+  font: 13px var(--hx-font);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: background-color 120ms, color 120ms;
+}
+
+.kind:hover {
+  background: var(--hx-hover);
+  color: var(--hx-text);
+}
+
+.kind[aria-selected="true"] {
+  background: var(--hx-accent-soft);
+  color: var(--hx-text);
+}
+
+.kind .ic {
+  width: 15px;
+  height: 15px;
+}
+
+.kind .label {
+  flex: 1;
+  text-align: start;
+}
+
+.kind .count {
+  font: 11px var(--hx-mono);
+  color: var(--hx-faint);
+}
+
+/* Main */
+main {
+  flex: 1;
+  min-width: 0;
+  padding: 28px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+h2 {
+  margin: 0;
+  flex: 1;
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.search {
+  width: 280px;
+  height: 34px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1px solid var(--hx-line-3);
+  color: var(--hx-faint);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search:focus-within {
+  border-color: var(--hx-accent);
+}
+
+.search .ic {
+  width: 14px;
+  height: 14px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--hx-text);
+  font: 13px var(--hx-font);
+}
+
+.search input::placeholder {
+  color: var(--hx-faint);
+}
+
+.search input::-moz-search-clear-button {
+  display: none;
+}
+
+.ghost {
+  appearance: none;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--hx-line-3);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hx-text-3);
+  font: 13px var(--hx-font);
+  white-space: nowrap;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+
+.ghost:hover {
+  background: var(--hx-card);
+  border-color: var(--hx-line-5);
+  color: var(--hx-text);
+}
+
+:is(.kind, .ghost, .row, .search input):focus-visible {
+  outline: 2px solid var(--hx-accent-text);
+  outline-offset: 2px;
+}
+
+/* Groups and rows */
+#groups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+.group-label {
+  padding-bottom: 8px;
+  font: 11px var(--hx-mono);
+  letter-spacing: 0.1em;
+  color: var(--hx-muted);
+  text-transform: uppercase;
+}
+
+.row {
+  height: 42px;
+  padding: 0 10px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--hx-text);
+  text-decoration: none;
+  transition: background-color 100ms;
+  cursor: default;
+}
+
+.row:hover {
+  background: #1c1c21;
+}
+
+.favicon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.mono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.row .title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row .url {
+  width: 220px;
+  flex: none;
+  font-size: 12px;
+  color: var(--hx-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row .meta {
+  width: 90px;
+  flex: none;
+  text-align: end;
+  font: 11px var(--hx-mono);
+  color: var(--hx-faint);
+}
+
+.row .meta.strong {
+  color: var(--hx-green);
+}
+
+.row .meta.reused,
+.row .meta.weak {
+  color: var(--hx-amber);
+}
+
+.empty {
+  margin: 0;
+  color: var(--hx-muted);
+}
+
+.empty[hidden] {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .row .url {
+    display: none;
+  }
+}
