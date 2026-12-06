@@ -102,6 +102,7 @@ export const HexlineChrome = {
       this.styleSidebarLauncher(window);
       this.setUpCompactMode(window);
       this.usePrivateNewTab(window);
+      this.moveNotificationBars(window);
     } catch (e) {
       console.error("Hexline window setup failed", e);
     }
@@ -300,6 +301,17 @@ export const HexlineChrome = {
     apply();
     Services.prefs.addObserver(COMPACT_PREF, apply);
     window.addEventListener("unload", () => Services.prefs.removeObserver(COMPACT_PREF, apply), { once: true });
+  },
+
+  // Firefox's window-wide notification bars ("Open previous tabs?" and the like) live in a toolbar under the top bar,
+  // which spans the whole window and covers the sidebar. They go at the top of the page card instead.
+  moveNotificationBars(window) {
+    let doc = window.document;
+    let bars = doc.getElementById("notifications-toolbar");
+    let card = doc.getElementById("tabbrowser-tabbox");
+    if (bars && card && bars.parentNode !== card) {
+      card.prepend(bars);
+    }
   },
 
   openCompactAddress(window) {

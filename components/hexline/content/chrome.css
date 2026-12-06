@@ -4074,3 +4074,47 @@
 :root[hexline][hexline-compact] #fullscreen-warning {
   display: none !important;
 }
+
+/* ---------- Accent: Firefox's accent tokens are Hexline violet (on Windows they follow the system accent colour,
+ * which made primary buttons red) ---------- */
+:root[hexline] {
+  --color-accent-primary: var(--hx-accent) !important;
+  --color-accent-primary-hover: var(--hx-accent-hover) !important;
+  --color-accent-primary-active: #5d3ce6 !important;
+  --color-accent-primary-selected: var(--hx-accent) !important;
+  --button-text-color-primary: #fff !important;
+  --button-text-color-primary-hover: #fff !important;
+  --button-text-color-primary-active: #fff !important;
+}
+
+/* ---------- Notification bars ("Open previous tabs?", "pop-ups blocked", …): a dark card in the page column, a violet
+ * button. The window-wide ones sit at the top of the page card (moved there by HexlineChrome), not over the sidebar. ---------- */
+:root[hexline] #tabbrowser-tabbox > #notifications-toolbar {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+}
+
+:root[hexline] #tabbrowser-tabbox > #notifications-toolbar > .global-notificationbox:has(notification-message) {
+  padding: 8px 8px 0;
+  background: var(--hx-frame);
+}
+
+:root[hexline] notification-message {
+  --message-bar-background-color: var(--hx-pop);
+  --message-bar-text-color: var(--hx-text-3);
+  --message-bar-border-color: var(--hx-line-3);
+  --message-bar-border-width: 1px;
+  --message-bar-border-radius: 10px;
+  --message-bar-icon-background-color: transparent;
+  --message-bar-icon-container-border: 0;
+  font: 13px var(--hx-font);
+}
+
+:root[hexline] notification-message strong,
+:root[hexline] notification-message b {
+  color: var(--hx-text);
+  font-weight: 500;
+}
