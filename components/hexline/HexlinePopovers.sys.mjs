@@ -529,7 +529,7 @@ class ExtensionsPopover {
       return Services.prefs.getBoolPref("hexline.forceDark.enabled", true) ? "Force dark pages · on" : "Force dark pages · off";
     }
     if (addon.id === "multitool@rosvold.dev") {
-      return "Your own tools";
+      return "Clear my sins and your own tools";
     }
     let text = (addon.description ?? "").split(/[.!]/)[0].trim();
     return text.length > 42 ? `${text.slice(0, 40)}…` : text || "Extension";
@@ -538,7 +538,7 @@ class ExtensionsPopover {
   async render() {
     let doc = this.document;
     let w = this.window;
-    let addons = (await lazy.AddonManager.getAddonsByTypes(["extension"])).filter(a => a.isActive && (!a.hidden || a.id === UBLOCK_ID));
+    let addons = (await lazy.AddonManager.getAddonsByTypes(["extension"])).filter(a => a.isActive && (!a.hidden || a.id === UBLOCK_ID || a.id === "multitool@rosvold.dev"));
     // Hexline's own first, then the built-ins, then the rest by name.
     let rank = a => (a.id === "multitool@rosvold.dev" ? 0 : a.id === UBLOCK_ID ? 1 : a.id === DARK_READER_ID ? 2 : 3);
     addons.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));

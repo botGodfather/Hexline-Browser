@@ -44,6 +44,7 @@ export const HexlineExtensions = {
     lazy.AddonManager.readyPromise.then(async () => {
       this.keepAdBlockerOn();
       this.unpinBuiltIns();
+      this.pinMultiTool();
       try {
         await this.installDarkReader();
       } catch (e) {
@@ -103,6 +104,35 @@ export const HexlineExtensions = {
       onWidgetAfterCreation: id => lazy.setTimeout(() => move(id), 0),
     });
     IDS.forEach(move);
+  },
+
+  // Hexline MultiTool (Clear my sins) sits on the toolbar, after the extensions button (design: the violet hexagon).
+  // Once; after that the user's choice in the extensions panel stands.
+  pinMultiTool() {
+    const ID = "multitool_rosvold_dev-browser-action";
+    const DONE_PREF = "hexline.extensions.multitoolPinned";
+    if (Services.prefs.getBoolPref(DONE_PREF, false)) {
+      return;
+    }
+    let pin = () => {
+      let placement = lazy.CustomizableUI.getPlacementOfWidget(ID);
+      if (!placement) {
+        return false;
+      }
+      Services.prefs.setBoolPref(DONE_PREF, true);
+      if (placement.area !== lazy.CustomizableUI.AREA_NAVBAR) {
+        lazy.CustomizableUI.addWidgetToArea(ID, lazy.CustomizableUI.AREA_NAVBAR);
+      }
+      return true;
+    };
+    if (pin()) {
+      return;
+    }
+    let listener = {
+      onWidgetAdded: id => id === ID && lazy.setTimeout(() => pin() && lazy.CustomizableUI.removeListener(listener), 0),
+      onWidgetAfterCreation: id => id === ID && lazy.setTimeout(() => pin() && lazy.CustomizableUI.removeListener(listener), 0),
+    };
+    lazy.CustomizableUI.addListener(listener);
   },
 
   async keepAdBlockerOn() {

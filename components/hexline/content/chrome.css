@@ -4123,3 +4123,14 @@
 :root[hexline] img:is([src*="firefox-settings-attachments.cdn.mozilla.net"], [src*="cdn.mozilla.net/main-workspace/ms-images"]) {
   content: url("chrome://branding/content/about-logo.svg");
 }
+
+/* Hexline MultiTool (Clear my sins) on the toolbar: after the extensions button, its hexagon in violet (design). */
+:root[hexline] #multitool_rosvold_dev-browser-action {
+  order: 25;
+}
+
+:root[hexline] #multitool_rosvold_dev-browser-action .toolbarbutton-icon {
+  list-style-image: url("icons/hex.svg") !important;
+  fill: var(--hx-accent-text) !important;
+  -moz-context-properties: fill;
+}
