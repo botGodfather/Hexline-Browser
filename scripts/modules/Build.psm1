@@ -127,9 +127,25 @@ function Invoke-FirefoxPackage {
     @{ PackageDir = (Join-Path $script:ObjDir 'dist\hexline'); InstallerPath = $installer.FullName; Log = $log }
 }
 
+# Builds the Hexline MultiTool (multitool/) into multitool/dist with its pinned dependencies; Invoke-Overlay then
+# puts it into the Firefox source as a built-in add-on.
+function Invoke-MultiToolBuild {
+    param([Parameter(Mandatory)][string]$RepoRoot)
+    $dir = Join-Path $RepoRoot 'multitool'
+    Push-Location $dir
+    try {
+        $ErrorActionPreference = 'Continue'
+        $out = & npm.cmd ci --no-audit --no-fund 2>&1
+        if ($LASTEXITCODE) { throw "npm ci failed in ${dir}:`n$($out -join "`n")" }
+        $out = & node build.mjs 2>&1
+        if ($LASTEXITCODE) { throw "Building the MultiTool failed in ${dir}:`n$($out -join "`n")" }
+    } finally { Pop-Location }
+    Join-Path $dir 'dist'
+}
+
 function Get-BuiltBrowserExe {
     param([string]$ObjDir = $script:ObjDir)
     Join-Path $ObjDir 'dist\bin\hexline.exe'
 }
 
-Export-ModuleMember -Function New-Mozconfig, Invoke-MozShell, Invoke-FirefoxBuild, Get-FirefoxL10n, Invoke-FirefoxPackage, Stop-ObjDirProcesses, Get-BuiltBrowserExe
+Export-ModuleMember -Function New-Mozconfig, Invoke-MozShell, Invoke-FirefoxBuild, Get-FirefoxL10n, Invoke-FirefoxPackage, Invoke-MultiToolBuild, Stop-ObjDirProcesses, Get-BuiltBrowserExe

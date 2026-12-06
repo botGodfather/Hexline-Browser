@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Hexline MultiTool</title><link rel="stylesheet" href="style.css">
+<style>body { max-width: 640px; margin: 0 auto; padding: 32px 16px; } label { display: flex; align-items: center; gap: 8px; margin: 6px 0; } #days { width: 72px; }</style></head>
+<body>
+  <h1>Clear my sins</h1>
+  <div class="card">
+    <label><input type="checkbox" id="switch"> Clear automatically after <input type="number" id="days" min="1" step="1"> days without using the browser</label>
+    <p class="hint">Runs silently the next time the browser starts after that many days.</p>
+  </div>
+  <div class="card">
+    <strong>Categories</strong>
+    <label><input type="checkbox" id="cat-adult"> Adult content</label>
+    <label><input type="checkbox" id="cat-gambling"> Gambling</label>
+    <label><input type="checkbox" id="cat-warez"> Piracy</label>
+    <label><input type="checkbox" id="cat-dating"> Dating</label>
+  </div>
+  <div class="card">
+    <strong>Keep list</strong>
+    <p class="hint">Sites that are never cleared, one per line (subdomains included).</p>
+    <textarea id="keep" spellcheck="false"></textarea>
+    <p id="keep-error" class="error"></p>
+  </div>
+  <button id="save" class="primary">Save</button>
+  <div class="card" style="margin-top: 14px">
+    <p id="lists" class="muted"></p>
+    <button id="update">Update lists now</button>
+    <p id="last-run" class="muted"></p>
+  </div>
+  <p class="muted">Category lists: Université Toulouse Capitole (UT1), CC BY-SA 4.0.</p>
+  <script src="options.js"></script>
+</body>
+</html>

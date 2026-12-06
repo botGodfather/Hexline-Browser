@@ -19,6 +19,32 @@ Get-FirefoxSource -Version $version.firefox   # verified source in C:\hb\src\fir
 `version.json` names the Firefox release the build is based on (`firefox`) and the Hexline revision on top of it
 (`rev`). The browser shows them as `<firefox> rev <rev>`.
 
+## Hexline MultiTool
+
+Hexline Browser comes with the **Hexline MultiTool** (`multitool/`), a built-in add-on with Hexline's own tools. It is
+built from TypeScript with esbuild and laid into the browser as a built-in add-on, so it is the only add-on that may use
+the browser's privileged "experiment" APIs (`extensions.experiments.enabled` stays off for every other add-on).
+
+### Clear my sins
+
+The MultiTool's first tool removes every trace of sites in four categories — adult content, gambling, piracy and
+dating — from your profile:
+
+- history (and address-bar suggestions), cookies and site data, the cache for those sites, saved logins, bookmarks,
+  download entries, open tabs, recently closed tabs and windows, closed and saved tab groups, "Restore Previous
+  Session" (when it holds one of those sites) and older bookmark backups; saved form history is emptied;
+- on ordinary sites, only matching pages are removed from history (for example a search for one of those sites);
+- a **keep list** in the settings protects sites: they are never cleared, and only such matching pages leave their
+  history;
+- **Clear my sins** runs from the MultiTool button (with a confirmation), and optionally on its own the next time the
+  browser starts after it hasn't been used for a number of days (off by default; 14 days when turned on). With a
+  primary password, an automatic run never asks for it: saved logins are removed once it has been entered.
+
+Nothing is put in place of what is removed, and nothing records what was removed: only the counts of the last run.
+
+Category lists: [Université Toulouse Capitole (UT1)](https://dsi.ut-capitole.fr/blacklists/), CC BY-SA 4.0. They are
+downloaded when the tool is first used and refreshed weekly.
+
 ## Moving from Opera
 
 Hexline Browser imports bookmarks, history and saved passwords from Opera and Opera GX: open the menu, choose

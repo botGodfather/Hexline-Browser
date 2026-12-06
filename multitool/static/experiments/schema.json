@@ -1,0 +1,108 @@
+[
+  {
+    "namespace": "clearMySins",
+    "description": "Privileged helpers for Clear my sins: what the standard extension APIs can't do per site.",
+    "functions": [
+      {
+        "name": "baseDomains",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "hosts",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      {
+        "name": "loginsUnlocked",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "sessionRestored",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "sessionUrls",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "forgetClosedHosts",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "hosts",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      {
+        "name": "loginHosts",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "removeLogins",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "hosts",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      {
+        "name": "deleteSiteData",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "baseDomains",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      {
+        "name": "forgetPreviousSession",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "hosts",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      {
+        "name": "refreshBookmarkBackups",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      }
+    ]
+  }
+]

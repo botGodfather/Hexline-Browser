@@ -109,6 +109,7 @@ function Invoke-ReleaseSteps {
 
     Clear-BuildTree -FirefoxVersion $version.firefox
     $src = Get-FirefoxSource -Version $version.firefox
+    $null = Invoke-MultiToolBuild -RepoRoot $RepoRoot
     Invoke-Overlay -SourceDir $src -RepoRoot $RepoRoot
     $mozconfig = Join-Path $script:WorkRoot 'mozconfig'
     New-Mozconfig -RepoRoot $RepoRoot -KeysDir $KeysDir -OutFile $mozconfig -Release

@@ -1,0 +1,11 @@
+--- a/browser/extensions/moz.build
++++ b/browser/extensions/moz.build
+@@ -9,6 +9,8 @@
+     "pictureinpicture",
+     "search-detection",
+     "newtab",
++    # Hexline Browser: the Hexline MultiTool built-in add-on (laid out by Invoke-Overlay).
++    "multitool",
+ ]
+ 
+ JAR_MANIFESTS += ["jar.mn"]

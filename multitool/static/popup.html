@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Clear my sins</title><link rel="stylesheet" href="style.css">
+<style>body { width: 300px; padding: 16px; } #clear { width: 100%; } .row { display: flex; gap: 8px; margin-top: 10px; } .row button { flex: 1; }</style></head>
+<body>
+  <h1>Clear my sins</h1>
+  <button id="clear" class="primary">Clear my sins</button>
+  <div id="confirm" class="card" hidden>
+    <p id="confirm-text">Removes every trace of adult, gambling, piracy and dating sites. This can't be undone.</p>
+    <div class="row"><button id="cancel">Cancel</button><button id="confirm-clear" class="danger">Clear</button></div>
+  </div>
+  <p id="result" class="muted"></p>
+  <p class="muted"><a id="settings" href="#" style="color: inherit">Settings</a></p>
+  <script src="popup.js"></script>
+</body>
+</html>
