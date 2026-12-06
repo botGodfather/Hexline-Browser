@@ -1,0 +1,15 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="329" height="162" viewBox="0 0 329 162" fill="none">
+  <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="112.5" y1="28" x2="216.5" y2="132"><stop offset="0" stop-color="#ab8eff"/><stop offset="1" stop-color="#6237e9"/></linearGradient></defs>
+  <path d="M42.31 93.46Q44.9 91.96 47.49 93.46L56.72 98.78Q59.31 100.28 59.31 103.28L59.31 113.92Q59.31 116.92 56.72 118.42L47.49 123.74Q44.9 125.24 42.31 123.74L33.08 118.42Q30.49 116.92 30.49 113.92L30.49 103.28Q30.49 100.28 33.08 98.78Z" stroke="#ab8eff" stroke-opacity="0.45" stroke-width="2"/>
+  <path d="M279.72 33.19Q281.5 32.16 283.28 33.19L289.62 36.85Q291.41 37.88 291.41 39.94L291.41 47.26Q291.41 49.32 289.62 50.35L283.28 54.01Q281.5 55.04 279.72 54.01L273.38 50.35Q271.59 49.32 271.59 47.26L271.59 39.94Q271.59 37.88 273.38 36.85Z" fill="#ab8eff" fill-opacity="0.35"/>
+  <path d="M80 23.03Q81.3 22.28 82.6 23.03L87.21 25.69Q88.51 26.44 88.51 27.94L88.51 33.26Q88.51 34.76 87.21 35.51L82.6 38.17Q81.3 38.92 80 38.17L75.39 35.51Q74.09 34.76 74.09 33.26L74.09 27.94Q74.09 26.44 75.39 25.69Z" fill="#6d4aff" fill-opacity="0.5"/>
+  <path d="M156.39 32.68Q164.5 28 172.61 32.68L201.43 49.32Q209.53 54 209.53 63.36L209.53 96.64Q209.53 106 201.43 110.68L172.61 127.32Q164.5 132 156.39 127.32L127.57 110.68Q119.47 106 119.47 96.64L119.47 63.36Q119.47 54 127.57 49.32Z" fill="url(#g)"/>
+  <path d="M158.18 43.09Q164.5 39.44 170.82 43.09L193.3 56.07Q199.63 59.72 199.63 67.02L199.63 92.98Q199.63 100.28 193.3 103.93L170.82 116.91Q164.5 120.56 158.18 116.91L135.7 103.93Q129.37 100.28 129.37 92.98L129.37 67.02Q129.37 59.72 135.7 56.07Z" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="3.12"/>
+  <polygon points="183.54,60.96 170.42,85.92 158.58,74.08" fill="#fff"/>
+  <polygon points="145.46,99.04 158.58,74.08 170.42,85.92" fill="#fff" fill-opacity="0.55"/>
+  <circle cx="164.5" cy="80" r="3.6" fill="#6237e9" stroke="#fff" stroke-width="1.8"/>
+  <g transform="translate(192 80) scale(1.6)"><path d="M4 10h8a5 5 0 0 1 10 0h8v8a5 5 0 0 1 0 10v8h-8a5 5 0 0 0-10 0H4v-8a5 5 0 0 0 0-10z" fill="#1e1838" stroke="#ab8eff" stroke-width="1.5" stroke-linejoin="round"/></g>
+</svg>

@@ -31,9 +31,21 @@ move them with a file instead:
 2. In Hexline Browser, open `about:logins`, click the **⋯** menu and choose **Import from a File…**, then pick that file.
 3. Delete the `.csv` file afterwards. It holds your passwords in plain text.
 
+## Extensions
+
+Two extensions are built in. [uBlock Origin](https://github.com/gorhill/uBlock) blocks ads and is always on. [Dark Reader](https://github.com/darkreader/darkreader)
+darkens every page ("Force dark pages", on by default, under **Settings › Appearance**). Both are the signed releases from
+addons.mozilla.org, pinned by hash in `components/hexline/builtin-addons.json`; `scripts/update-builtin-addons.ps1`
+moves them to the newest releases.
+
+**Add-ons and themes** opens on Hexline's own catalog of hand-picked extensions (Bitwarden, 1Password, SponsorBlock).
+Any other extension can still be installed from a `.xpi` file with **Install Add-on From File…** in the gear menu.
+
 ## Licence
 
 Hexline Browser is based on Firefox source code, which is under the [Mozilla Public License 2.0](LICENSE). The files
 in this repository are under the same licence, except `installer/7zSD.Win32.sfx`, which is Mozilla's build of the 7-Zip self-extractor (LGPL 2.1, see Firefox's
-`other-licenses/7zstub`) with Hexline's name and icon. Firefox and the Firefox logo are trademarks of the Mozilla Foundation;
+`other-licenses/7zstub`) with Hexline's name and icon. The built-in extensions keep their own licences and ship unchanged
+(except that Dark Reader doesn't open its help page when installed): uBlock Origin is GPL 3.0 (its source is the
+extension itself, and at the link above) and Dark Reader is MIT. Firefox and the Firefox logo are trademarks of the Mozilla Foundation;
 Hexline Browser is not made or endorsed by Mozilla.

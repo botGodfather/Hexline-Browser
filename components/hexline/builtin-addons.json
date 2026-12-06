@@ -1,0 +1,30 @@
+{
+  "_comment": "Extensions built into Hexline Browser. Signed releases from addons.mozilla.org, pinned by hash; unpacked by Add-HexlineComponents (scripts/modules/Features.psm1). \"locked\": a hidden system add-on that is always on (uBlock Origin). \"optional\": a built-in add-on that can be turned off but not removed, installed by HexlineExtensions.sys.mjs (Dark Reader, the Force dark pages setting). Update with scripts/update-builtin-addons.ps1. \"edits\": exact text replacements made after unpacking (each must match once).",
+  "addons": [
+    {
+      "dir": "ublock-origin",
+      "slug": "ublock-origin",
+      "id": "uBlock0@raymondhill.net",
+      "version": "1.77.4",
+      "url": "https://addons.mozilla.org/firefox/downloads/file/5316374/ublock_origin-1.77.4.xpi",
+      "sha256": "5ffd52b863d5a02a639423e90252f7a7f8866c5599e360970f4d1f69dfc4b74a",
+      "mode": "locked"
+    },
+    {
+      "dir": "dark-reader",
+      "slug": "darkreader",
+      "id": "addon@darkreader.org",
+      "version": "4.9.136",
+      "url": "https://addons.mozilla.org/firefox/downloads/file/5348824/darkreader-4.9.136.xpi",
+      "sha256": "56062910612e7dbc40420539a0b1b9e4b84b0997da5bc4e60e057dfaf0c1050c",
+      "mode": "optional",
+      "edits": [
+        {
+          "file": "background/index.js",
+          "find": "chrome.tabs.create({url: getHelpURL()});",
+          "replace": "/* Hexline Browser: no help tab when the built-in Dark Reader is installed. */"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -85,6 +85,9 @@
+ 
+ DIRS += ["build"]
+ 
++# Hexline Browser: tab sounds, force dark pages, extensions catalog, built-in add-ons (laid out by Invoke-Overlay).
++DIRS += ["hexline"]
++
+ if CONFIG["MOZ_SELECTABLE_PROFILES"]:
+     DIRS += ["profiles"]
+ 

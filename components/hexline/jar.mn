@@ -1,0 +1,17 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+browser.jar:
+% resource hexline-addons %hexline-addons/
+  content/browser/hexline/catalog.mjs                    (content/catalog.mjs)
+  content/browser/hexline/catalog.css                    (content/catalog.css)
+  content/browser/hexline/icons                          (content/icons/*.png)
+  content/browser/hexline/icons                          (content/icons/*.svg)
+  content/browser/hexline/newtab.html                    (content/newtab.html)
+  content/browser/hexline/newtab.css                     (content/newtab.css)
+  content/browser/hexline/newtab.mjs                     (content/newtab.mjs)
+  content/browser/hexline/chrome.css                     (content/chrome.css)
+  content/browser/hexline/tokens.css                     (content/tokens.css)
+  content/browser/hexline/fonts                          (content/fonts/*.woff2)
+  content/browser/preferences/config/hexline.mjs         (content/settings.mjs)

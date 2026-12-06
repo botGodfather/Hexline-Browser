@@ -1,0 +1,44 @@
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -278,6 +278,8 @@
+     l10nId: "preferences-appearance-header",
+     groupIds: [
+       "appearance",
++      // Hexline Browser (config/hexline.mjs).
++      "hexlineForceDark",
+       "browserTheme",
+       "browserIconEntry",
+       "windowDensity",
+@@ -500,6 +502,8 @@
+     groupIds: [
+       "browserLayout",
+       "tabs",
++      // Hexline Browser (config/hexline.mjs).
++      "hexlineTabSounds",
+       "pageNavigation",
+       "keyboardShortcuts",
+       "media",
+--- a/browser/components/preferences/config/appearance.mjs
++++ b/browser/components/preferences/config/appearance.mjs
+@@ -4,6 +4,9 @@
+ 
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
++// Hexline Browser: Force dark pages and Tab sounds settings.
++// eslint-disable-next-line import-x/no-unassigned-import
++import "chrome://browser/content/preferences/config/hexline.mjs";
+ 
+ const { AppConstants } = ChromeUtils.importESModule(
+   "resource://gre/modules/AppConstants.sys.mjs"
+--- a/browser/components/preferences/config/tabs-browsing.mjs
++++ b/browser/components/preferences/config/tabs-browsing.mjs
+@@ -4,6 +4,9 @@
+ 
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
++// Hexline Browser: Force dark pages and Tab sounds settings.
++// eslint-disable-next-line import-x/no-unassigned-import
++import "chrome://browser/content/preferences/config/hexline.mjs";
+ 
+ const XPCOMUtils = ChromeUtils.importESModule(
+   "resource://gre/modules/XPCOMUtils.sys.mjs"

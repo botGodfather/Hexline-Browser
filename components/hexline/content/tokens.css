@@ -1,0 +1,85 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Hexline Browser design tokens (from the Hexline Browser design canvas). Shared by the window (chrome.css) and
+ * Hexline's own pages. Geist and Geist Mono are under the SIL Open Font License (fonts/OFL.txt). */
+
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  ascent-override: 95%;
+  descent-override: 35%;
+  line-gap-override: 0%;
+  src: url("chrome://browser/content/hexline/fonts/Geist.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  ascent-override: 99%;
+  descent-override: 31%;
+  line-gap-override: 0%;
+  src: url("chrome://browser/content/hexline/fonts/GeistMono.woff2") format("woff2");
+}
+
+:root {
+  --hx-font: Geist, ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --hx-mono: "Geist Mono", ui-monospace, monospace;
+
+  /* Window */
+  --hx-body: #0a0a0c;
+  --hx-frame: #0f0f12;
+  --hx-frame-private: #120f1a;
+
+  /* Surfaces */
+  --hx-panel: #111114;
+  --hx-card: #141418;
+  --hx-pop: #16161a;
+  --hx-input: #1a1a1f;
+  --hx-tab-active: #1c1c21;
+  --hx-tab-hover: #18181c;
+  --hx-hover: #1e1e23;
+
+  /* Hairlines */
+  --hx-line-rail: #16161a;
+  --hx-line-1: #1a1a1e;
+  --hx-line-2: #1e1e23;
+  --hx-line-3: #26262c;
+  --hx-line-4: #2a2a31;
+  --hx-line-5: #3a3a42;
+
+  /* Text */
+  --hx-text: #f2f2f4;
+  --hx-text-2: #d8d8de;
+  --hx-text-3: #c8c8ce;
+  --hx-icon: #9a9aa4;
+  --hx-muted: #8a8a95;
+  --hx-faint: #6b6b76;
+  --hx-disabled: #4a4a52;
+
+  /* Hex Violet */
+  --hx-accent: #6d4aff;
+  --hx-accent-hover: #7552ff;
+  --hx-accent-text: #a994ff;
+  --hx-accent-soft: #1e1838;
+  --hx-accent-line: #3a3260;
+  --hx-private-ring: #2e2650;
+  --hx-private-url: #1a1526;
+
+  /* Status */
+  --hx-green: #4fd18b;
+  --hx-amber: #f2b546;
+  --hx-red: #ff6b6b;
+  --hx-red-line: #3a2226;
+  --hx-notify: #ff5c70;
+  --hx-blue: #5b9cf0;
+
+  /* Floating layers */
+  --hx-pop-shadow: 0 0 0 1px #26262c, 0 24px 60px rgba(0, 0, 0, 0.55);
+  --hx-ease: cubic-bezier(0.65, 0, 0.35, 1);
+}

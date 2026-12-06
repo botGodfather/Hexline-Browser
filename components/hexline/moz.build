@@ -1,0 +1,22 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Hexline Browser's own browser component: tab sounds, force dark pages, the extensions catalog in about:addons and
+# their settings. Laid into browser/components/hexline by Invoke-Overlay (scripts/modules/Features.psm1).
+
+EXTRA_JS_MODULES.hexline += [
+    "HexlineChrome.sys.mjs",
+    "HexlineExtensions.sys.mjs",
+    "HexlineNewTab.sys.mjs",
+    "HexlineTabSounds.sys.mjs",
+]
+
+EXTRA_COMPONENTS += ["Hexline.manifest"]
+
+JS_PREFERENCE_FILES += ["hexline-features.js"]
+
+JAR_MANIFESTS += ["jar.mn"]
+
+# uBlock Origin and Dark Reader as built-in add-ons (generated from builtin-addons.json).
+include("builtin-addons.mozbuild")

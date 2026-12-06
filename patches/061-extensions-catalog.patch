@@ -1,0 +1,61 @@
+--- a/toolkit/mozapps/extensions/content/aboutaddons.html
++++ b/toolkit/mozapps/extensions/content/aboutaddons.html
+@@ -227,6 +227,13 @@
+       src="chrome://mozapps/content/extensions/components/update-release-notes.mjs"
+     ></script>
+ 
++    <!-- Hexline Browser: Hexline's extensions catalog (the "discover" view). -->
++    <link rel="stylesheet" href="chrome://browser/content/hexline/catalog.css" />
++    <script
++      type="module"
++      src="chrome://browser/content/hexline/catalog.mjs"
++    ></script>
++
+     <!-- about:addons page Entry Point module -->
+     <script
+       type="module"
+--- a/toolkit/mozapps/extensions/content/aboutaddons.mjs
++++ b/toolkit/mozapps/extensions/content/aboutaddons.mjs
+@@ -205,10 +205,12 @@
+ });
+ 
+ gViewController.defineView("discover", async () => {
+-  let discopane = document.createElement("discovery-pane");
+-  discopane.render();
+-  await document.l10n.translateFragment(discopane);
+-  return discopane;
++  // Hexline Browser: Hexline's own extensions catalog instead of Mozilla's recommendations.
++  await customElements.whenDefined("hexline-catalog");
++  let catalog = document.createElement("hexline-catalog");
++  catalog.connectedCallback();
++  await document.l10n.translateFragment(catalog);
++  return catalog;
+ });
+ 
+ gViewController.defineView("shortcuts", async extensionId => {
+--- a/toolkit/mozapps/extensions/content/aboutaddons-utils.mjs
++++ b/toolkit/mozapps/extensions/content/aboutaddons-utils.mjs
+@@ -954,6 +954,11 @@
+  * @param {string} [options.utmContent="aboutaddons"] UTM content parameter for tracking.
+  */
+ export function openAmoInTab(path, { utmContent = "aboutaddons" } = {}) {
++  // Hexline Browser: "find more" goes to Hexline's extensions catalog, never Mozilla's add-on site.
++  if (window.loadView) {
++    window.loadView("addons://discover/");
++    return;
++  }
+   let amoUrl = Services.urlFormatter.formatURLPref(
+     "extensions.getAddons.link.url"
+   );
+--- a/browser/base/content/browser-addons.js
++++ b/browser/base/content/browser-addons.js
+@@ -3297,7 +3297,8 @@
+     );
+ 
+     discoverButton.addEventListener("click", () => {
+-      BrowserAddonUI.openAddonsMgr("addons://list/discover");
++      // Hexline Browser: Hexline's extensions catalog.
++      BrowserAddonUI.openAddonsMgr("addons://discover/");
+       // The panel closes automatically when the `<moz-button>` is pressed since
+       // the `closepanel` attribute was not set to `none`.
+     });

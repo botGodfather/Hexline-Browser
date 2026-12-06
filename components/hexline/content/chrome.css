@@ -1,0 +1,783 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Hexline Browser window, after the Hexline Browser design canvas (HBWindow): a 252px tab sidebar holding the
+ * navigation buttons and the address field, a 40px top bar over the page with the window title, toolbar buttons and
+ * window controls, and the page in a rounded card. Loaded into every browser window by HexlineChrome.sys.mjs;
+ * the matching DOM (window title, sidebar bottom bar) is added there too. */
+
+@import url("tokens.css");
+
+:root[hexline] {
+  --hx-side-w: 252px;
+  --hx-top-h: 40px;
+  --toolbar-bgcolor: var(--hx-frame) !important;
+  --toolbar-color: var(--hx-text) !important;
+  --toolbarbutton-border-radius: 7px !important;
+  --toolbarbutton-hover-background: var(--hx-hover) !important;
+  --toolbarbutton-active-background: var(--hx-line-3) !important;
+  --toolbarbutton-outer-padding: 1px !important;
+  --toolbarbutton-inner-padding: 6px !important;
+  --toolbar-field-background-color: var(--hx-pop) !important;
+  --toolbar-field-focus-background-color: var(--hx-pop) !important;
+  --toolbar-field-color: var(--hx-text) !important;
+  --toolbar-field-border-color: var(--hx-line-2) !important;
+  --toolbar-field-focus-border-color: var(--hx-accent) !important;
+  --lwt-accent-color: var(--hx-frame) !important;
+  --tab-selected-bgcolor: var(--hx-tab-active) !important;
+  --tab-hover-background-color: var(--hx-tab-hover) !important;
+  --tab-border-radius: 8px !important;
+  --tab-min-height: 34px !important;
+  --tab-block-margin: 0 !important;
+  --sidebar-background-color: var(--hx-frame) !important;
+  --sidebar-text-color: var(--hx-text) !important;
+  --chrome-content-separator-color: transparent !important;
+  --focus-outline-color: var(--hx-accent-text) !important;
+  --arrowpanel-background: var(--hx-pop) !important;
+  --arrowpanel-color: var(--hx-text) !important;
+  --arrowpanel-border-color: var(--hx-line-3) !important;
+  --arrowpanel-border-radius: 12px !important;
+  --panel-separator-color: var(--hx-line-3) !important;
+  --button-background-color-hover: var(--hx-hover) !important;
+  font-family: var(--hx-font) !important;
+  font-size: 13px;
+  background-color: var(--hx-frame) !important;
+  color: var(--hx-text);
+}
+
+:root[hexline][privatebrowsingmode="temporary"] {
+  --hx-frame: var(--hx-frame-private);
+  --toolbar-field-background-color: var(--hx-private-url) !important;
+  --toolbar-field-border-color: var(--hx-private-ring) !important;
+}
+
+/* ---------- Frame ---------- */
+
+:root[hexline] #navigator-toolbox {
+  position: relative;
+  z-index: 5;
+}
+
+:root[hexline] #navigator-toolbox,
+:root[hexline] #nav-bar,
+:root[hexline] #browser,
+:root[hexline] #sidebar-main,
+:root[hexline] sidebar-main,
+:root[hexline] #sidebar-container,
+:root[hexline] #tabbrowser-tabbox,
+:root[hexline] #tabbrowser-tabpanels {
+  background: var(--hx-frame) !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--hx-text);
+}
+
+/* The page sits in a card: 8px of frame on the right and bottom, radius 10, a 1px hairline ring. */
+:root[hexline]:not([inDOMFullscreen]) #tabbrowser-tabbox {
+  margin: 0 8px 8px 0 !important;
+  border-radius: 10px !important;
+  overflow: clip !important;
+  box-shadow: 0 0 0 1px var(--hx-line-2) !important;
+  outline: none !important;
+}
+
+:root[hexline] .browserStack {
+  margin: 0 !important;
+}
+
+:root[hexline] .browserStack > browser {
+  border-radius: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+:root[hexline] #sidebar-launcher-splitter {
+  border: 0 !important;
+  background: transparent !important;
+  width: 4px !important;
+  margin-inline-start: -4px !important;
+}
+
+/* ---------- Top bar (nav-bar): sidebar header on the left, window title and tools over the page ---------- */
+
+:root[hexline] #nav-bar {
+  height: var(--hx-top-h) !important;
+  min-height: var(--hx-top-h) !important;
+  padding: 0 !important;
+}
+
+:root[hexline] #nav-bar-customization-target {
+  padding-inline-start: 10px !important;
+  gap: 2px;
+}
+
+:root[hexline] #nav-bar .toolbarbutton-1,
+:root[hexline] #nav-bar toolbaritem.unified-extensions-item .toolbarbutton-1 {
+  padding: 0 !important;
+  margin: 0 !important;
+  --toolbarbutton-inner-padding: 6px;
+}
+
+:root[hexline] #nav-bar .toolbarbutton-1 > .toolbarbutton-icon,
+:root[hexline] #nav-bar .toolbarbutton-1 > .toolbarbutton-badge-stack {
+  width: 28px !important;
+  height: 28px !important;
+  padding: 6px !important;
+  border-radius: 7px !important;
+}
+
+:root[hexline] #nav-bar .toolbarbutton-1 {
+  color: var(--hx-icon) !important;
+  fill: var(--hx-icon) !important;
+}
+
+:root[hexline] #nav-bar .toolbarbutton-1:not([disabled]):hover {
+  color: var(--hx-text) !important;
+  fill: var(--hx-text) !important;
+}
+
+:root[hexline] #nav-bar .toolbarbutton-1[disabled] {
+  opacity: 1 !important;
+  color: var(--hx-disabled) !important;
+  fill: var(--hx-disabled) !important;
+}
+
+/* Sidebar header row (x 10..244): sidebar toggle at the left, back / forward / reload at the right. */
+:root[hexline] #sidebar-button { order: -10; }
+:root[hexline] #back-button { order: -9; margin-inline-start: auto !important; }
+:root[hexline] #forward-button { order: -8; }
+:root[hexline] #stop-reload-button { order: -7; }
+
+:root[hexline] #nav-bar-customization-target > :is(#sidebar-button, #back-button, #forward-button, #stop-reload-button) {
+  flex: none;
+}
+
+/* The four header buttons take exactly the sidebar column: 252 - 10 (left pad) - 8 (right pad). */
+:root[hexline] #hexline-sidebar-head {
+  order: -11;
+  display: none;
+}
+
+:root[hexline] #nav-bar-customization-target > #sidebar-button {
+  margin-inline-end: calc(var(--hx-side-w) - 10px - 8px - 4 * 28px - 3 * 2px) !important;
+}
+
+/* Springs and buttons the design doesn't have. uBlock Origin and Dark Reader stay in the extensions panel. */
+:root[hexline] #nav-bar :is(#ublock0_raymondhill_net-browser-action, #addon_darkreader_org-browser-action) {
+  display: none !important;
+}
+
+:root[hexline] #nav-bar :is(toolbarspring, #vertical-spacer, #fxa-toolbar-menu-button, #alltabs-button, #firefox-view-button) {
+  display: none !important;
+}
+
+/* The window title starts the top bar over the page (x 262). */
+:root[hexline] #hexline-window-title {
+  order: -6;
+  align-self: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 0 0 18px !important;
+  font-size: 12px;
+  color: var(--hx-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Toolbar buttons at the right of the top bar, in design order. */
+:root[hexline] #hexline-split-button { order: 15; }
+:root[hexline] #unified-extensions-button { order: 20; }
+:root[hexline] #downloads-button { order: 30; }
+
+:root[hexline] #downloads-button {
+  display: flex !important;
+}
+
+:root[hexline] #PanelUI-button {
+  order: 40;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+:root[hexline] #PanelUI-button::after {
+  content: "";
+  width: 1px;
+  height: 18px;
+  margin: auto 6px;
+  background: var(--hx-line-2);
+}
+
+:root[hexline] #PanelUI-menu-button {
+  padding: 0 !important;
+}
+
+/* Window controls: 40 x 28, square, 8px from the window's right edge. */
+:root[hexline] .titlebar-buttonbox-container {
+  order: 50;
+  align-items: center !important;
+  margin-inline-end: 8px !important;
+}
+
+:root[hexline] .titlebar-button {
+  width: 40px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  color: var(--hx-icon) !important;
+  fill: var(--hx-icon) !important;
+  background: transparent !important;
+}
+
+:root[hexline] .titlebar-button:hover {
+  background: var(--hx-hover) !important;
+  color: var(--hx-text) !important;
+  fill: var(--hx-text) !important;
+}
+
+:root[hexline] .titlebar-close:hover {
+  background: #c42b1c !important;
+  color: #fff !important;
+  fill: #fff !important;
+}
+
+:root[hexline] .titlebar-button > .toolbarbutton-icon {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+/* ---------- Address field, in the sidebar under the header row ---------- */
+
+:root[hexline]:has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) #urlbar-container {
+  position: fixed !important;
+  inset-inline-start: 10px;
+  top: calc(var(--hx-top-h) + 6px);
+  width: calc(var(--hx-side-w) - 18px) !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 36px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 3;
+}
+
+:root[hexline] #urlbar {
+  --urlbar-height: 36px !important;
+  --urlbar-toolbar-height: 36px !important;
+  --urlbar-min-height: 36px !important;
+  font-size: 13px !important;
+}
+
+:root[hexline] #urlbar > .urlbar-background {
+  border-radius: 9px !important;
+  background: var(--toolbar-field-background-color) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--toolbar-field-border-color) !important;
+  outline: none !important;
+}
+
+:root[hexline] #urlbar[focused] > .urlbar-background {
+  box-shadow: inset 0 0 0 1px var(--hx-accent) !important;
+}
+
+:root[hexline] #urlbar .urlbar-input-container {
+  padding-inline: 6px 4px !important;
+}
+
+:root[hexline] #urlbar .urlbar-input {
+  color: var(--hx-text) !important;
+}
+
+:root[hexline] #urlbar .urlbar-input::placeholder {
+  color: var(--hx-text) !important;
+  opacity: 1 !important;
+}
+
+/* Only the host stands out; the rest of the address is faint. */
+:root[hexline] #urlbar .urlbar-input-box {
+  --urlbar-box-text-color: var(--hx-faint);
+}
+
+:root[hexline] #urlbar #identity-icon-box,
+:root[hexline] #urlbar #trust-icon-container,
+:root[hexline] #urlbar #tracking-protection-icon-container {
+  border-radius: 7px !important;
+}
+
+:root[hexline] #urlbar #trust-icon-container.secure {
+  color: var(--hx-green) !important;
+  fill: var(--hx-green) !important;
+}
+
+/* The design's field is just the site button, the address, reader view and the star. */
+:root[hexline] #urlbar .searchmode-switcher:not([searchmode]) {
+  display: none !important;
+}
+
+/* Keep page actions to reader view and the bookmark star, like the design. */
+:root[hexline] #urlbar #page-action-buttons > :not(#reader-mode-button, #star-button-box) {
+  display: none !important;
+}
+
+:root[hexline] #star-button[starred] {
+  fill: var(--hx-accent-text) !important;
+}
+
+/* ---------- Sidebar (tabs) ---------- */
+
+:root[hexline] sidebar-main {
+  width: var(--hx-side-w) !important;
+  min-width: var(--hx-side-w) !important;
+  max-width: var(--hx-side-w) !important;
+}
+
+/* Room for the address field (36) + the 10px gap above the tabs. */
+:root[hexline]:has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) sidebar-main {
+  padding-top: 52px !important;
+}
+
+:root[hexline] #vertical-tabs {
+  padding: 0 8px 0 10px !important;
+}
+
+:root[hexline] #tabbrowser-tabs[orient="vertical"] {
+  --tab-inner-inline-margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+:root[hexline] #drag-to-pin-promo-card {
+  display: none !important;
+}
+
+/* Essentials: pinned tabs as a 4-column grid of 54 x 44 tiles. */
+:root[hexline] #pinned-tabs-container[orient="vertical"] {
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  min-height: 44px !important;
+}
+
+:root[hexline] #pinned-tabs-container[orient="vertical"]::part(items-wrapper) {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+  grid-auto-rows: 44px !important;
+  gap: 6px !important;
+  padding: 0 !important;
+}
+
+:root[hexline] #pinned-tabs-container .tabbrowser-tab {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+:root[hexline] #pinned-tabs-container .tab-background {
+  margin: 0 !important;
+  border-radius: 10px !important;
+  background: var(--hx-pop) !important;
+  box-shadow: inset 0 0 0 1px var(--hx-line-2) !important;
+  outline: none !important;
+}
+
+:root[hexline] #pinned-tabs-container .tabbrowser-tab:hover .tab-background {
+  background: var(--hx-hover) !important;
+}
+
+:root[hexline] #pinned-tabs-container .tabbrowser-tab[selected] .tab-background {
+  background: var(--hx-tab-active) !important;
+  box-shadow: inset 0 0 0 1px var(--hx-line-3), 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+}
+
+:root[hexline] #pinned-tabs-container .tab-content {
+  justify-content: center !important;
+  padding: 0 !important;
+}
+
+:root[hexline] #pinned-tabs-container .tab-label-container,
+:root[hexline] #pinned-tabs-container .tab-close-button {
+  display: none !important;
+}
+
+:root[hexline] #pinned-tabs-container .tab-icon-image,
+:root[hexline] #pinned-tabs-container .tab-throbber {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* Unread / attention dot on a tile. */
+:root[hexline] #pinned-tabs-container .tabbrowser-tab:is([attention], [titlechanged]) .tab-content::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 7px;
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--hx-accent);
+  box-shadow: 0 0 0 2px var(--hx-frame);
+}
+
+/* Tab rows: 34px, radius 8, 10px inset, 10px gap between icon and title. */
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab:not([pinned]) {
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  margin: 0 0 1px !important;
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab:not([pinned]) .tab-background {
+  margin: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab:not([pinned]):hover .tab-background {
+  background: var(--hx-tab-hover) !important;
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab:not([pinned]):is([selected], [multiselected]) .tab-background {
+  background: var(--hx-tab-active) !important;
+  box-shadow: inset 0 0 0 1px var(--hx-line-3), 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab:not([pinned]) .tab-content {
+  padding: 0 4px 0 10px !important;
+  gap: 10px;
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox tab-group .tabbrowser-tab .tab-content {
+  padding-inline-start: 24px !important;
+}
+
+:root[hexline] .tabbrowser-tab .tab-icon-image {
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+}
+
+:root[hexline] .tabbrowser-tab .tab-label {
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  color: var(--hx-text-3) !important;
+}
+
+:root[hexline] .tabbrowser-tab[selected] .tab-label {
+  color: var(--hx-text) !important;
+}
+
+:root[hexline] .tabbrowser-tab .tab-audio-button,
+:root[hexline] .tabbrowser-tab .tab-icon-overlay {
+  color: var(--hx-accent-text) !important;
+  fill: var(--hx-accent-text) !important;
+}
+
+/* Close button: 22 x 22, shown on hover and on the active tab. */
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab .tab-close-button {
+  width: 22px !important;
+  height: 22px !important;
+  padding: 5px !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+  color: var(--hx-muted) !important;
+  fill: var(--hx-muted) !important;
+  opacity: 0;
+  display: flex !important;
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab:is(:hover, [selected]) .tab-close-button {
+  opacity: 1;
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab .tab-close-button:hover {
+  background: var(--hx-hover) !important;
+  color: var(--hx-text) !important;
+  fill: var(--hx-text) !important;
+}
+
+/* Grouped tabs: a 2px bar in the group colour at x 13. */
+:root[hexline] tab-group .tabbrowser-tab .tab-content::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 13px;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--tab-group-color);
+  opacity: 0.6;
+}
+
+:root[hexline] tab-group .tab-group-line {
+  display: none !important;
+}
+
+/* Group header: chevron, 8px colour square, name, count. */
+:root[hexline] tab-group > .tab-group-label-container {
+  height: 30px !important;
+  margin-top: 4px !important;
+  padding: 0 8px !important;
+}
+
+:root[hexline] tab-group .tab-group-label {
+  background: transparent !important;
+  color: var(--hx-text-3) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 0 0 0 20px !important;
+  border-radius: 6px !important;
+  outline: none !important;
+  min-height: 30px !important;
+  position: relative;
+  text-align: start !important;
+}
+
+:root[hexline] tab-group .tab-group-label::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6b76' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / 12px no-repeat;
+}
+
+:root[hexline] tab-group[collapsed] .tab-group-label::before {
+  transform: rotate(-90deg);
+}
+
+:root[hexline] tab-group .tab-group-label::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 16px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 3px;
+  background: var(--tab-group-color);
+}
+
+:root[hexline] tab-group .tab-group-label {
+  padding-inline-start: 32px !important;
+}
+
+/* New tab sits above the tabs, after a hairline (the design's separator). */
+:root[hexline] #tabbrowser-arrowscrollbox-periphery {
+  order: -1;
+  margin: 0 0 1px !important;
+  padding: 0 !important;
+  border-top: 0 !important;
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox-periphery::before {
+  display: none !important;
+}
+
+:root[hexline] #vertical-tabs-newtab-button {
+  height: 34px !important;
+  min-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  color: var(--hx-icon) !important;
+  fill: var(--hx-icon) !important;
+  font-size: 13px !important;
+  gap: 10px;
+  background: transparent !important;
+}
+
+:root[hexline] #vertical-tabs-newtab-button:hover {
+  background: var(--hx-tab-hover) !important;
+}
+
+:root[hexline] #vertical-tabs-newtab-button > .toolbarbutton-icon {
+  width: 15px !important;
+  height: 15px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+:root[hexline] #vertical-tabs-newtab-button > .toolbarbutton-text {
+  display: flex !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+}
+
+/* ---------- Sidebar bottom bar (added by HexlineChrome) ---------- */
+
+:root[hexline] #hexline-sidebar-bottom {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 8px 10px 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hx-line-1);
+}
+
+:root[hexline] #hexline-sidebar-bottom > .hexline-spacer {
+  flex: 1;
+}
+
+:root[hexline] .hexline-ib {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hx-icon);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 13px var(--hx-font);
+  transition: background-color 120ms, color 120ms;
+}
+
+:root[hexline] .hexline-ib:hover {
+  background: var(--hx-hover);
+  color: var(--hx-text);
+}
+
+:root[hexline] .hexline-ib > svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Menus and panels ---------- */
+
+:root[hexline] menupopup,
+:root[hexline] panel {
+  --panel-background: var(--hx-pop) !important;
+  --panel-color: var(--hx-text) !important;
+  --panel-border-color: var(--hx-line-3) !important;
+  --panel-border-radius: 12px !important;
+  --panel-padding: 6px !important;
+  --panel-shadow: 0 24px 60px rgba(0, 0, 0, 0.55) !important;
+  --menuitem-hover-background-color: var(--hx-accent-soft) !important;
+  --menuitem-border-radius: 7px !important;
+  --menuitem-padding: 0 10px !important;
+  --menu-background-color: var(--hx-pop) !important;
+  --menu-color: var(--hx-text) !important;
+  --menu-border-color: var(--hx-line-3) !important;
+  --menuitem-min-height: 34px !important;
+  font-family: var(--hx-font) !important;
+  font-size: 13px !important;
+}
+
+:root[hexline] menupopup > menuitem,
+:root[hexline] menupopup > menu {
+  min-height: 34px !important;
+  border-radius: 7px !important;
+}
+
+:root[hexline] menupopup > menuitem[_moz-menuactive],
+:root[hexline] menupopup > menu[_moz-menuactive] {
+  background-color: var(--hx-accent-soft) !important;
+  color: var(--hx-text) !important;
+}
+
+:root[hexline] menupopup > menuseparator {
+  margin: 5px 6px !important;
+  border-color: var(--hx-line-3) !important;
+}
+
+:root[hexline] .menu-accel,
+:root[hexline] .menu-accel-container {
+  font-family: var(--hx-mono) !important;
+  font-size: 10px !important;
+  color: var(--hx-faint) !important;
+  text-transform: uppercase;
+}
+
+:root[hexline] .subviewbutton {
+  min-height: 34px !important;
+  border-radius: 7px !important;
+  padding: 0 10px !important;
+  margin: 0 !important;
+  font-size: 13px !important;
+}
+
+:root[hexline] .subviewbutton:not([disabled]):hover {
+  background-color: var(--hx-accent-soft) !important;
+}
+
+:root[hexline] .subviewbutton > .toolbarbutton-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--hx-icon);
+  fill: var(--hx-icon);
+}
+
+:root[hexline] .panel-subview-body {
+  padding: 6px !important;
+}
+
+:root[hexline] toolbarseparator {
+  border-color: var(--hx-line-3) !important;
+  margin: 5px 6px !important;
+}
+
+/* Tooltips */
+:root[hexline] tooltip {
+  appearance: none !important;
+  background: var(--hx-pop) !important;
+  color: var(--hx-text) !important;
+  border: 1px solid var(--hx-line-3) !important;
+  border-radius: 6px !important;
+  font: 12px var(--hx-font) !important;
+  padding: 4px 8px !important;
+}
+
+/* ---------- Design icons (stroked, 24px grid) ---------- */
+
+:root[hexline] #sidebar-button { list-style-image: url("icons/side.svg") !important; }
+:root[hexline] #back-button { list-style-image: url("icons/back.svg") !important; }
+:root[hexline] #forward-button { list-style-image: url("icons/forward.svg") !important; }
+:root[hexline] #reload-button { list-style-image: url("icons/reload.svg") !important; }
+:root[hexline] #stop-button { list-style-image: url("icons/stop.svg") !important; }
+:root[hexline] #hexline-split-button { list-style-image: url("icons/split.svg") !important; }
+:root[hexline] #unified-extensions-button { list-style-image: url("icons/puzzle.svg") !important; }
+:root[hexline] #PanelUI-menu-button { list-style-image: url("icons/menu.svg") !important; }
+:root[hexline] .titlebar-min { list-style-image: url("icons/minimize.svg") !important; }
+:root[hexline] .titlebar-max,
+:root[hexline] .titlebar-restore { list-style-image: url("icons/maximize.svg") !important; }
+:root[hexline] .titlebar-close { list-style-image: url("icons/close.svg") !important; }
+:root[hexline] .titlebar-max > .toolbarbutton-icon,
+:root[hexline] .titlebar-restore > .toolbarbutton-icon { width: 12px !important; height: 12px !important; }
+
+:root[hexline] #downloads-button:not([progress]) #downloads-indicator-icon {
+  list-style-image: url("icons/download.svg") !important;
+}
+
+/* Back and forward are 16px in the design, the rest 15px. */
+:root[hexline] :is(#back-button, #forward-button) > .toolbarbutton-icon { padding: 6px !important; }
+
+:root[hexline] #star-button { list-style-image: url("icons/star.svg") !important; }
+:root[hexline] #star-button[starred] {
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23a994ff'%3E%3Cpath d='M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z'/%3E%3C/svg%3E") !important;
+}
+:root[hexline] #reader-mode-button > .urlbar-icon { list-style-image: url("icons/reader.svg") !important; }
+
+:root[hexline] #sidebar-button[checked] > .toolbarbutton-badge-stack,
+:root[hexline] #sidebar-button[checked] > .toolbarbutton-icon {
+  background: transparent !important;
+}

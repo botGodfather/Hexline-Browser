@@ -1,0 +1,86 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// The extensions built into Hexline Browser (browser/components/hexline/addons):
+// - uBlock Origin blocks ads and is always on. It can't be removed, and if anything turns it off it is turned back on.
+// - Dark Reader is "Force dark pages". It follows the hexline.forceDark.enabled pref (Settings > Appearance).
+
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
+});
+
+export const UBLOCK_ID = "uBlock0@raymondhill.net";
+export const DARK_READER_ID = "addon@darkreader.org";
+export const FORCE_DARK_PREF = "hexline.forceDark.enabled";
+
+export const HexlineExtensions = {
+  _started: false,
+
+  init() {
+    if (this._started) {
+      return;
+    }
+    this._started = true;
+    Services.prefs.addObserver(FORCE_DARK_PREF, () => this.syncForceDark());
+    lazy.AddonManager.addAddonListener({
+      onDisabled: addon => {
+        if (addon.id === UBLOCK_ID) {
+          this.keepAdBlockerOn();
+        } else if (addon.id === DARK_READER_ID) {
+          // Turned off some other way (an extension, about:config tinkering): the setting follows.
+          this._setPrefQuietly(false);
+        }
+      },
+      onEnabled: addon => {
+        if (addon.id === DARK_READER_ID) {
+          this._setPrefQuietly(true);
+        }
+      },
+    });
+    lazy.AddonManager.readyPromise.then(async () => {
+      this.keepAdBlockerOn();
+      try {
+        await this.installDarkReader();
+      } catch (e) {
+        console.error("Hexline: installing the built-in Dark Reader failed", e);
+      }
+      this.syncForceDark();
+    });
+  },
+
+  // Dark Reader ships in resource://hexline-addons/dark-reader/ and is installed as an ordinary built-in add-on
+  // (like the built-in themes): it can be turned off, but not removed. Same version again is a no-op.
+  async installDarkReader() {
+    let base = "resource://hexline-addons/dark-reader/";
+    let manifest = JSON.parse(Cu.readUTF8URI(Services.io.newURI(base + "manifest.json")));
+    await lazy.AddonManager.maybeInstallBuiltinAddon(DARK_READER_ID, manifest.version, base);
+  },
+
+  _setPrefQuietly(value) {
+    if (Services.prefs.getBoolPref(FORCE_DARK_PREF, true) !== value) {
+      Services.prefs.setBoolPref(FORCE_DARK_PREF, value);
+    }
+  },
+
+  async keepAdBlockerOn() {
+    let addon = await lazy.AddonManager.getAddonByID(UBLOCK_ID);
+    if (addon?.userDisabled) {
+      await addon.enable();
+    }
+  },
+
+  async syncForceDark() {
+    let wanted = Services.prefs.getBoolPref(FORCE_DARK_PREF, true);
+    let addon = await lazy.AddonManager.getAddonByID(DARK_READER_ID);
+    if (!addon) {
+      return;
+    }
+    if (wanted && addon.userDisabled) {
+      await addon.enable();
+    } else if (!wanted && !addon.userDisabled) {
+      await addon.disable();
+    }
+  },
+};

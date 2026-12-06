@@ -1,0 +1,9 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1398" height="840" fill="none" preserveAspectRatio="xMaxYMax slice" viewBox="0 0 1398 840">
+  <path d="M1222.98 455.6Q1250 440 1277.02 455.6L1448.15 554.4Q1475.17 570 1475.17 601.2L1475.17 798.8Q1475.17 830 1448.15 845.6L1277.02 944.4Q1250 960 1222.98 944.4L1051.85 845.6Q1024.83 830 1024.83 798.8L1024.83 601.2Q1024.83 570 1051.85 554.4Z" stroke="#ab8eff" stroke-opacity="0.22" stroke-width="10"/>
+  <path d="M1034.41 649Q1050 640 1065.59 649L1164.32 706Q1179.9 715 1179.9 733L1179.9 847Q1179.9 865 1164.32 874L1065.59 931Q1050 940 1034.41 931L935.68 874Q920.1 865 920.1 847L920.1 733Q920.1 715 935.68 706Z" stroke="#ab8eff" stroke-opacity="0.16" stroke-width="10"/>
+  <path d="M1318.57 326.6Q1330 320 1341.43 326.6L1413.83 368.4Q1425.26 375 1425.26 388.2L1425.26 471.8Q1425.26 485 1413.83 491.6L1341.43 533.4Q1330 540 1318.57 533.4L1246.17 491.6Q1234.74 485 1234.74 471.8L1234.74 388.2Q1234.74 375 1246.17 368.4Z" stroke="#ab8eff" stroke-opacity="0.12" stroke-width="10"/>
+  <path d="M922.73 574.2Q930 570 937.27 574.2L983.35 600.8Q990.62 605 990.62 613.4L990.62 666.6Q990.62 675 983.35 679.2L937.27 705.8Q930 710 922.73 705.8L876.65 679.2Q869.38 675 869.38 666.6L869.38 613.4Q869.38 605 876.65 600.8Z" stroke="#ab8eff" stroke-opacity="0.1" stroke-width="10"/>
+</svg>

@@ -1,0 +1,143 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Hexline extensions catalog (catalog.mjs), in about:addons. Loaded by aboutaddons.html for the whole page. */
+
+/* "Find more add-ons" searches Mozilla's add-on site; the catalog replaces it. */
+addon-page-header .main-search {
+  display: none !important;
+}
+
+hexline-catalog {
+  --hexline-violet: #6d4aff;
+  --hexline-violet-soft: color-mix(in srgb, var(--hexline-violet) 18%, transparent);
+  display: block;
+  max-width: 880px;
+}
+
+.hexline-catalog-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-block: 8px 28px;
+}
+
+.hexline-catalog-logo {
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+
+.hexline-catalog-header h1 {
+  margin: 0 0 4px;
+  font-size: var(--font-size-xxlarge, 1.6em);
+  font-weight: var(--font-weight-bold, 600);
+}
+
+.hexline-catalog-header p {
+  margin: 0;
+  color: var(--text-color-deemphasized);
+}
+
+.hexline-catalog-section {
+  margin-block-end: 28px;
+}
+
+.hexline-catalog-section h2 {
+  font-size: var(--font-size-large, 1.15em);
+  font-weight: var(--font-weight-bold, 600);
+  margin: 0 0 12px;
+}
+
+.hexline-catalog-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.hexline-catalog-card {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--border-radius-large, 8px);
+  background: var(--card-background-color, var(--background-color-box));
+  box-shadow: var(--card-box-shadow, 0 1px 4px rgb(0 0 0 / 0.2));
+  border: 1px solid var(--card-border-color, transparent);
+}
+
+.hexline-catalog-card.builtin {
+  border-color: var(--hexline-violet-soft);
+}
+
+.hexline-catalog-icon {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.hexline-catalog-text h3 {
+  margin: 0 0 4px;
+  font-size: 1.05em;
+  font-weight: var(--font-weight-bold, 600);
+}
+
+.hexline-catalog-text p {
+  margin: 0;
+  color: var(--text-color-deemphasized);
+  line-height: 1.4;
+}
+
+.hexline-catalog-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.hexline-catalog-action button {
+  margin: 0;
+  min-width: 96px;
+}
+
+.hexline-catalog-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: var(--font-weight-bold, 600);
+  color: var(--hexline-violet);
+  background: var(--hexline-violet-soft);
+  white-space: nowrap;
+}
+
+@media (prefers-color-scheme: dark) {
+  .hexline-catalog-badge {
+    color: #c4b5ff;
+  }
+}
+
+.hexline-catalog-badge.installed {
+  color: var(--text-color);
+  background: var(--background-color-canvas, transparent);
+}
+
+.hexline-catalog-empty,
+.hexline-catalog-footnote {
+  margin: 0;
+  color: var(--text-color-deemphasized);
+}
+
+.hexline-catalog-footnote {
+  font-size: 0.9em;
+}
+
+@media (max-width: 600px) {
+  .hexline-catalog-card {
+    grid-template-columns: 40px 1fr;
+  }
+  .hexline-catalog-action {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}

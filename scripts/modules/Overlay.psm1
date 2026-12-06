@@ -3,6 +3,7 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'Source.psm1')
+Import-Module (Join-Path $PSScriptRoot 'Features.psm1')
 
 function Invoke-GitApply([string]$SourceDir, [string]$Patch, [string[]]$Extra = @()) {
     $ErrorActionPreference = 'Continue'
@@ -59,6 +60,7 @@ function Invoke-Overlay {
 
     Copy-Folder (Join-Path $RepoRoot 'branding\hexline') (Join-Path $SourceDir 'browser\branding\hexline')
     Copy-Folder (Join-Path $RepoRoot 'themes\hexline') (Join-Path $SourceDir 'browser\themes\addons\hexline')
+    Add-HexlineComponents -SourceDir $SourceDir -RepoRoot $RepoRoot
     $certs = Join-Path $RepoRoot 'updater-certs'
     if (Test-Path $certs) {
         Get-ChildItem -Path $certs -Filter '*.der' -File | Copy-Item -Destination (Join-Path $SourceDir 'toolkit\mozapps\update\updater') -Force
