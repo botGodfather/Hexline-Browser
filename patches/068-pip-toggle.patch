@@ -1,24 +1,21 @@
 --- a/toolkit/themes/shared/media/pipToggle.css
 +++ b/toolkit/themes/shared/media/pipToggle.css
-@@ -397,3 +397,58 @@
+@@ -397,3 +397,55 @@
  .pip-wrapper.experiment:not([policy="hidden"]):focus-visible > .pip-expanded {
    box-shadow: 0 0 10px rgba(0, 96, 223, 0.9);
  }
 +
 +/* HEXLINE BROWSER - PIP STYLING
 + * The Picture-in-Picture button on videos in the Hexline design: a 32px dark rounded square with a hairline ring and a
-+ * violet stroked icon (the design's floating controls), in the top corner of the video unless a site needs it
-+ * elsewhere (a policy). Always the small button; the "Pop out this video" label is never shown. */
++ * violet stroked icon (the design's floating controls). Firefox's own place for it (the right edge, below the middle,
++ * or where a site's policy puts it), away from sites' corner buttons. Always the small button; the "Pop out this
++ * video" label is never shown. */
 +
 +.pip-wrapper {
 +  --pip-icon-size: 16px;
 +  --pip-toggle-margin: 8px;
 +  --pip-toggle-distanceFromVideoEdge: 12px;
 +  --pip-border-radius-toggle: 8px;
-+}
-+
-+.pip-wrapper:not([policy]) {
-+  top: 12px;
 +}
 +
 +.pip-wrapper > .pip-expanded {
