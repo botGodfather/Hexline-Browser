@@ -114,14 +114,16 @@
 .hx-fc-vt-head { display: flex; align-items: center; gap: 10px; }
 .hx-fc-vt-title { font-size: 16px; }
 .hx-fc-vt-step { font-size: 11px; color: var(--hx-muted); white-space: nowrap; }
+/* Design grid 160px 1fr 1fr 70px 130px: fixed-size tracks are sized before the fr ones, so the map column is 160px
+   whenever there is room and only shrinks (to 80px) on a narrow card. */
 .hx-fc-vt-cols, .hx-fc-vt-row { display: grid; gap: 16px; align-items: center;
-  grid-template-columns: minmax(80px, 160px) minmax(0, 1fr) minmax(0, 1fr) 56px 130px; }
+  grid-template-columns: minmax(80px, 160px) minmax(0, 1fr) minmax(0, 1fr) 70px 130px; }
 .hx-fc-vt-col { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hx-fc-vt-table { border-bottom: 1px solid var(--hx-line); }
 .hx-fc-vt-row { min-height: 52px; border-top: 1px solid var(--hx-line); }
-.hx-fc-vt-closed { opacity: 0.4; }
+.hx-fc-vt-banned { opacity: 0.4; }
 .hx-fc-vt-map { font-size: 14px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hx-fc-vt-closed .hx-fc-vt-map { text-decoration: line-through; }
+.hx-fc-vt-banned .hx-fc-vt-map { text-decoration: line-through; }
 .hx-fc-vt-rate { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .hx-fc-vt-track { flex: 0 1 120px; min-width: 32px; height: 6px; border-radius: 9999px; background: var(--hx-ring); overflow: hidden; }
 .hx-fc-vt-fill { display: block; height: 100%; background: var(--hx-muted); }

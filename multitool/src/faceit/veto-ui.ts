@@ -38,7 +38,7 @@ function rateCell(rate: number | null, matches: number, ours: boolean): HTMLElem
 }
 
 function rowEl(r: VetoRowView): HTMLElement {
-  const row = h('div', `vt-row${r.state === 'open' ? '' : ' vt-closed'}`);
+  const row = h('div', `vt-row${r.state === 'banned' ? ' vt-banned' : ''}`);
   const tag = h('span', 'vt-tagcell');
   if (r.tag === 'pick') tag.append(h('span', 'vt-tag vt-tag-pick mono', 'SUGGEST PICK'));
   else if (r.tag === 'ban') tag.append(h('span', 'vt-tag vt-tag-ban mono', 'SUGGEST BAN'));

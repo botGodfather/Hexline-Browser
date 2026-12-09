@@ -261,7 +261,7 @@ function hintOf(f: Element): string {
 
 /** Every chat panel on the page: message logs, live regions, and around each chat input (fields and contenteditable
  *  boxes) the panel holding it (the nearest ancestor with a message log, else a few levels up). */
-function chatRoots(root: HTMLElement): Element[] {
+export function chatRoots(root: HTMLElement): Element[] {
   const out: Element[] = Array.from(root.querySelectorAll('[role="log"], [aria-live]:not([aria-live="off"])'));
   for (const f of Array.from(root.querySelectorAll(CHAT_INPUTS))) {
     if (isOurNode(f) || !/message|chat|team/i.test(hintOf(f))) continue;

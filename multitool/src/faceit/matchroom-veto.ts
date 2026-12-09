@@ -1,9 +1,11 @@
-// Puts the map vote card beside Faceit's own vote list: the smallest page element holding the pool's map names
-// (whole words, not ours), or one of its near ancestors when that is too narrow. Never above the page chrome, never the
-// page root or main. Returns false when there's no such place, so the caller shows the card in the floating panel.
-import { findNameElement } from './dom';
+// Puts the map vote card beside Faceit's own vote list: the smallest page element holding every open map's name (whole
+// words; never our nodes or a chat, so a "Mirage" typed in chat doesn't count), or one of its near ancestors when that
+// is too narrow. Never above the page chrome, never the page root or main. Returns false when there's no such place,
+// so the caller shows the card in the floating panel.
+import { chatRoots, inChat } from './auto';
+import { isOurNode, nameMatch } from './dom';
 import { roomHostAllowed, type MatchInfo } from './matchroom-data';
-import { mapNamesIn, vetoFits } from './veto-data';
+import { mapNamesIn, tightestHolder, vetoFits } from './veto-data';
 
 /** Looking for the list walks the page text, so at most this often. */
 const SCAN_MS = 1500;
@@ -27,14 +29,32 @@ export function vetoPlacer(): VetoPlacer {
   const rejected = new WeakSet<HTMLElement>();
   let lastScan = 0;
 
-  /** Faceit's vote list: the lowest common ancestor of the map name elements, holding every open map's name. */
+  /** Every element whose own text is a map name (or starts with it at a word boundary), per name: page text only. */
+  function nameElements(names: string[]): HTMLElement[][] {
+    const out = names.map((): HTMLElement[] => []);
+    const chats = chatRoots(document.body);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      const text = t.nodeValue ?? '';
+      if (text.trim().length === 0 || text.length > 60) continue;
+      const i = names.findIndex((n) => nameMatch(text, n) !== null);
+      const el = t.parentElement;
+      if (i === -1 || !el || isOurNode(el) || inChat(el, chats)) continue;
+      out[i].push(el);
+    }
+    return out;
+  }
+
+  /** Faceit's vote list: the tightest page element holding a match for every open map's name (at least two). */
   function findList(m: MatchInfo): HTMLElement | null {
-    const names = m.pool.map((p) => p.name);
     const open = m.pool.filter((p) => !m.picked.includes(p.key) && !m.dropped.includes(p.key)).map((p) => p.name);
-    const els = names.map((n) => findNameElement(document.body, n)).filter((e): e is HTMLElement => e !== null);
-    if (els.length < 2) return null;
-    let list: HTMLElement | null = els[0].parentElement;
-    while (list && !els.every((e) => list!.contains(e))) list = list.parentElement;
+    const found = nameElements(m.pool.map((p) => p.name));
+    // Every open map must be on the page. Closed ones are left out (Faceit may hide them, and a stray mention elsewhere
+    // would widen the holder), unless fewer than two maps are open.
+    const openGroups = found.filter((_, i) => open.includes(m.pool[i].name));
+    const groups = open.length >= 2 ? openGroups : found.filter((g) => g.length > 0);
+    if (groups.length < 2) return null;
+    const list = tightestHolder(groups);
     if (!list || list === document.body || list === document.documentElement) return null;
     const text = list.textContent ?? '';
     if (text.length > MAX_LIST_TEXT || mapNamesIn(text, open) < open.length) return null;

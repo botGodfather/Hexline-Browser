@@ -147,3 +147,30 @@ export function mapNamesIn(text: string, names: string[]): number {
 export const MIN_VETO_WIDTH = 600;
 /** Did the vote card get room enough for its grid there? */
 export const vetoFits = (width: number): boolean => Number.isFinite(width) && width >= MIN_VETO_WIDTH;
+
+/** The node shape tightestHolder needs, so it can be tested on a fake tree. */
+export interface HolderNode<T> {
+  readonly parentElement: T | null;
+  readonly textContent: string | null;
+  contains(other: T): boolean;
+}
+
+/** The smallest (least text) ancestor holding at least one candidate of every group: with each map name's matches as
+ *  a group, that's Faceit's vote list, even when a name also shows up elsewhere on the page (chat, headers). Null when
+ *  a group is empty or nothing holds them all. */
+export function tightestHolder<T extends HolderNode<T>>(groups: T[][]): T | null {
+  if (groups.length === 0 || groups.some((g) => g.length === 0)) return null;
+  const seed = groups.reduce((a, b) => (b.length < a.length ? b : a));
+  let best: T | null = null;
+  let bestLen = Infinity;
+  for (const c of seed) {
+    for (let n = c.parentElement; n; n = n.parentElement) {
+      const holder = n;
+      if (!groups.every((g) => g.some((x) => holder.contains(x)))) continue;
+      const len = (n.textContent ?? '').length;
+      if (len < bestLen) { best = n; bestLen = len; }
+      break;
+    }
+  }
+  return best;
+}

@@ -3,6 +3,7 @@ import type { FaceitLifetime, MapStat } from './types';
 import { eloSwing, expectedScore, vetoSuggestion, type Form, type MapRow } from './stats';
 import { levelProgress } from './levels';
 import { eloOf, normaliseMap } from './shared';
+import { entityKey, voteState, type VoteState } from './matchroom-vote';
 
 export { eloOf, fixed, normaliseMap, pct, rearm, retryDelay, MAX_RETRIES, RETRY_MAX_MS, RETRY_MIN_MS } from './shared';
 
@@ -22,7 +23,8 @@ export interface PlayerView {
 }
 export interface Team { name: string; players: RosterPlayer[] }
 export interface MapEntry { key: string; name: string }
-export interface MatchInfo {
+export type { Side } from './matchroom-vote';
+export interface MatchInfo extends VoteState {
   id: string;
   /** Faceit's match state in upper case ("VOTING", "ONGOING", "FINISHED", …), "" when missing. */
   state: string;
@@ -31,17 +33,7 @@ export interface MatchInfo {
   teams: [Team, Team];
   /** The map pool, in Faceit's order. Empty when the payload has none. */
   pool: MapEntry[];
-  /** Normalised keys of picked / dropped maps. */
-  picked: string[];
-  dropped: string[];
-  /** Which team (0 = faction1, 1 = faction2) dropped or picked a map, by map key, where the payload says. */
-  by: Record<string, Side>;
-  /** Whose turn it is in the vote, null when the payload doesn't say. */
-  turn: Side | null;
-  /** What the current turn does, when the payload says; null means a ban (Faceit 5v5 drops until one map is left). */
-  action: 'pick' | null;
 }
-export type Side = 0 | 1;
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Obj) : null);
@@ -72,51 +64,6 @@ function team(v: unknown, fallback: string): Team | null {
   }
   const name = str(t.name) || fallback;
   return { name, players };
-}
-
-const entityKey = (x: unknown): string => {
-  const o = obj(x);
-  return normaliseMap(o ? str(o.guid) || str(o.class_name) || str(o.game_map_id) || str(o.name) : str(x));
-};
-
-/** "faction1"/"faction2", 1/2, or a team's own id → 0/1; anything else null. */
-function sideOf(v: unknown, ids: string[]): Side | null {
-  const o = obj(v);
-  const s = str(o ? o.faction ?? o.side ?? o.id : v).toLowerCase();
-  if (!s) return null;
-  if (s === 'faction1' || s === '1') return 0;
-  if (s === 'faction2' || s === '2') return 1;
-  const i = ids.indexOf(s);
-  return i === -1 ? null : (i as Side);
-}
-
-const DROP = /^(drop|dropped|ban|banned)$/i;
-const PICK = /^(pick|picked|selected)$/i;
-const chooser = (o: Obj | null): unknown => o?.selected_by ?? o?.selectedBy ?? o?.dropped_by ?? o?.picked_by ?? o?.faction;
-
-/** Picked and dropped keys, who chose each, the current turn and action, from the vote object. Unknown parts stay
- *  empty or null. */
-function voteState(vote: Obj | null, ids: string[]): Pick<MatchInfo, 'picked' | 'dropped' | 'by' | 'turn' | 'action'> {
-  const picked = new Set<string>();
-  const dropped = new Set<string>();
-  const by: Record<string, Side> = {};
-  const note = (x: unknown, into: Set<string> | null): void => {
-    const key = entityKey(x);
-    if (!key) return;
-    const o = obj(x);
-    const status = str(o?.status);
-    const set = into ?? (DROP.test(status) ? dropped : PICK.test(status) ? picked : null);
-    if (!set) return;
-    set.add(key);
-    const side = sideOf(chooser(o), ids);
-    if (side !== null) by[key] = side;
-  };
-  for (const e of arr(vote?.entities)) note(e, null);
-  for (const e of arr(vote?.pick)) note(e, picked);
-  for (const f of ['dropped', 'drop', 'banned']) for (const e of arr(vote?.[f])) note(e, dropped);
-  const turnRaw = vote?.current_turn ?? vote?.currentTurn ?? vote?.turn ?? vote?.current_voter;
-  const act = str(vote?.current_action ?? vote?.action).toLowerCase();
-  return { picked: [...picked], dropped: [...dropped], by, turn: sideOf(turnRaw, ids), action: act === 'pick' ? 'pick' : null };
 }
 
 /** Reads the internal `/api/match/v2/match/{id}` reply ({ payload: … }) or a Data API match. Null if unusable. */
