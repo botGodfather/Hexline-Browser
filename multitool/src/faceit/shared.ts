@@ -34,12 +34,14 @@ export function rearm(pendingDue: number | null, now: number, delay: number): bo
 }
 
 /** GET a faceit.com JSON endpoint as the page (same-origin, the user's session). `onError` on any failure (default
- *  null); `onNotFound` on a 404 (default null), so a caller can tell "doesn't exist" from "try again". */
+ *  null); `onNotFound` on a 404 (default null), so a caller can tell "doesn't exist" from "try again"; `onDenied` on a
+ *  401 or 403 (default: `onError`). */
 export async function pageJson(pageFetch: typeof fetch, url: string, onNotFound: unknown = null,
-  onError: unknown = null): Promise<unknown> {
+  onError: unknown = null, onDenied: unknown = onError): Promise<unknown> {
   try {
     const res = await pageFetch(url, { credentials: 'include' });
     if (res.status === 404) return onNotFound;
+    if (res.status === 401 || res.status === 403) return onDenied;
     // Parse in our own compartment, so nothing from the page object graph leaks into ours.
     return res.ok ? JSON.parse(await res.text()) : onError;
   } catch {

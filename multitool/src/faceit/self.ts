@@ -34,10 +34,15 @@ export function parseMe(raw: unknown): { id: string; nickname: string } | null {
 /** Stands for a `sessions/me` request that failed (network, Faceit busy, not JSON): nothing is known then. */
 export const ME_FAILED: unique symbol = Symbol('me failed');
 
-/** What a `sessions/me` answer means: the signed-in user; 'signed-out' when the request worked but names nobody (the
- *  saved account must go, so the popup doesn't show an old one); 'unknown' when the request failed (keep what is saved). */
+/** Stands for a `sessions/me` request refused with 401 or 403: nobody is signed in. */
+export const ME_DENIED: unique symbol = Symbol('me denied');
+
+/** What a `sessions/me` answer means: the signed-in user; 'signed-out' when the request worked but names nobody, or was
+ *  refused (401/403) (the saved account must go, so the popup doesn't show an old one); 'unknown' when the request
+ *  failed otherwise (keep what is saved). */
 export function meOutcome(raw: unknown): { id: string; nickname: string } | 'signed-out' | 'unknown' {
   if (raw === ME_FAILED) return 'unknown';
+  if (raw === ME_DENIED) return 'signed-out';
   return parseMe(raw) ?? 'signed-out';
 }
 

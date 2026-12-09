@@ -10,7 +10,7 @@ import { startMatchRoom } from './matchroom';
 import { clearNotices, showNotice, slowSeconds } from './notices';
 import { startHistory, startProfile } from './profile';
 import { HISTORY_SIZE, loadEloHistory } from './profile-run';
-import { meOutcome, ME_FAILED, selfDue, selfRecord, SELF_KEY, SELF_TRIED_KEY, type FaceitSelf } from './self';
+import { meOutcome, ME_DENIED, ME_FAILED, selfDue, selfRecord, SELF_KEY, SELF_TRIED_KEY, type FaceitSelf } from './self';
 import { pageJson } from './shared';
 
 declare const content: { fetch?: typeof fetch } | undefined;
@@ -65,7 +65,7 @@ async function refreshSelf(): Promise<void> {
     // Counts as tried before anything can fail, so a failure also waits the full time.
     await browser.storage.local.set({ [SELF_TRIED_KEY]: Date.now() });
     const me = meOutcome(await pageJson(pageFetch, 'https://www.faceit.com/api/users/v1/sessions/me', ME_FAILED,
-      ME_FAILED));
+      ME_FAILED, ME_DENIED));
     if (me === 'unknown') return;
     // Signed out: the popup must not keep showing the account that was signed in before.
     if (me === 'signed-out') {
