@@ -34,15 +34,16 @@ export interface FaceitMatch {
   voting?: { map?: { pick?: string[] } };
 }
 
-/** One recent match, with numbers converted from Faceit's strings. */
+/** One recent match, with numbers converted from Faceit's strings.
+ *  A stat Faceit left out is null (not 0), so callers must skip nulls when averaging. */
 export interface RecentMatch {
   matchId: string;
   win: boolean;
-  kills: number;
-  deaths: number;
-  kd: number;
-  adr: number;
-  headshotPct: number;
+  kills: number | null;
+  deaths: number | null;
+  kd: number | null;
+  adr: number | null;
+  headshotPct: number | null;
   map: string;
   createdAt: number;
 }

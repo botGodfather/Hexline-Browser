@@ -16,15 +16,27 @@ export interface FaceitClient {
   match(id: string): Promise<FaceitMatch | null>;
 }
 
-const num = (v: string | undefined): number => { const n = parseFloat(v ?? ''); return Number.isFinite(n) ? n : 0; };
+/** A missing or non-numeric stat is null, never 0, so callers can skip it instead of averaging in a fake zero. */
+const num = (v: string | undefined): number | null => { const n = parseFloat(v ?? ''); return Number.isFinite(n) ? n : null; };
+const validId = (id: string): boolean => /^[A-Za-z0-9-]+$/.test(id);
+const MAX_RETRY_S = 300;
 
 export function createClient(fetchImpl: typeof fetch, now: () => number): FaceitClient {
   const cache = new Map<string, { at: number; data: unknown }>();
+  const inflight = new Map<string, Promise<unknown>>();
   let backoffUntil = 0;
 
-  async function get<T>(path: string, query?: Record<string, string>): Promise<T | null> {
+  function get<T>(path: string, query?: Record<string, string>): Promise<T | null> {
     const qs = query ? new URLSearchParams(query).toString() : '';
     const url = PROXY_BASE + path + (qs ? '?' + qs : '');
+    const pending = inflight.get(url);
+    if (pending) return pending as Promise<T | null>;
+    const p = load<T>(url).finally(() => inflight.delete(url));
+    inflight.set(url, p);
+    return p;
+  }
+
+  async function load<T>(url: string): Promise<T | null> {
     const hit = cache.get(url);
     const t = now();
     const stale = (): T | null => (hit && t - hit.at <= STALE_MS ? (hit.data as T) : null);
@@ -34,11 +46,12 @@ export function createClient(fetchImpl: typeof fetch, now: () => number): Faceit
       const res = await fetchImpl(url, { headers: { 'X-Hexline-Client': 'multitool' } });
       if (res.status === 429) {
         const secs = parseFloat(res.headers.get('Retry-After') ?? '');
-        backoffUntil = t + (Number.isFinite(secs) && secs > 0 ? secs : DEFAULT_RETRY_S) * 1000;
+        backoffUntil = t + Math.min(MAX_RETRY_S, Number.isFinite(secs) && secs > 0 ? secs : DEFAULT_RETRY_S) * 1000;
         return stale();
       }
       if (!res.ok) return stale();
       const data = (await res.json()) as T;
+      for (const [k, v] of cache) if (t - v.at > STALE_MS) cache.delete(k);
       cache.set(url, { at: t, data });
       return data;
     } catch {
@@ -46,21 +59,27 @@ export function createClient(fetchImpl: typeof fetch, now: () => number): Faceit
     }
   }
 
+  const byId = <T>(id: string, rest: string, query?: Record<string, string>): Promise<T | null> =>
+    validId(id) ? get<T>(`players/${id}${rest}`, query) : Promise.resolve(null);
+
   return {
     get,
     player: (nickname) => get<FaceitPlayer>('players', { nickname }),
-    playerById: (id) => get<FaceitPlayer>(`players/${encodeURIComponent(id)}`),
-    lifetime: (id) => get<FaceitLifetime>(`players/${encodeURIComponent(id)}/stats/cs2`),
+    playerById: (id) => byId<FaceitPlayer>(id, ''),
+    lifetime: (id) => byId<FaceitLifetime>(id, '/stats/cs2'),
     async recent(id, n) {
-      const r = await get<FaceitGameStats>(`players/${encodeURIComponent(id)}/games/cs2/stats`, { offset: '0', limit: String(n) });
-      if (!r) return null;
-      return r.items.map(({ stats: s }) => ({
-        matchId: s['Match Id'] ?? '', win: s['Result'] === '1', kills: num(s['Kills']), deaths: num(s['Deaths']),
-        kd: num(s['K/D Ratio']), adr: num(s['ADR']), headshotPct: num(s['Headshots %']), map: s['Map'] ?? '',
-        createdAt: Date.parse(s['Created At'] ?? '') || 0,
-      }));
+      const r = await byId<FaceitGameStats>(id, '/games/cs2/stats', { offset: '0', limit: String(n) });
+      if (!r || !Array.isArray(r.items)) return null;
+      return r.items.map((item) => {
+        const s = item?.stats ?? {};
+        return {
+          matchId: s['Match Id'] ?? '', win: s['Result'] === '1', kills: num(s['Kills']), deaths: num(s['Deaths']),
+          kd: num(s['K/D Ratio']), adr: num(s['ADR']), headshotPct: num(s['Headshots %']), map: s['Map'] ?? '',
+          createdAt: Date.parse(s['Created At'] ?? '') || 0,
+        };
+      });
     },
-    history: (id, n) => get<FaceitHistory>(`players/${encodeURIComponent(id)}/history`, { game: 'cs2', offset: '0', limit: String(n) }),
-    match: (id) => get<FaceitMatch>(`matches/${encodeURIComponent(id)}`),
+    history: (id, n) => byId<FaceitHistory>(id, '/history', { game: 'cs2', offset: '0', limit: String(n) }),
+    match: (id) => (validId(id) ? get<FaceitMatch>(`matches/${id}`) : Promise.resolve(null)),
   };
 }
