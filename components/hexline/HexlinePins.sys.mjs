@@ -25,6 +25,8 @@ const CHROME_ICON = /^(page-icon|cached-favicon):/;
 
 // Normal windows set up by onWindowReady.
 const windows = new Set();
+// Tabs dropped here from another window: reconcile keeps them over this window's own copy of the same pin.
+const adopted = new WeakSet();
 let initialized = false;
 let ready = false;
 // The list as last applied, to tell a pin removed from the list (closed or unpinned everywhere) from a stray pin
@@ -302,12 +304,16 @@ export const HexlinePins = {
     try {
       let pins = pinnedTabs(window);
       let free = pins.slice();
-      // A loaded tab wins over an unloaded copy of the same pin (one dropped here from another window).
+      // For each pin: a loaded tab wins over an unloaded copy, then a tab dropped here from another window wins over
+      // this window's own copy.
+      let rank = t => (t.linkedPanel ? 0 : adopted.has(t) ? 1 : 2);
       let tabs = list.map(pin => {
-        let i = free.findIndex(t => t.linkedPanel && pinUrl(t) === pin.url);
-        if (i < 0) {
-          i = free.findIndex(t => pinUrl(t) === pin.url);
-        }
+        let i = -1;
+        free.forEach((t, j) => {
+          if (pinUrl(t) === pin.url && (i < 0 || rank(t) < rank(free[i]))) {
+            i = j;
+          }
+        });
         return i < 0 ? null : free.splice(i, 1)[0];
       });
       let matched = new Set(tabs.filter(Boolean).map(t => pinUrl(t)));
@@ -433,13 +439,11 @@ export const HexlinePins = {
         } else if (newTab && !intoPins && newTab.pinned) {
           gBrowser.unpinTab(newTab);
         }
-        // The dropped tab (with its history) replaces this window's unloaded copy of the same pin.
-        if (newTab?.pinned && url) {
-          for (let t of pinnedTabs(window)) {
-            if (t !== newTab && !t.linkedPanel && !t.selected && pinUrl(t) === url) {
-              gBrowser.removeTab(t, { animate: false, skipPermitUnload: true });
-            }
-          }
+        // The dropped tab (with its history) replaces this window's unloaded copy of the same pin, but only in the
+        // reconcile below: while several tabs are dropped, Firefox places each one by index against the tabs as they
+        // were, and removing a tab now would put the next one past the pins (unpinned) and shift the selection.
+        if (newTab) {
+          adopted.add(newTab);
         }
       } finally {
         HexlinePins.isMirroring = wasMirroring;
