@@ -1,6 +1,8 @@
 // Player profile (card, match list and last-30 stats) and match history (Elo won or lost per match row).
 import { isOurNode } from './dom';
-import { historyEloDeltas, matchIdFromHref, profileStats, unknownIds, type EloRow, type ProfileStats } from './profile-data';
+import {
+  historyEloDeltas, historyShort, matchIdFromHref, profileStats, unknownIds, type EloRow, type ProfileStats,
+} from './profile-data';
 import { HISTORY_MAX, HISTORY_SIZE, loadEloHistory, lookupPlayer, nameElement, runner, type ProfileDeps } from './profile-run';
 import { deltaChip, profileView } from './profile-ui';
 import { eloOf } from './shared';
@@ -16,11 +18,14 @@ const QUIET_SCAN_MS = 5000;
 /** Ask for more Elo history (rows on the page it doesn't cover yet) at most this often. */
 const MORE_HISTORY_MS = 10_000;
 const RECENT_MATCHES = 30;
+const WEEK_MS = 7 * 86_400_000;
 
 /** Starts the profile card for one player. Returns a function that stops it and removes everything it added. */
 export function startProfile(nickname: string, deps: ProfileDeps): () => void {
   let playerId: string | null = null;
   let elo: number | null = null;
+  /** When the player (and so `elo`) was fetched. */
+  let eloAt = 0;
   let playerFailed = false;
   let recent: RecentMatch[] | null = null;
   let stats: ProfileStats | null = null;
@@ -49,6 +54,7 @@ export function startProfile(nickname: string, deps: ProfileDeps): () => void {
       }
       playerId = l.player.player_id;
       elo = eloOf(l.player.games?.cs2?.faceit_elo);
+      eloAt = Date.now();
       playerFailed = false;
       bump();
     }
@@ -68,8 +74,17 @@ export function startProfile(nickname: string, deps: ProfileDeps): () => void {
     if (hist !== undefined) {
       historyLoaded = true;
       if (hist) history = hist; else again = true;
+      // 7 DAYS needs the Elo before the week began: ask once for the most history the match list route would.
+      if (hist && historyShort(hist, Date.now() - WEEK_MS, HISTORY_SIZE)) void moreHistory(id);
     }
     if (again) r.retry(() => void load());
+    bump();
+  }
+
+  async function moreHistory(id: string): Promise<void> {
+    const rows = await loadEloHistory(deps.pageFetch, id, HISTORY_MAX);
+    if (r.stopped() || !rows || rows.length <= (history?.length ?? 0)) return;
+    history = rows;
     bump();
   }
 
@@ -85,7 +100,7 @@ export function startProfile(nickname: string, deps: ProfileDeps): () => void {
       cardGen = gen;
       return profileView({
         elo, playerLoaded: playerId !== null, failed: playerFailed, stats, statsLoaded, recent, history, historyLoaded,
-        now: Date.now(),
+        eloAt, now: Date.now(),
       });
     };
     if (onPage && card?.isConnected) {
@@ -141,6 +156,8 @@ export function startHistory(nickname: string, deps: ProfileDeps): () => void {
   /** Our chip per match id; a chip the page dropped (row re-rendered) is added again. */
   const chips = new Map<string, HTMLElement>();
   const r = runner(deps.client, render);
+  /** A retry that finds a load already running doesn't start another (nor count as a try). */
+  const again = (): void => r.retry(() => (loading ? false : (void load(), true)));
 
   async function load(): Promise<void> {
     if (loading) return;
@@ -149,13 +166,13 @@ export function startHistory(nickname: string, deps: ProfileDeps): () => void {
       if (!playerId) {
         const l = await lookupPlayer(deps.client, nickname, r.stopped);
         if (r.stopped()) return;
-        if (!l.player) { if (!l.final) r.retry(() => void load()); return; }
+        if (!l.player) { if (!l.final) again(); return; }
         playerId = l.player.player_id;
       }
       const rows = await loadEloHistory(deps.pageFetch, playerId, size);
       if (r.stopped()) return;
       // Failed: keep what we have (no error in the page) and try again later. Empty is final: no matches to chip.
-      if (rows === null) { r.retry(() => void load()); return; }
+      if (rows === null) { again(); return; }
       exhausted = rows.length < size || size >= HISTORY_MAX;
       deltas = historyEloDeltas(rows);
       r.schedule(0);

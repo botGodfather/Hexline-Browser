@@ -22,11 +22,6 @@ function newestFirst(rows: EloRow[]): EloRow[] {
   return rows.length > 0 && rows.every((r) => r.date !== null) ? [...rows].sort((a, b) => b.date! - a.date!) : rows;
 }
 
-/** A newer page of history followed by an older one, each match once, newest first. */
-export function mergeEloRows(newer: EloRow[], older: EloRow[]): EloRow[] {
-  return newestFirst(dedupeEloRows([...newer, ...older]));
-}
-
 /** Elo won or lost in each match. Rows are newest first: delta = elo[i] − elo[i+1]; null when either Elo is missing,
  *  and for the oldest row (nothing to compare with). A repeated match id is the same match listed twice, so it is
  *  dropped before comparing (a match is never compared with itself). */
@@ -82,14 +77,17 @@ export function parseEloHistory(raw: unknown): EloRow[] {
   return newestFirst(rows);
 }
 
-/** Elo gained (+) or lost (−) since `since` (epoch ms): the current Elo (the newest row's when unknown) minus the Elo
- *  after the last match before `since`. 0 when no match was played since then; null when the history doesn't reach
- *  back far enough, or has no dates. */
-export function eloChange(rows: EloRow[], currentElo: number | null, since: number): number | null {
+/** Elo gained (+) or lost (−) since `since` (epoch ms): the current Elo minus the Elo after the last match before
+ *  `since`. The current Elo is the newest row's when `currentElo` is unknown or was fetched (`currentAt`) before that
+ *  match. 0 when no match was played since then; null when the history doesn't reach back far enough, has no dates,
+ *  or the baseline match has no Elo (an older row would wrongly count that match as well). */
+export function eloChange(rows: EloRow[], currentElo: number | null, since: number, currentAt?: number): number | null {
   const dated = newestFirst(dedupeEloRows(rows).filter((r) => r.date !== null));
   if (dated.length === 0) return null;
   if (!dated.some((r) => r.date! >= since)) return 0;
-  const now = known(currentElo) ? currentElo : dated[0].elo;
+  const newest = dated[0];
+  const stale = currentAt !== undefined && newest.date! > currentAt && newest.elo !== null;
+  const now = known(currentElo) && !stale ? currentElo : newest.elo;
   const before = dated.find((r) => r.date! < since);
   if (now === null || !before || before.elo === null) return null;
   return Math.round(now - before.elo);
@@ -101,6 +99,11 @@ export function peakElo(rows: EloRow[]): number | null {
   return elos.length === 0 ? null : Math.round(Math.max(...elos));
 }
 
+/** The history came back full (`asked` rows, so more may exist) without a dated row before `since`: worth asking for
+ *  more to find the baseline. */
+export function historyShort(rows: EloRow[], since: number, asked: number): boolean {
+  return asked > 0 && rows.length >= asked && rows.some((r) => r.date !== null) && !rows.some((r) => r.date !== null && r.date < since);
+}
 
 /** The level's Elo range (min, max, and nextMin: the next level's first Elo, the bar's right end) and how far from min
  *  to nextMin the Elo is (0–100, whole numbers); full at level 20 (no max or nextMin). */

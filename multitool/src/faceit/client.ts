@@ -16,9 +16,10 @@ export interface FaceitClient {
   match(id: string): Promise<FaceitMatch | null>;
   /** When the current 429 backoff ends (epoch ms); 0 or past when there is none. */
   retryAt(): number;
-  /** True when the last request for this path (as passed to get, any query) got a 404: the data doesn't exist, so
-   *  retrying is pointless (unlike a null from backoff or a network failure). */
-  notFound(path: string): boolean;
+  /** True when the last request for this path (as passed to get; with `query`, that exact query, else any query)
+   *  got a 404: the data doesn't exist, so retrying is pointless (unlike a null from backoff or a network failure).
+   *  Any other answer or a network failure clears it; a call during backoff (no request) leaves it as it was. */
+  notFound(path: string, query?: Record<string, string>): boolean;
 }
 
 /** A missing or non-numeric stat is null, never 0, so callers can skip it instead of averaging in a fake zero. */
@@ -27,6 +28,10 @@ const num = (v: string | undefined): number | null => { const n = parseFloat(v ?
 const sum = (s: Record<string, string>, keys: string[]): number | null => {
   const vals = keys.map((k) => num(s[k])).filter((n): n is number => n !== null);
   return vals.length === 0 ? null : vals.reduce((a, b) => a + b, 0);
+};
+const urlOf = (path: string, query?: Record<string, string>): string => {
+  const qs = query ? new URLSearchParams(query).toString() : '';
+  return PROXY_BASE + path + (qs ? '?' + qs : '');
 };
 const validId = (id: string): boolean => /^[A-Za-z0-9-]+$/.test(id);
 const MAX_RETRY_S = 300;
@@ -38,16 +43,15 @@ export function createClient(fetchImpl: typeof fetch, now: () => number): Faceit
   let backoffUntil = 0;
 
   function get<T>(path: string, query?: Record<string, string>): Promise<T | null> {
-    const qs = query ? new URLSearchParams(query).toString() : '';
-    const url = PROXY_BASE + path + (qs ? '?' + qs : '');
+    const url = urlOf(path, query);
     const pending = inflight.get(url);
     if (pending) return pending as Promise<T | null>;
-    const p = load<T>(url, path).finally(() => inflight.delete(url));
+    const p = load<T>(url).finally(() => inflight.delete(url));
     inflight.set(url, p);
     return p;
   }
 
-  async function load<T>(url: string, path: string): Promise<T | null> {
+  async function load<T>(url: string): Promise<T | null> {
     const hit = cache.get(url);
     const t = now();
     const stale = (): T | null => (hit && t - hit.at <= STALE_MS ? (hit.data as T) : null);
@@ -55,19 +59,19 @@ export function createClient(fetchImpl: typeof fetch, now: () => number): Faceit
     if (t < backoffUntil) return stale();
     try {
       const res = await fetchImpl(url, { headers: { 'X-Hexline-Client': 'multitool' } });
+      if (res.status === 404) missing.add(url); else missing.delete(url);
       if (res.status === 429) {
         const secs = parseFloat(res.headers.get('Retry-After') ?? '');
         backoffUntil = t + Math.min(MAX_RETRY_S, Number.isFinite(secs) && secs > 0 ? secs : DEFAULT_RETRY_S) * 1000;
         return stale();
       }
-      if (res.status === 404) missing.add(path);
       if (!res.ok) return stale();
-      missing.delete(path);
       const data = (await res.json()) as T;
       for (const [k, v] of cache) if (t - v.at > STALE_MS) cache.delete(k);
       cache.set(url, { at: t, data });
       return data;
     } catch {
+      missing.delete(url);
       return stale();
     }
   }
@@ -99,6 +103,11 @@ export function createClient(fetchImpl: typeof fetch, now: () => number): Faceit
     history: (id, n) => byId<FaceitHistory>(id, '/history', { game: 'cs2', offset: '0', limit: String(n) }),
     match: (id) => (validId(id) ? get<FaceitMatch>(`matches/${id}`) : Promise.resolve(null)),
     retryAt: () => backoffUntil,
-    notFound: (path) => missing.has(path),
+    notFound(path, query) {
+      if (query) return missing.has(urlOf(path, query));
+      const base = PROXY_BASE + path;
+      for (const url of missing) if (url === base || url.startsWith(base + '?')) return true;
+      return false;
+    },
   };
 }

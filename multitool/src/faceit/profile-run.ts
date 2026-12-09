@@ -16,8 +16,9 @@ const RENDER_MS = 400;
 export interface Runner {
   readonly stopped: () => boolean;
   schedule(delay?: number): void;
-  /** Runs `fn` once after the client's backoff (at least 30 s); gives up after a few tries. */
-  retry(fn: () => void): void;
+  /** Runs `fn` once after the client's backoff (at least 30 s); gives up after a few tries. A run where `fn` returns
+   *  false (it couldn't start, e.g. a load was already running) doesn't count as a try. */
+  retry(fn: () => boolean | void): void;
   stop(): void;
 }
 
@@ -47,7 +48,7 @@ export function runner(client: FaceitClient, render: () => void): Runner {
       if (stopped || retryTimer !== undefined) return;
       const delay = retryDelay(Date.now(), client.retryAt(), retries);
       if (delay === null) return;
-      retryTimer = setTimeout(() => { retryTimer = undefined; retries++; if (!stopped) fn(); }, delay);
+      retryTimer = setTimeout(() => { retryTimer = undefined; if (!stopped && fn() !== false) retries++; }, delay);
     },
     stop() {
       stopped = true;
@@ -72,18 +73,22 @@ export type Lookup = { player: FaceitPlayer; final?: undefined } | { player: nul
 const valid = (p: FaceitPlayer | null): FaceitPlayer | null =>
   p && typeof p.player_id === 'string' && p.player_id ? p : null;
 
+/** True when Faceit answered 404 for this exact nickname, outside a backoff (so the answer is a real one). */
+const gone = (client: FaceitClient, nickname: string): boolean =>
+  client.retryAt() <= Date.now() && client.notFound('players', { nickname });
+
 /** Looks the player up by the nickname in the address; when Faceit doesn't know it, once more with the casing the
  *  page shows (the Data API's nickname lookup is case-sensitive, the address need not be). */
 export async function lookupPlayer(client: FaceitClient, nickname: string, stopped: () => boolean): Promise<Lookup> {
   const first = valid(await client.player(nickname));
   if (first || stopped()) return first ? { player: first } : { player: null, final: false };
-  let missing = client.notFound('players');
+  let missing = gone(client, nickname);
   const el = nameElement(nickname);
   const shown = casingToTry(nickname, el?.textContent ?? null);
   if (shown) {
     const second = valid(await client.player(shown));
     if (second) return { player: second };
-    missing = missing && client.notFound('players');
+    missing = missing && gone(client, shown);
   } else if (!el) {
     // The page hasn't shown the name yet, so its casing may still differ: not final.
     missing = false;

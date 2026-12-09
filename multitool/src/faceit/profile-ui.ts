@@ -23,6 +23,8 @@ export interface ProfileView {
   /** Faceit's Elo history, newest first; null until loaded or when it couldn't be. */
   history: EloRow[] | null;
   historyLoaded: boolean;
+  /** When `elo` was fetched: a newer history row's Elo is used for TODAY / 7 DAYS instead. */
+  eloAt: number;
   now: number;
 }
 
@@ -30,11 +32,11 @@ const LOADING = 'Loading…';
 const LIST_ROWS = 6;
 const DAY_MS = 86_400_000;
 
-/** The card, then the match list and the last-30 grid (beside it when there is room, below it when not). */
+/** The card, then the last-30 grid and the match list (beside it when there is room, below it when not). */
 export function profileView(v: ProfileView): HTMLElement {
   const wrap = h('div', 'profile');
   const side = h('div', 'pf-side');
-  side.append(matchList(v), last30(v));
+  side.append(last30(v), matchList(v));
   wrap.append(profileCard(v), side);
   return wrap;
 }
@@ -98,7 +100,7 @@ function deltas(v: ProfileView): HTMLElement {
   const rows = v.history;
   const none = pending(v, v.historyLoaded);
   const change = (since: number, label: string, title: string): HTMLElement => {
-    const n = rows ? eloChange(rows, v.elo, since) : null;
+    const n = rows ? eloChange(rows, v.elo, since, v.eloAt) : null;
     return n === null ? deltaCell(label, rows ? '—' : none, 'bright', title) : deltaCell(label, deltaText(n), changeCls(n), title);
   };
   row.append(change(startOfDay(v.now), 'TODAY', 'Elo won or lost since midnight'));
