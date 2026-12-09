@@ -97,7 +97,9 @@ export function loadRoom(matchId: string, deps: RoomLoadDeps, onChange: () => vo
         best: life ? bestMap(data.maps.get(p.id) ?? []) : prev.best,
         loaded: true,
       });
-      ok = recent !== null && life !== null;
+      // A 404 (no CS2 stats) is final; only a null from backoff or the network is worth a retry.
+      const done = (v: unknown, path: string): boolean => v !== null || deps.client.notFound(path);
+      ok = done(recent, `players/${p.id}/games/cs2/stats`) && done(life, `players/${p.id}/stats/cs2`);
     } catch {
       if (stopped) return;
       data.views.set(p.id, { ...(data.views.get(p.id) ?? blank(p)), loaded: true });

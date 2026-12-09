@@ -207,6 +207,16 @@ export function partyLetters(teams: Team[]): Map<string, string> {
   return out;
 }
 
+/** Can the room block go just above this element (the one holding both teams' cards)? Never the page root or main,
+ *  nor anything holding the site's nav or header: the block would land above Faceit's own chrome. */
+export function roomHostAllowed(tag: string, holdsChrome: boolean): boolean {
+  return !['body', 'html', 'main'].includes(tag.toLowerCase()) && !holdsChrome;
+}
+
+export const MIN_ROOM_WIDTH = 700;
+/** Did the room block get room enough there (not squeezed into a column)? */
+export const roomFits = (width: number): boolean => Number.isFinite(width) && width >= MIN_ROOM_WIDTH;
+
 /** K/D shown green from 1.10. */
 export const kdGood = (kd: number | null): boolean => kd !== null && kd >= 1.1;
 

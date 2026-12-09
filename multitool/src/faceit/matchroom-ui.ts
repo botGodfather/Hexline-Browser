@@ -91,12 +91,15 @@ export function winPanel(v: WinPanelView): HTMLElement {
   return col;
 }
 
-/** The win chance split bar: ours in accent, the rest grey (all grey when unknown). */
+/** The win chance split bar: ours in accent, the rest grey (one plain grey bar when unknown). */
 function split(chance: number | null): HTMLElement {
   const bar = h('div', 'split');
-  const ours = h('span', 'split-ours');
-  ours.style.width = `${chance === null ? 0 : Math.min(100, Math.max(0, chance))}%`;
-  bar.append(ours, h('span', 'split-rest'));
+  if (chance !== null) {
+    const ours = h('span', 'split-ours');
+    ours.style.width = `${Math.min(100, Math.max(0, chance))}%`;
+    bar.append(ours);
+  }
+  bar.append(h('span', 'split-rest'));
   return bar;
 }
 
@@ -170,14 +173,14 @@ export function playerBox(p: PlayerView, o: { party: string | null; ours: boolea
   form.append(formEl(f?.results ?? null), mono('box-last', `LAST ${bars.length || 5}`));
   box.append(form);
 
-  // Best map (≥ 10 matches) and lifetime matches; the row is left out when neither is known.
-  const total = p.loaded ? matchesText(p.matches) : null;
+  // Best map (≥ 10 matches) with lifetime matches on the right; the row is left out when no map qualifies.
   const best = p.loaded ? p.best : null;
-  if (best || total) {
+  if (best) {
     const row = h('div', 'box-best');
     const left = h('span', 'box-best-map');
-    if (best) left.append('Best map ', h('span', 'bright', best.name), ' ', mono('soft', pct(best.winRate)));
+    left.append('Best map ', h('span', 'bright', best.name), ' ', mono('soft', pct(best.winRate)));
     row.append(left);
+    const total = matchesText(p.matches);
     if (total) row.append(mono('box-total', total));
     box.append(row);
   }

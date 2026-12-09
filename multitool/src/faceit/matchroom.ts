@@ -5,8 +5,8 @@ import type { FaceitClient } from './client';
 import { mapTable } from './stats';
 import { INJECTED, cardFor, findNameElement, isOurNode, isOwnMutation, markOnce } from './dom';
 import {
-  isNew, lobbyLegend, partyLetters, remainingMaps, teamAverage, teamSummary, vetoAdvice, type MatchInfo, type PlayerView,
-  type RosterPlayer,
+  isNew, lobbyLegend, partyLetters, remainingMaps, roomFits, roomHostAllowed, teamAverage, teamSummary, vetoAdvice,
+  type MatchInfo, type PlayerView, type RosterPlayer,
 } from './matchroom-data';
 import { loadRoom } from './matchroom-load';
 import { rearm } from './shared';
@@ -40,6 +40,8 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
   const anchors = new Map<string, { card: HTMLElement; box: HTMLElement }>();
   /** The room block when it sits in the page (null while it's in the floating panel). */
   let room: HTMLElement | null = null;
+  /** Page elements the room block can't go above (page chrome, or too narrow there). */
+  const rejected = new WeakSet<HTMLElement>();
   let collapsed = false;
   let floatKey = '';
   let float: HTMLElement | null = null;
@@ -159,10 +161,22 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
     let host = a.parentElement;
     while (host && !host.contains(b)) host = host.parentElement;
     const parent = host?.parentElement;
-    if (!host || !parent || host === document.body || host === document.documentElement) return false;
+    if (!host || !parent || rejected.has(host)) return false;
+    if (!roomHostAllowed(host.tagName, host.querySelector('nav, header, [role="navigation"], [role="banner"]') !== null)) {
+      rejected.add(host);
+      return false;
+    }
+    const block = stamp(roomEl(m), 'room');
+    parent.insertBefore(block, host);
+    // Squeezed (e.g. a column in a flex row): take it out again and use the floating panel. Remember the host, so the
+    // removal (which the observer sees) doesn't put it back in a loop.
+    if (!roomFits(block.getBoundingClientRect().width)) {
+      block.remove();
+      rejected.add(host);
+      return false;
+    }
     markOnce(parent, 'faceit-team');
-    room = stamp(roomEl(m), 'room');
-    parent.insertBefore(room, host);
+    room = block;
     return true;
   }
 
