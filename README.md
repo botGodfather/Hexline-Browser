@@ -53,10 +53,13 @@ the match room stats, the map vote helper and the profile and history parts each
 MultiTool's settings. Optional automations are all off until turned on: accept and ready up click Faceit's own
 buttons; copying the connect command puts a "connect …" console command, built from the page's steam://connect link,
 on the clipboard; joining the server opens that steam://connect link; and posting positions writes your text into the
-team chat box on the page and sends it. None of them calls Faceit's API.
+team chat box on the page and sends it. Apart from those clicks and that chat message, none of them changes anything on
+Faceit: they only read what the match room shows, from the page and from faceit.com's own match data (read-only, with
+your login).
 
 Stats come from the FACEIT Data API through a small proxy on rosvold.dev, which holds the API key and caches answers, so
-no key is needed in the browser. Not made or endorsed by FACEIT.
+no key is needed in the browser. Besides the proxy, the tool also reads faceit.com's own pages and API as you, with your
+login: who is signed in (sessions/me), Elo history and the match state. Not made or endorsed by FACEIT.
 
 ## Moving from Opera
 
