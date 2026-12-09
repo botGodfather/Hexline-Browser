@@ -13,15 +13,16 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const PREF = "hexline.workspaces";
+const HIDDEN_PREF = "hexline.workspaces.hexline";
 const TAB_KEY = "hexlineWorkspace";
 const WINDOW_KEY = "hexlineWorkspace";
 const XHTML = "http://www.w3.org/1999/xhtml";
 const SVG = "http://www.w3.org/2000/svg";
 
 export const DEFAULT_WORKSPACES = [
+  { id: "personal", name: "Personal", icon: "●", color: "#4fd18b" },
   { id: "study", name: "Study", icon: "✎", color: "#a994ff" },
   { id: "hexline", name: "Hexline", icon: "⬢", color: "#f2b546" },
-  { id: "personal", name: "Personal", icon: "●", color: "#4fd18b" },
 ];
 // The workspace dialog's choices (design canvas: "New workspace dialog").
 export const WORKSPACE_ICONS = ["✎", "⬢", "●", "◆", "▲", "■", "★", "♪"];
@@ -80,7 +81,8 @@ function html(document, tag, attrs = {}, ...children) {
 }
 
 export const HexlineWorkspaces = {
-  list() {
+  // The saved list, whole: includes the Hexline workspace even while its switch is off, so saves keep its slot.
+  allSaved() {
     try {
       let list = JSON.parse(Services.prefs.getStringPref(PREF, ""));
       if (Array.isArray(list) && list.length) {
@@ -88,6 +90,16 @@ export const HexlineWorkspaces = {
       }
     } catch {}
     return DEFAULT_WORKSPACES;
+  },
+
+  // The workspaces to show: the Hexline workspace only while hexline.workspaces.hexline is on.
+  list() {
+    let all = this.allSaved();
+    if (Services.prefs.getBoolPref(HIDDEN_PREF, false)) {
+      return all;
+    }
+    let visible = all.filter(w => w.id !== "hexline");
+    return visible.length ? visible : DEFAULT_WORKSPACES.filter(w => w.id !== "hexline");
   },
 
   save(list) {
@@ -152,6 +164,7 @@ class WindowWorkspaces {
       this.apply();
     };
     Services.prefs.addObserver(PREF, this.prefObserver);
+    Services.prefs.addObserver(HIDDEN_PREF, this.prefObserver);
     window.addEventListener(
       "unload",
       () => {
@@ -160,6 +173,7 @@ class WindowWorkspaces {
         tc.removeEventListener("SSTabRestoring", this.onSSTabRestoring);
         window.removeEventListener("keydown", this.onKey, true);
         Services.prefs.removeObserver(PREF, this.prefObserver);
+        Services.prefs.removeObserver(HIDDEN_PREF, this.prefObserver);
       },
       { once: true }
     );
@@ -209,9 +223,9 @@ class WindowWorkspaces {
       }
       let ws = this.tabWorkspace(tab);
       if (!known.has(ws)) {
-        // Its workspace was deleted: it moves to the current one.
-        this.setTabWorkspace(tab, this.current);
-        ws = this.current;
+        // Its workspace was deleted or hidden: it moves to the first one.
+        ws = HexlineWorkspaces.list()[0].id;
+        this.setTabWorkspace(tab, ws);
       }
       if (ws === this.current) {
         if (tab.hidden) {
@@ -501,11 +515,11 @@ class WindowWorkspaces {
       }
       close();
       if (editing) {
-        HexlineWorkspaces.save(list.map(w => (w.id === current.id ? { ...w, name, icon: state.icon, color: state.color } : w)));
+        HexlineWorkspaces.save(HexlineWorkspaces.allSaved().map(w => (w.id === current.id ? { ...w, name, icon: state.icon, color: state.color } : w)));
         return;
       }
       let ws = { id: `ws-${Date.now().toString(36)}`, name, icon: state.icon, color: state.color };
-      HexlineWorkspaces.save([...list, ws]);
+      HexlineWorkspaces.save([...HexlineWorkspaces.allSaved(), ws]);
       this.switchTo(ws.id);
     };
     let submit = html(doc, "button", { class: "hexline-btn primary", onclick: save }, editing ? "Save" : "Create workspace");
@@ -592,7 +606,7 @@ class WindowWorkspaces {
       this.setTabWorkspace(tab, next.id);
     }
     this.current = next.id;
-    HexlineWorkspaces.save(list.filter(w => w.id !== current.id));
+    HexlineWorkspaces.save(HexlineWorkspaces.allSaved().filter(w => w.id !== current.id));
     this.switchTo(next.id);
   }
 }

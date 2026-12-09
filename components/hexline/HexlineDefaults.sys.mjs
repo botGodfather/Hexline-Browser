@@ -23,6 +23,8 @@ export const HEXLINE_DEFAULTS = {
   "hexline.userName": "",
   // Ctrl+1..9 switch workspaces (HexlineWorkspaces.sys.mjs); off: Firefox's jump to tab 1..9.
   "hexline.workspaces.shortcuts": true,
+  // Show the Hexline workspace (last) in the workspace list; off: hidden, its tabs move to the first workspace.
+  "hexline.workspaces.hexline": false,
   // Times as 2:30 PM ("24h": 14:30); dates as 6 December ("mdy": December 6, "ymd": 2026-12-06). Settings > General.
   "hexline.timeFormat": "12h",
   "hexline.dateFormat": "dmy",
