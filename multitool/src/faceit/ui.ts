@@ -55,13 +55,6 @@ export function brand(): HTMLElement {
   return b;
 }
 
-/** A "label value" pair. */
-export function stat(label: string, value: string): HTMLElement {
-  const s = h('span', 'stat');
-  s.append(h('span', 'label', label), h('span', 'value', value));
-  return s;
-}
-
 /** The floating Hexline panel (bottom-right, collapsible). Returns the panel and its body to fill. */
 export function floatingPanel(collapsed: boolean, onToggle: (collapsed: boolean) => void): { panel: HTMLElement; body: HTMLElement } {
   const panel = h('div', 'float');

@@ -33,10 +33,12 @@ export function rearm(pendingDue: number | null, now: number, delay: number): bo
   return pendingDue === null || now + delay < pendingDue;
 }
 
-/** GET a faceit.com JSON endpoint as the page (same-origin, the user's session). Null on any failure. */
-export async function pageJson(pageFetch: typeof fetch, url: string): Promise<unknown> {
+/** GET a faceit.com JSON endpoint as the page (same-origin, the user's session). Null on any failure; `onNotFound` on a
+ *  404 (default null), so a caller can tell "doesn't exist" from "try again". */
+export async function pageJson(pageFetch: typeof fetch, url: string, onNotFound: unknown = null): Promise<unknown> {
   try {
     const res = await pageFetch(url, { credentials: 'include' });
+    if (res.status === 404) return onNotFound;
     // Parse in our own compartment, so nothing from the page object graph leaks into ours.
     return res.ok ? JSON.parse(await res.text()) : null;
   } catch {
