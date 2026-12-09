@@ -1,5 +1,6 @@
 // Faceit content script (www.faceit.com): follows the SPA's routes and runs the match room, profile and match history
 // tools and the automations that are switched on, and swaps Faceit's level icons on every page, while the tool is on.
+// It also saves who you are (level, Elo, today's change) for the MultiTool popup.
 import { loadSettings, saveSettings, type Settings } from '../settings';
 import { applyDoneChange, done, startAutomations } from './auto';
 import { createClient } from './client';
@@ -8,6 +9,9 @@ import { startLevelReplace } from './levels-replace';
 import { startMatchRoom } from './matchroom';
 import { clearNotices, showNotice, slowSeconds } from './notices';
 import { startHistory, startProfile } from './profile';
+import { HISTORY_SIZE, loadEloHistory } from './profile-run';
+import { parseMe, selfDue, selfRecord, SELF_KEY, type FaceitSelf } from './self';
+import { pageJson } from './shared';
 
 declare const content: { fetch?: typeof fetch } | undefined;
 
@@ -49,6 +53,25 @@ function slowNotice(): void {
   showNotice({ kind: 'slow', seconds: slowSeconds(until, now) }, { ms: until - now });
 }
 
+let selfLoading = false;
+
+/** Saves your level, Elo and today's change for the popup: at most every few minutes, only while signed in. */
+async function refreshSelf(): Promise<void> {
+  if (selfLoading) return;
+  selfLoading = true;
+  try {
+    const saved = ((await browser.storage.local.get(SELF_KEY)) as Record<string, FaceitSelf | undefined>)[SELF_KEY];
+    if (!selfDue(saved, Date.now())) return;
+    const me = parseMe(await pageJson(pageFetch, 'https://www.faceit.com/api/users/v1/sessions/me'));
+    if (!me) return;
+    const [player, rows] = await Promise.all([client.playerById(me.id), loadEloHistory(pageFetch, me.id, HISTORY_SIZE)]);
+    const rec = selfRecord(me, player, rows, Date.now());
+    if (rec && unwatch) await browser.storage.local.set({ [SELF_KEY]: rec });
+  } catch { /* the popup keeps what it has */ } finally {
+    selfLoading = false;
+  }
+}
+
 function startTool(): void {
   stop?.();
   stop = null;
@@ -88,6 +111,7 @@ function enable(): void {
     if (same) return;
     startTool();
     startAuto();
+    void refreshSelf();
   });
 }
 

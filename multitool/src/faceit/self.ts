@@ -1,0 +1,44 @@
+// Who you are on Faceit, for the MultiTool popup's Faceit row: saved to storage.local.faceitSelf from faceit.com pages
+// (your session, your player's Elo, today's change from your Elo history). Pure helpers; content.ts does the loading.
+import { eloChange, startOfDay, type EloRow } from './profile-data';
+import { eloOf } from './shared';
+import type { FaceitPlayer } from './types';
+
+export const SELF_KEY = 'faceitSelf';
+
+export interface FaceitSelf {
+  id: string;
+  nickname: string;
+  elo: number | null;
+  /** Elo won (+) or lost (−) since local midnight of `at`; null when unknown. */
+  todayDelta: number | null;
+  /** When it was saved (epoch ms). */
+  at: number;
+}
+
+/** Look again at most this often while you browse faceit.com. */
+export const SELF_REFRESH_MS = 10 * 60_000;
+
+/** The signed-in user from faceit.com's `users/v1/sessions/me`: id (or guid) and nickname; null when signed out. */
+export function parseMe(raw: unknown): { id: string; nickname: string } | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const p = ((raw as { payload?: unknown }).payload ?? raw) as Record<string, unknown> | null;
+  if (!p || typeof p !== 'object') return null;
+  const id = typeof p.id === 'string' ? p.id : typeof p.guid === 'string' ? p.guid : '';
+  const nickname = typeof p.nickname === 'string' ? p.nickname : '';
+  return id ? { id, nickname } : null;
+}
+
+/** What to save: the player's Elo and nickname, today's change from the history; null without the player. */
+export function selfRecord(me: { id: string; nickname: string }, player: FaceitPlayer | null, rows: EloRow[] | null,
+  now: number): FaceitSelf | null {
+  if (!player) return null;
+  const elo = eloOf(player.games?.cs2?.faceit_elo);
+  const todayDelta = rows ? eloChange(rows, elo, startOfDay(now), now) : null;
+  return { id: me.id, nickname: player.nickname || me.nickname, elo: elo === null ? null : Math.round(elo), todayDelta, at: now };
+}
+
+/** Worth loading again: nothing saved, saved too long ago, or saved "in the future" (the clock moved back). */
+export function selfDue(saved: FaceitSelf | undefined, now: number): boolean {
+  return !saved || now - saved.at > SELF_REFRESH_MS || saved.at > now;
+}

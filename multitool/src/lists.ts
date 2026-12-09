@@ -1,7 +1,7 @@
 // UT1 category lists (https://dsi.ut-capitole.fr/blacklists/, CC BY-SA 4.0): downloaded as <category>.tar.gz, kept
 // compressed, and at run time streamed against only the hosts and URLs actually in the profile — the lists (millions
 // of lines) are never held in memory.
-import { hostSuffixes, type Category, type ListHits } from './matcher';
+import { CATEGORIES, hostSuffixes, type Category, type ListHits } from './matcher';
 import { searchQueryDomains } from './search-query';
 import { tarEntries } from './tar';
 
@@ -11,14 +11,59 @@ export interface ListStore {
   updatedAt(): Promise<number | undefined>;
 }
 
-export async function downloadLists(categories: Category[], baseUrl: string, store: ListStore): Promise<void> {
-  for (const c of categories) {
-    const res = await fetch(`${baseUrl}${c}.tar.gz`, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`Downloading the ${c} list failed (HTTP ${res.status}).`);
-    const blob = await res.blob();
-    if (!(await isUt1List(blob, c))) throw new Error(`The ${c} download is not a UT1 list (a captive portal page?).`);
+/** Where a download is: list `index` (1-based) of `total`, `bytes` of it received so far. */
+export interface ListProgress { category: Category; index: number; total: number; bytes: number }
+
+/** Why a download failed: the list source couldn't be reached, answered with an error, or sent something else. */
+export class ListDownloadError extends Error {
+  constructor(readonly kind: 'network' | 'http' | 'invalid', message: string) { super(message); }
+}
+
+/** Downloads the lists one by one, reporting progress at the start of each and as its bytes arrive. */
+export async function downloadLists(categories: Category[], baseUrl: string, store: ListStore,
+  onProgress?: (p: ListProgress) => void): Promise<void> {
+  for (const [i, c] of categories.entries()) {
+    const report = (bytes: number) => onProgress?.({ category: c, index: i + 1, total: categories.length, bytes });
+    report(0);
+    let blob: Blob;
+    try {
+      const res = await fetch(`${baseUrl}${c}.tar.gz`, { cache: 'no-store' });
+      if (!res.ok) throw new ListDownloadError('http', `Downloading the ${c} list failed (HTTP ${res.status}).`);
+      blob = await readBody(res, report);
+    } catch (e) {
+      if (e instanceof ListDownloadError) throw e;
+      throw new ListDownloadError('network', `Couldn't download the ${c} list: ${(e as Error).message}`);
+    }
+    if (!(await isUt1List(blob, c))) throw new ListDownloadError('invalid', `The ${c} download is not a UT1 list (a captive portal page?).`);
     await store.put(c, blob);
   }
+}
+
+/** The response body as a Blob, counting bytes as they arrive. */
+async function readBody(res: Response, report: (bytes: number) => void): Promise<Blob> {
+  if (!res.body) { const b = await res.blob(); report(b.size); return b; }
+  const reader = res.body.getReader();
+  const parts: Uint8Array[] = [];
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    bytes += value.byteLength;
+    report(bytes);
+  }
+  return new Blob(parts as BlobPart[]);
+}
+
+/** How many of the lists are stored, and their size together. */
+export async function storedLists(store: ListStore, categories: Category[] = CATEGORIES): Promise<{ count: number; bytes: number }> {
+  let count = 0;
+  let bytes = 0;
+  for (const c of categories) {
+    const b = await store.get(c);
+    if (b) { count++; bytes += b.size; }
+  }
+  return { count, bytes };
 }
 
 const hostOf = (entry: string) => entry.split('/')[0].replace(/^www\./, '');

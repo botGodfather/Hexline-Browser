@@ -1,74 +1,247 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Hexline MultiTool</title><link rel="stylesheet" href="style.css">
-<style>body { max-width: 640px; margin: 0 auto; padding: 32px 16px; } h1 { font-size: 20px; margin-bottom: 4px; } label { display: flex; align-items: center; gap: 8px; margin: 6px 0; } #days { width: 72px; } .sites { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; } .country { margin: 12px 0 2px; } .country:first-child { margin-top: 0; } .list { align-items: flex-start; } .list input { margin-top: 3px; } .list span small { display: block; color: var(--text-2); font-size: 12px; }</style></head>
-<body>
-  <h1>Hexline MultiTool</h1>
-  <p class="muted" style="margin: 0 0 20px">Turn each tool on or off. A tool's settings show when it's on.</p>
+<head><meta charset="utf-8"><title>Hexline MultiTool settings</title><link rel="stylesheet" href="style.css">
+<style>
+  .page { width: 100%; max-width: 720px; margin: 0 auto; padding: 48px 24px 72px; }
+  .page-head { display: flex; align-items: center; gap: 14px; margin-bottom: 32px; }
+  .page-head img { width: 40px; height: 40px; display: block; flex: none; }
+  .page-head h1 { margin-top: 2px; font-size: 26px; font-weight: 400; letter-spacing: -0.03em; }
+  .page-head .spacer { flex: 1; }
+  .save-state { font-size: 12px; color: var(--faint); display: flex; align-items: center; gap: 6px; }
+  .save-state.saved { color: var(--green); }
+  .save-state.failed { color: var(--danger); }
+  .save-state .ic { width: 13px; height: 13px; }
 
-  <section class="tool" id="tool-adblock">
-    <header>
-      <div><h2>Ad blocker</h2><p class="hint">Blocks ads, trackers and harmful sites on every page.</p></div>
-      <input type="checkbox" class="switch" id="adblock-on" aria-label="Ad blocker">
-    </header>
+  /* A tool: flat section, title + description, switch on the right; its settings below while it is on. */
+  .tool { padding: 26px 0; border-top: 1px solid var(--line); }
+  .tool.faceit { padding: 28px 0; }
+  .tool-head { display: flex; gap: 20px; align-items: flex-start; }
+  .tool-head > div { flex: 1; }
+  .tool-head h2 { margin: 0 0 4px; font-size: 17px; font-weight: 500; }
+  .tool-head p { max-width: 560px; font-size: 12px; line-height: 17px; color: var(--text-2); }
+  .tool:not(.on) .config { display: none; }
+  .config { margin-top: 22px; display: flex; flex-direction: column; gap: 26px; }
+
+  /* Groups of rows: an eyebrow (or a small heading) and rows between hairlines. */
+  .group > .eyebrow { margin-bottom: 8px; }
+  .group > .intro { margin: -2px 0 10px; font-size: 12px; line-height: 17px; color: var(--text-2); }
+  .sub-head { display: flex; flex-direction: column; gap: 3px; padding-bottom: 12px; }
+  .sub-head h3 { font-size: 15px; font-weight: 500; }
+  .sub-head p { font-size: 12px; line-height: 17px; color: var(--text-2); }
+  .rows { border-bottom: 1px solid var(--line); }
+  .row { display: flex; align-items: center; gap: 20px; min-height: 52px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .sins .row { min-height: 58px; }
+  .row > .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .row .title { font-size: 13px; }
+  .row .desc { font-size: 12px; line-height: 17px; color: var(--text-2); }
+  .row .title.bad { color: var(--danger); }
+  .row-extra { padding: 0 0 14px; display: flex; flex-direction: column; gap: 6px; }
+  .row-extra label { font-size: 12px; color: var(--text-2); }
+  .row-extra textarea { min-height: 84px; }
+  .badges { display: flex; gap: 4px; }
+  .badges svg { width: 18px; height: 18px; display: block; overflow: visible; }
+  .progress { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-strong); }
+  .run { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .run-when { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+  .run-tag { font: 10px var(--mono); letter-spacing: 0.08em; color: var(--text-2); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .foot { font-size: 11px; line-height: 16px; color: var(--faint); }
+  .status { font-size: 12px; line-height: 17px; color: var(--text-2); }
+  .status:empty { display: none; }
+</style></head>
+<body>
+<main class="page">
+  <header class="page-head">
+    <img src="icon.svg" alt="">
+    <div><span class="eyebrow">Hexline MultiTool</span><h1>Settings</h1></div>
+    <span class="spacer"></span>
+    <span id="save-state" class="save-state" role="status" aria-live="polite">Changes save as you go</span>
+  </header>
+
+  <section class="tool" id="tool-adblock" aria-labelledby="adblock-title">
+    <div class="tool-head">
+      <div><h2 id="adblock-title">Ad blocker</h2><p>Blocks ads, trackers and harmful sites on every page.</p></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" id="adblock-on" aria-label="Ad blocker"></button>
+    </div>
     <div class="config">
-      <div class="card"><strong>What to block</strong><div id="block-lists"></div><p id="lists-status" class="muted"></p></div>
-      <div class="card">
-        <strong>Sites where ads are allowed</strong>
-        <p class="hint">Nothing is blocked on these sites, one per line (subdomains included). You can also allow a site from the MultiTool button while you're on it.</p>
+      <div id="block-lists" class="config-groups" style="display: flex; flex-direction: column; gap: 26px"></div>
+      <p id="lists-status" class="status" role="status"></p>
+      <div class="group">
+        <span class="eyebrow">Sites where ads are allowed</span>
+        <p class="intro">Nothing is blocked on these sites. One per line, subdomains included. You can also allow a site from the MultiTool button while you're on it.</p>
+        <label for="allowed" hidden>Sites where ads are allowed</label>
         <textarea id="allowed" spellcheck="false"></textarea>
-        <button id="save-allowed" class="primary" style="margin-top: 10px">Save</button>
-        <span id="allowed-status" class="muted" style="margin-left: 8px"></span>
+        <p id="allowed-status" class="error" role="status"></p>
       </div>
-      <button id="dashboard">Advanced settings</button>
-      <p class="muted">Blocking by uBlock Origin (GPLv3), built into Hexline. Advanced settings opens its own dashboard.</p>
+      <div class="group">
+        <div class="rows">
+          <div class="row">
+            <div class="text"><span class="title">Advanced settings</span><span class="desc">uBlock Origin’s own dashboard, for anything not here.</span></div>
+            <button type="button" class="btn" id="dashboard">Open</button>
+          </div>
+        </div>
+      </div>
+      <p class="foot">Blocking by uBlock Origin (GPLv3), built into Hexline.</p>
       <p id="adblock-error" class="error"></p>
     </div>
   </section>
 
-  <section class="tool" id="tool-sins">
-    <header>
-      <div><h2>Clear my sins</h2><p class="hint">The Clear my sins button on the History page: removes every trace of adult, gambling, piracy and dating sites.</p></div>
-      <input type="checkbox" class="switch" id="sins-on" aria-label="Clear my sins">
-    </header>
+  <section class="tool sins" id="tool-sins" aria-labelledby="sins-title">
+    <div class="tool-head">
+      <div><h2 id="sins-title">Clear my sins</h2><p>The Clear my sins button on the History page.</p></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" id="sins-on" aria-label="Clear my sins"></button>
+    </div>
     <div class="config">
-      <div class="card">
-        <label><input type="checkbox" id="switch"> Clear automatically after <input type="number" id="days" min="1" step="1"> days without using the browser</label>
-        <p class="hint">Runs silently the next time the browser starts after that many days.</p>
+      <div class="group">
+        <div class="sub-head"><h3>Clear automatically</h3><p>Acts the next time the browser starts after that many days without use. It runs silently, with no notice.</p></div>
+        <div class="rows">
+          <div class="row">
+            <div class="text"><span class="title" id="switch-title">Clear after days without use</span><span class="desc">Any tab, window or page load counts as use.</span></div>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="switch" aria-label="Clear automatically"></button>
+          </div>
+          <div class="row">
+            <div class="text"><span class="title">Days</span><span class="desc">At least 1.</span></div>
+            <div class="stepper-wrap" id="days-wrap">
+              <div class="stepper">
+                <button type="button" id="days-dec" aria-label="Fewer days">−</button>
+                <input id="days" type="text" inputmode="numeric" aria-label="Days" autocomplete="off">
+                <button type="button" id="days-inc" aria-label="More days">+</button>
+              </div>
+              <span class="unit">days</span>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="card">
-        <strong>Categories</strong>
-        <label><input type="checkbox" id="cat-adult"> Adult content</label>
-        <label><input type="checkbox" id="cat-gambling"> Gambling</label>
-        <label><input type="checkbox" id="cat-warez"> Piracy</label>
-        <label><input type="checkbox" id="cat-dating"> Dating</label>
+      <div class="group">
+        <div class="sub-head"><h3>Categories</h3><p>A site is flagged when its domain is on one of these lists. Pages on normal sites only lose matching history entries.</p></div>
+        <div class="rows">
+          <div class="row">
+            <div class="text"><span class="title">Adult content</span><span class="desc">UT1 “adult”, including the expressions list</span></div>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="cat-adult" aria-label="Adult content"></button>
+          </div>
+          <div class="row">
+            <div class="text"><span class="title">Gambling</span><span class="desc">Betting, casinos and lotteries</span></div>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="cat-gambling" aria-label="Gambling"></button>
+          </div>
+          <div class="row">
+            <div class="text"><span class="title">Piracy</span><span class="desc">UT1 “warez”: cracks, torrents and streaming copies</span></div>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="cat-warez" aria-label="Piracy"></button>
+          </div>
+          <div class="row">
+            <div class="text"><span class="title">Dating</span><span class="desc">Dating and hook-up sites</span></div>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="cat-dating" aria-label="Dating"></button>
+          </div>
+        </div>
       </div>
-      <div class="card">
-        <strong>Keep list</strong>
-        <p class="hint">Sites that are never cleared, one per line (subdomains included).</p>
-        <textarea id="keep" spellcheck="false"></textarea>
-        <p id="keep-error" class="error"></p>
+      <div class="group">
+        <div class="sub-head"><h3>Category lists</h3><p>Université Toulouse Capitole (UT1) blacklists, kept on this PC so a run works offline.</p></div>
+        <div class="rows">
+          <div class="row" id="lists-row" aria-live="polite">
+            <div class="text"><span class="title" id="lists-title"></span><span class="desc" id="lists-desc"></span></div>
+            <button type="button" class="btn" id="update" hidden>
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path id="update-icon" d=""/></svg><span id="update-label"></span>
+            </button>
+            <span class="progress" id="lists-progress" hidden><span class="spinner"></span><span id="lists-progress-text"></span></span>
+          </div>
+        </div>
       </div>
-      <button id="save" class="primary">Save</button>
-      <div class="card" style="margin-top: 14px">
-        <p id="lists" class="muted"></p>
-        <button id="update">Update lists now</button>
-        <p id="last-run" class="muted"></p>
+      <div class="group">
+        <div class="sub-head"><h3>Last run</h3><p>Only counts are kept. No list of removed sites is stored anywhere.</p></div>
+        <div class="rows" id="last-run">
+          <div class="row" id="last-run-none">
+            <div class="text"><span class="title">Not run yet</span><span class="desc">The result of the last run shows here as counts only.</span></div>
+          </div>
+          <div class="run" id="last-run-done" hidden>
+            <div class="run-when"><span id="last-run-date"></span><span class="run-tag" id="last-run-tag"></span></div>
+            <div class="chips" id="last-run-chips"></div>
+            <p class="muted" id="last-run-nothing" hidden>Nothing was found to clear.</p>
+          </div>
+        </div>
       </div>
-      <p class="muted">Category lists: Université Toulouse Capitole (UT1), CC BY-SA 4.0.</p>
+      <p class="foot">Category lists: Université Toulouse Capitole (UT1), CC BY-SA 4.0.</p>
     </div>
   </section>
 
-  <section class="tool" id="tool-cookies">
-    <header>
-      <div><h2>Pay-to-refuse cookie windows</h2><p class="hint">Some sites make you pay to refuse personalised ads. This hides their cookie window and lets you scroll. It doesn't accept anything: no consent is given.</p></div>
-      <input type="checkbox" class="switch" id="cookies-on" aria-label="Pay-to-refuse cookie windows">
-    </header>
+  <section class="tool faceit" id="tool-faceit" aria-labelledby="faceit-title">
+    <div class="tool-head">
+      <div><h2 id="faceit-title">Faceit</h2><p>20-level badges, match room stats, a map vote helper and Elo history on faceit.com. Stats come through Hexline, so you need no API key.</p></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" id="faceit-on" aria-label="Faceit"></button>
+    </div>
     <div class="config">
-      <div class="card"><strong>Sites</strong><div id="cookie-sites"></div></div>
+      <div class="group">
+        <span class="eyebrow">On faceit.com</span>
+        <div class="rows">
+          <div class="row">
+            <div class="text"><span class="title">20-level badges</span><span class="desc">Always on while the tool is on. Replaces Faceit’s 10 levels with 20.</span></div>
+            <span class="badges" id="faceit-badges"></span>
+          </div>
+          <div class="row">
+            <div class="text"><span class="title">Match room stats</span><span class="desc">Elo, K/D, ADR, win rate and form per player, win chance and Elo at stake.</span></div>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="faceit-room" aria-label="Match room stats"></button>
+          </div>
+          <div class="row">
+            <div class="text"><span class="title">Map vote helper</span><span class="desc">Win rates per map for both teams, with a suggested pick or ban.</span></div>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="faceit-veto" aria-label="Map vote helper"></button>
+          </div>
+          <div class="row">
+            <div class="text"><span class="title">Profile and history</span><span class="desc">Level progress, Elo won or lost per match, and stats over the last 30 matches.</span></div>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="faceit-profile" aria-label="Profile and history"></button>
+          </div>
+          <div class="row">
+            <div class="text"><span class="title">Form over</span><span class="desc">How many recent matches K/D, ADR, win rate and form cover.</span></div>
+            <div class="stepper-wrap">
+              <div class="stepper">
+                <button type="button" id="form-dec" aria-label="Fewer matches">−</button>
+                <input id="form-matches" type="text" inputmode="numeric" aria-label="Form over matches" autocomplete="off">
+                <button type="button" id="form-inc" aria-label="More matches">+</button>
+              </div>
+              <span class="unit">matches</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="group">
+        <span class="eyebrow">Automation</span>
+        <p class="intro">Off by default. Each one clicks Faceit’s own buttons on the page, the same as you would. Nothing is sent to Faceit’s API.</p>
+        <div class="rows">
+          <div class="row">
+            <div class="text"><span class="title">Accept matches</span><span class="desc">Clicks Accept when a match is found.</span></div>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="faceit-accept" aria-label="Accept matches"></button>
+          </div>
+          <div class="row">
+            <div class="text"><span class="title">Ready up</span><span class="desc">Clicks Ready in the match room.</span></div>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="faceit-ready" aria-label="Ready up"></button>
+          </div>
+          <div class="row">
+            <div class="text"><span class="title">Copy the connect command</span><span class="desc">Copies the server address when it’s ready.</span></div>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="faceit-copy" aria-label="Copy the connect command"></button>
+          </div>
+          <div class="row">
+            <div class="text"><span class="title">Connect to the server</span><span class="desc">Opens CS2 and joins the server.</span></div>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="faceit-connect" aria-label="Connect to the server"></button>
+          </div>
+          <div class="row">
+            <div class="text"><span class="title">Post positions in chat</span><span class="desc">Writes who plays where in the team chat when the map is set.</span></div>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="faceit-positions" aria-label="Post positions in chat"></button>
+          </div>
+          <div class="row-extra" id="positions-box" hidden>
+            <label for="positions-text">What to post. A line that starts with a map, such as “Mirage: A oliverr, Kjell_; Mid b0ltz”, is used on that map only; lines without a map are used on maps that have no line of their own.</label>
+            <textarea id="positions-text" spellcheck="false"></textarea>
+          </div>
+        </div>
+      </div>
+      <p class="foot">Data from the FACEIT Data API, cached on rosvold.dev. Not made or endorsed by FACEIT.</p>
     </div>
   </section>
 
-  <script src="options.js"></script>
+  <section class="tool" id="tool-cookies" aria-labelledby="cookies-title">
+    <div class="tool-head">
+      <div><h2 id="cookies-title">Pay-to-refuse cookie windows</h2><p>Hides pay-or-consent cookie windows without accepting anything.</p></div>
+      <button type="button" class="sw" role="switch" aria-checked="false" id="cookies-on" aria-label="Pay-to-refuse cookie windows"></button>
+    </div>
+    <div class="config" id="cookie-sites"></div>
+  </section>
+</main>
+<script src="options.js"></script>
 </body>
 </html>

@@ -2,34 +2,48 @@
 <html lang="en">
 <head><meta charset="utf-8"><title>Hexline MultiTool</title><link rel="stylesheet" href="style.css">
 <style>
-  body { width: 320px; padding: 16px; }
-  .row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid #24242b; }
-  .row > div { flex: 1; }
-  .row strong { display: block; font-size: 13px; }
-  .row p { margin: 2px 0 0; }
-  a { color: inherit; }
-  .row a { color: var(--accent-hover); font-size: 12px; }
-  footer { border-top: 1px solid #24242b; padding-top: 12px; }
+  body { width: 320px; background: var(--popup); padding: 14px 16px 12px; }
+  header { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; }
+  header img { width: 16px; height: 16px; display: block; }
+  header h1 { font-size: 15px; font-weight: 500; }
+  .row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .row > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .row h2 { font-size: 13px; font-weight: 500; }
+  .row p { font-size: 12px; line-height: 17px; color: var(--text-2); }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 10px; padding-top: 4px; }
+  footer { padding-top: 12px; border-top: 1px solid var(--line); }
 </style></head>
 <body>
-  <h1>Hexline MultiTool</h1>
-  <div class="row">
+  <header><img src="icon.svg" alt=""><h1>Hexline MultiTool</h1></header>
+  <section class="row">
     <div>
-      <strong>Ad blocker</strong>
-      <p class="muted" id="adblock-page"></p>
-      <p class="muted" id="adblock-actions" hidden><a id="allow-site" href="#"></a> · <a id="pick" href="#">Hide something on this page</a></p>
+      <h2>Ad blocker</h2>
+      <p id="adblock-page"></p>
+      <span class="links" id="adblock-actions" hidden><button type="button" class="link" id="allow-site"></button><button type="button" class="link" id="pick">Hide something on this page</button></span>
     </div>
-    <input type="checkbox" class="switch" id="adblock-on" aria-label="Ad blocker">
-  </div>
-  <div class="row">
-    <div><strong>Clear my sins</strong><p class="muted">Button on the History page. <a id="history" href="#">Open History</a></p></div>
-    <input type="checkbox" class="switch" id="sins-on" aria-label="Clear my sins">
-  </div>
-  <div class="row">
-    <div><strong>Pay-to-refuse cookie windows</strong><p class="muted">Hidden on VG, Aftenposten and other Schibsted sites. Nothing is accepted.</p></div>
-    <input type="checkbox" class="switch" id="cookies-on" aria-label="Pay-to-refuse cookie windows">
-  </div>
-  <footer class="muted"><a id="settings" href="#">Settings</a></footer>
+    <button type="button" class="sw" role="switch" aria-checked="false" id="adblock-on" aria-label="Ad blocker"></button>
+  </section>
+  <section class="row">
+    <div>
+      <h2>Faceit</h2>
+      <p id="faceit-line"></p>
+      <span class="links" id="faceit-links"><button type="button" class="link" id="faceit-accept"></button><a class="link" id="faceit-profile" href="https://www.faceit.com/" hidden>Open profile</a></span>
+    </div>
+    <button type="button" class="sw" role="switch" aria-checked="false" id="faceit-on" aria-label="Faceit"></button>
+  </section>
+  <section class="row">
+    <div>
+      <h2>Clear my sins</h2>
+      <p>Button on the History page.</p>
+      <span class="links" id="history-links"><button type="button" class="link" id="history">Open History</button></span>
+    </div>
+    <button type="button" class="sw" role="switch" aria-checked="false" id="sins-on" aria-label="Clear my sins"></button>
+  </section>
+  <section class="row">
+    <div><h2>Pay-to-refuse cookie windows</h2><p>Hidden on VG, Aftenposten and other Schibsted sites. Nothing is accepted.</p></div>
+    <button type="button" class="sw" role="switch" aria-checked="false" id="cookies-on" aria-label="Pay-to-refuse cookie windows"></button>
+  </section>
+  <footer><button type="button" class="link" id="settings">Settings</button></footer>
   <script src="popup.js"></script>
 </body>
 </html>
