@@ -13,6 +13,15 @@ export interface Settings {
   hideCookieWindows: boolean;
   /** Sites switched off one by one (site id → false); a site not listed is on. */
   cookieSites: Record<string, boolean>;
+  /** Faceit tool on or off as a whole (content script on faceit.com). */
+  faceitEnabled: boolean;
+  /** How many recent matches the form summary looks at (5 to 30). */
+  faceitFormMatches: number;
+  faceitAutoAccept: boolean;
+  faceitAutoReady: boolean;
+  faceitAutoConnect: boolean;
+  faceitPositions: boolean;
+  faceitPositionsText: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -24,6 +33,13 @@ export const DEFAULT_SETTINGS: Settings = {
   listBaseUrl: 'https://dsi.ut-capitole.fr/blacklists/download/',
   hideCookieWindows: true,
   cookieSites: {},
+  faceitEnabled: true,
+  faceitFormMatches: 10,
+  faceitAutoAccept: false,
+  faceitAutoReady: false,
+  faceitAutoConnect: false,
+  faceitPositions: false,
+  faceitPositionsText: '',
 };
 
 export async function loadSettings(): Promise<Settings> {
@@ -31,6 +47,7 @@ export async function loadSettings(): Promise<Settings> {
   const s = { ...DEFAULT_SETTINGS, ...settings, categories: { ...DEFAULT_SETTINGS.categories, ...settings?.categories },
     cookieSites: { ...settings?.cookieSites } };
   s.days = Math.max(1, Math.floor(Number(s.days) || DEFAULT_SETTINGS.days));
+  s.faceitFormMatches = Math.min(30, Math.max(5, Math.floor(Number(s.faceitFormMatches) || DEFAULT_SETTINGS.faceitFormMatches)));
   return s;
 }
 
