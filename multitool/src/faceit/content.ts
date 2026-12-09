@@ -1,7 +1,7 @@
 // Faceit content script (www.faceit.com): follows the SPA's routes and runs the match room, profile and match history
 // tools and the automations that are switched on, while the tool is on.
 import { loadSettings, saveSettings, type Settings } from '../settings';
-import { done, startAutomations } from './auto';
+import { applyDoneChange, done, startAutomations } from './auto';
 import { createClient } from './client';
 import { onRoute, removeInjected, type Route } from './dom';
 import { startMatchRoom } from './matchroom';
@@ -106,7 +106,10 @@ async function main(): Promise<void> {
   settings = await loadSettings();
   if (settings.faceitEnabled) enable();
   browser.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local' || !changes.settings) return;
+    if (area !== 'local') return;
+    // Another tab on the same room acted: count it as done here too.
+    applyDoneChange(done, changes, DONE_KEY);
+    if (!changes.settings) return;
     loadSettings().then((next) => {
       const prev = settings;
       settings = next;

@@ -155,6 +155,41 @@ export function mapReady(m: MatchInfo | null): string | null {
   return m.picked[0];
 }
 
+/** The parts of an element inChat needs, so it can be tested on a fake tree. */
+export interface ChatNodeLike {
+  readonly parentElement: ChatNodeLike | null;
+  getAttribute?(name: string): string | null;
+}
+
+/** Is a node inside a chat: one of the chat roots, or a message log (role="log")? Text there is what players wrote,
+ *  so nothing an automation acts on is ever read from it. */
+export function inChat(node: ChatNodeLike | null, chatRoots: readonly unknown[]): boolean {
+  for (let n = node; n; n = n.parentElement) {
+    if (chatRoots.includes(n)) return true;
+    if (typeof n.getAttribute === 'function' && n.getAttribute('role') === 'log') return true;
+  }
+  return false;
+}
+
+/** The connect command to copy: the one (outside chat) whose address is the page's own steam://connect link's.
+ *  Null without such a link, so a command a player typed can never be the one copied. */
+export function serverCommand(shown: { command: string; address: string }[], linkAddress: string | null): { command: string; address: string } | null {
+  if (!linkAddress) return null;
+  const want = linkAddress.toLowerCase();
+  return shown.find((c) => c.address.toLowerCase() === want) ?? null;
+}
+
+/** Only a box labelled for the team chat gets positions (never match-wide chat, party or direct messages). */
+export const isTeamChatHint = (hint: string): boolean => /\bteam\b/i.test(hint);
+
+/** Another tab saved what it has done (storage.onChanged): merge it, so two tabs on one room don't both act. */
+export function applyDoneChange(once: Once, changes: Record<string, { newValue?: unknown } | undefined>, storageKey: string): boolean {
+  const v = changes[storageKey]?.newValue;
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  once.seed(v as Record<string, unknown>);
+  return true;
+}
+
 // ---------- the page side ----------
 
 export interface AutoSwitches {
@@ -182,6 +217,11 @@ const POLL_MS = 5000;
 /** Two Accept clicks outside a known match are at least this far apart. */
 const ACCEPT_GAP_MS = 20_000;
 const SEND_WAIT_MS = 200;
+/** Tries at posting positions (box filled, no send button found) before giving up for this visit. */
+const MAX_POST_TRIES = 3;
+/** How far above a chat field its chat panel can start (when no message log marks it). */
+const CHAT_LEVELS = 4;
+const CHAT_FIELDS = 'textarea, input[type="text"], input:not([type])';
 const CONTEXT_LEVELS = 8;
 const CONTEXT_MAX_TEXT = 2000;
 let lastAccept = 0;
@@ -198,41 +238,55 @@ function contextTexts(el: Element): string[] {
   return out;
 }
 
-/** The "connect …" command the room shows: read-only fields first, then text on the page (never ours). */
-function shownCommand(root: HTMLElement): { command: string; address: string } | null {
-  for (const f of Array.from(root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'))) {
-    if (isOurNode(f)) continue;
-    const c = parseConnect(f.value ?? '');
-    if (c) return c;
+const hintOf = (f: Element): string => `${f.getAttribute('placeholder') ?? ''} ${f.getAttribute('aria-label') ?? ''}`;
+
+/** Every chat panel on the page: message logs, and around each chat field the panel holding it (the nearest
+ *  ancestor with a message log, else a few levels up). */
+function chatRoots(root: HTMLElement): Element[] {
+  const out: Element[] = Array.from(root.querySelectorAll('[role="log"]'));
+  for (const f of Array.from(root.querySelectorAll(CHAT_FIELDS))) {
+    if (isOurNode(f) || !/message|chat|team/i.test(hintOf(f))) continue;
+    let panel: Element = f;
+    for (let i = 0, n = f.parentElement; n && n !== root && i < CHAT_LEVELS; i++, n = n.parentElement) {
+      panel = n;
+      if (n.querySelector('[role="log"]')) break;
+    }
+    out.push(panel);
   }
-  if (!/connect\s/i.test(root.textContent ?? '')) return null;
+  return out;
+}
+
+/** Every "connect …" command the page shows outside chat: in fields, then in text (never ours). */
+function shownCommands(root: HTMLElement, chats: Element[]): { command: string; address: string }[] {
+  const out: { command: string; address: string }[] = [];
+  for (const f of Array.from(root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'))) {
+    if (isOurNode(f) || inChat(f, chats)) continue;
+    const c = parseConnect(f.value ?? '');
+    if (c) out.push(c);
+  }
+  if (!/connect\s/i.test(root.textContent ?? '')) return out;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let t = walker.nextNode(); t; t = walker.nextNode()) {
     const c = /connect\s/i.test(t.nodeValue ?? '') ? parseConnect(t.nodeValue ?? '') : null;
-    if (c && !isOurNode(t.parentElement)) return c;
+    if (c && !isOurNode(t.parentElement) && !inChat(t.parentElement, chats)) out.push(c);
   }
-  return null;
+  return out;
 }
 
-/** The page's steam://connect link, visible and not ours. */
-function steamLink(root: HTMLElement): HTMLAnchorElement | null {
+/** The page's steam://connect link: visible, not ours, not in a chat. */
+function steamLink(root: HTMLElement, chats: Element[]): HTMLAnchorElement | null {
   for (const a of Array.from(root.querySelectorAll<HTMLAnchorElement>('a[href^="steam://connect/"]'))) {
-    if (!isOurNode(a) && usable(a) && steamConnectAddress(a.getAttribute('href') ?? '')) return a;
+    if (!isOurNode(a) && !inChat(a, chats) && usable(a) && steamConnectAddress(a.getAttribute('href') ?? '')) return a;
   }
   return null;
 }
 
-/** The match chat box: a text field whose placeholder or label says team, else message or chat. */
-function chatBox(root: HTMLElement): HTMLTextAreaElement | HTMLInputElement | null {
-  let best: HTMLTextAreaElement | HTMLInputElement | null = null;
-  let bestScore = 0;
-  for (const f of Array.from(root.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('textarea, input[type="text"], input:not([type])'))) {
-    if (isOurNode(f) || f.readOnly || !usable(f)) continue;
-    const hint = `${f.getAttribute('placeholder') ?? ''} ${f.getAttribute('aria-label') ?? ''}`;
-    const score = /team/i.test(hint) ? 2 : /message|chat/i.test(hint) ? 1 : 0;
-    if (score > bestScore) { best = f; bestScore = score; }
+/** The team chat box: a text field labelled for the team. Null when there is none (nothing gets posted). */
+function teamChatBox(root: HTMLElement): HTMLTextAreaElement | HTMLInputElement | null {
+  for (const f of Array.from(root.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(CHAT_FIELDS))) {
+    if (!isOurNode(f) && !f.readOnly && usable(f) && isTeamChatHint(hintOf(f))) return f;
   }
-  return best;
+  return null;
 }
 
 /** The chat's send button: its form's submit button, else a nearby "Send" button. */
@@ -269,7 +323,7 @@ export function startAutomations(route: Route, sw: AutoSwitches, deps: AutoDeps)
     positions: !!matchId && positionsOn,
   };
   const pendingRoom = (): boolean => (room.ready && !done.has(key('ready'))) || (room.copy && !done.has(key('copy')))
-    || (room.connect && !done.has(key('connect'))) || (room.positions && !done.has(key('positions')));
+    || (room.connect && !done.has(key('connect'))) || (room.positions && !done.has(key('positions')) && postTries < MAX_POST_TRIES);
   if (!sw.accept && !pendingRoom()) return () => {};
 
   /** Done watching (everything this route needs has run, or stopped from outside). */
@@ -283,6 +337,7 @@ export function startAutomations(route: Route, sw: AutoSwitches, deps: AutoDeps)
   let misses = 0;
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
   let posting = false;
+  let postTries = 0;
 
   const run = (what: string, action: () => void): void => {
     if (done.run(key(what), action)) deps.persist(done.entries());
@@ -298,23 +353,26 @@ export function startAutomations(route: Route, sw: AutoSwitches, deps: AutoDeps)
     showNotice({ kind: 'accepted' }, { onButton: deps.turnOffAccept });
   }
 
+  /** Copy and connect both go by the page's own steam://connect link (outside chat); nothing typed in chat counts. */
   function tryServer(body: HTMLElement): void {
-    if (room.copy && !done.has(key('copy'))) {
-      const c = shownCommand(body);
+    const wantCopy = room.copy && !done.has(key('copy'));
+    const wantConnect = room.connect && !done.has(key('connect'));
+    if (!wantCopy && !wantConnect) return;
+    const chats = chatRoots(body);
+    const link = steamLink(body, chats);
+    const address = link ? steamConnectAddress(link.getAttribute('href') ?? '') : null;
+    if (!link || !address) return;
+    if (wantCopy) {
+      const c = serverCommand(shownCommands(body, chats), address);
       if (c) run('copy', () => {
         copy(c.command);
         showNotice({ kind: 'copied', address: c.address }, { onButton: () => copy(c.command) });
       });
     }
-    if (room.connect && !done.has(key('connect'))) {
-      const link = steamLink(body);
-      const target: HTMLElement | null = link ?? findButton<HTMLElement>(body, ['Connect', 'Connect to server']);
-      if (target) run('connect', () => {
-        const address = (link && steamConnectAddress(link.getAttribute('href') ?? '')) ?? shownCommand(body)?.address ?? '';
-        target.click();
-        showNotice({ kind: 'joining', address });
-      });
-    }
+    if (wantConnect) run('connect', () => {
+      link.click();
+      showNotice({ kind: 'joining', address });
+    });
   }
 
   async function poll(): Promise<void> {
@@ -328,26 +386,29 @@ export function startAutomations(route: Route, sw: AutoSwitches, deps: AutoDeps)
   }
 
   function tryPositions(body: HTMLElement): void {
-    if (posting || done.has(key('positions'))) return;
+    if (posting || postTries >= MAX_POST_TRIES || done.has(key('positions'))) return;
     const map = mapReady(match);
     if (!map) { if (pollTimer === undefined && polls === 0) void poll(); return; }
     const text = positionsFor(sw.positionsText, map, match!.pool.map((p) => p.key));
     if (!text) return;
-    const box = chatBox(body);
-    if (!box) return;
-    run('positions', () => {
-      posting = true;
-      const before = box.value;
-      setFieldValue(box, text);
-      // The send button usually turns on only once the box has text.
-      setTimeout(() => {
-        posting = false;
-        const send = cancelled || !box.isConnected ? null : sendButton(box);
-        if (!send) { if (box.value === text) setFieldValue(box, before); return; }
+    const box = teamChatBox(body);
+    // Never overwrite something the user is typing.
+    if (!box || box.value.trim() !== '') return;
+    posting = true;
+    setFieldValue(box, text);
+    // The send button usually turns on only once the box has text. Done counts only once it was pressed.
+    setTimeout(() => {
+      posting = false;
+      const send = cancelled || !box.isConnected || box.value !== text ? null : sendButton(box);
+      const sent = !!send && done.run(key('positions'), () => {
         send.click();
         showNotice({ kind: 'positions', map, text });
-      }, SEND_WAIT_MS);
-    });
+      });
+      if (sent) { deps.persist(done.entries()); return; }
+      if (box.value === text) setFieldValue(box, '');
+      postTries++;
+      schedule();
+    }, SEND_WAIT_MS);
   }
 
   function check(): void {
