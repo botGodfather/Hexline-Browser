@@ -5,10 +5,11 @@ import type { MapStat } from './types';
 import { form, mapTable } from './stats';
 import { ATTR, cardFor, findNameElement, isOurNode, isOwnMutation, markOnce } from './dom';
 import {
-  eloOf, mapStatsFromLifetime, parseMatch, rearm, remainingMaps, retryDelay, shouldPoll, teamAverage, teamSummary, vetoAdvice,
-  type MatchInfo, type RosterPlayer,
+  mapStatsFromLifetime, parseMatch, remainingMaps, shouldPoll, teamAverage, teamSummary, vetoAdvice, type MatchInfo, type RosterPlayer,
 } from './matchroom-data';
-import { UNAVAILABLE, floatingPanel, h, playerStrip, teamStrip, vetoTable, type PlayerView } from './matchroom-ui';
+import { eloOf, pageJson, rearm, retryDelay } from './shared';
+import { playerStrip, teamStrip, vetoTable, type PlayerView } from './matchroom-ui';
+import { UNAVAILABLE, floatingPanel, h } from './ui';
 
 export interface MatchRoomDeps {
   client: FaceitClient;
@@ -26,16 +27,6 @@ const MAX_CARD_TEXT = 600;
 /** While some cards are missing and the page is quiet, look again this often. */
 const QUIET_SCAN_MS = 5000;
 const MARKS = ['faceit-card', 'faceit-team'];
-
-async function pageJson(pageFetch: typeof fetch, url: string): Promise<unknown> {
-  try {
-    const res = await pageFetch(url, { credentials: 'include' });
-    // Parse in our own compartment, so nothing from the page object graph leaks into ours.
-    return res.ok ? JSON.parse(await res.text()) : null;
-  } catch {
-    return null;
-  }
-}
 
 /** Starts the match room tool for one match. Returns a function that stops it and removes everything it added. */
 export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void {

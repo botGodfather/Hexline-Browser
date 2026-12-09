@@ -41,3 +41,20 @@
 .hx-fc-pick .hx-fc-td { background: #6d4aff33; }
 .hx-fc-pick .hx-fc-td:first-child { box-shadow: inset 3px 0 #6d4aff; }
 .hx-fc-advice { margin-top: 6px; font-weight: 600; }
+
+.hx-fc-profile { font: 12px/1.35 Geist, "Segoe UI", system-ui, sans-serif; color: #f2f2f4; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 360px; margin: 8px 0; padding: 8px 10px;
+  background: #141418; border: 1px solid #24242b; border-radius: 10px; }
+.hx-fc-float-body .hx-fc-profile { margin: 0; max-width: none; border: 0; padding: 0; background: none; }
+.hx-fc-profile-top { display: flex; align-items: center; gap: 10px; }
+.hx-fc-profile-head { display: flex; flex-direction: column; gap: 2px; }
+.hx-fc-profile-head .hx-fc-value { font-size: 15px; }
+.hx-fc-bar { height: 6px; background: #24242b; border-radius: 3px; overflow: hidden; }
+.hx-fc-bar-fill { height: 100%; border-radius: 3px; }
+.hx-fc-bar-ends { display: flex; justify-content: space-between; font-size: 11px; font-variant-numeric: tabular-nums; }
+.hx-fc-profile-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.hx-fc-delta { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; vertical-align: middle;
+  font: 600 11px/16px Geist, "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hx-fc-up { color: #4fd18b; background: #4fd18b1f; }
+.hx-fc-down { color: #ff5a5a; background: #ff5a5a1f; }
+.hx-fc-flat { color: #9a9aa4; background: #9a9aa41f; }

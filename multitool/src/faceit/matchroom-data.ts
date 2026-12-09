@@ -1,6 +1,9 @@
 // Match room data: reads Faceit's match payloads defensively and turns them into plain values the UI can show.
 import type { FaceitLifetime, MapStat } from './types';
 import { eloSwing, expectedScore, vetoSuggestion, type MapRow } from './stats';
+import { eloOf } from './shared';
+
+export { eloOf, fixed, pct, rearm, retryDelay, MAX_RETRIES, RETRY_MAX_MS, RETRY_MIN_MS } from './shared';
 
 export interface RosterPlayer { id: string; nickname: string; elo: number | null }
 export interface Team { name: string; players: RosterPlayer[] }
@@ -23,12 +26,6 @@ type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Obj) : null);
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-
-/** A positive finite Elo, else null (never a fake 0 or NaN). */
-export function eloOf(v: unknown): number | null {
-  const n = typeof v === 'number' ? v : typeof v === 'string' ? parseFloat(v) : NaN;
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
 
 /** "de_mirage", "Mirage" and " MIRAGE " all become "mirage", so lifetime labels and vote entries line up. */
 export function normaliseMap(name: string): string {
@@ -122,11 +119,6 @@ export function remainingMaps(pool: string[], picked: string[], dropped: string[
   return pool.filter((m) => !picked.includes(m) && !dropped.includes(m));
 }
 
-/** "54%" or "—". */
-export const pct = (n: number | null): string => (n === null || !Number.isFinite(n) ? '—' : `${Math.round(n)}%`);
-/** A number with `digits` decimals, or "—". */
-export const fixed = (n: number | null, digits: number): string => (n === null || !Number.isFinite(n) ? '—' : n.toFixed(digits));
-
 export interface TeamSummary { avg: number | null; winChance: number | null; win: number | null; loss: number | null }
 
 /** Average Elo, win chance % and Elo swing for one team against the other; nulls when an average is unknown. */
@@ -148,27 +140,10 @@ export function vetoAdvice(rows: MapRow[], remaining: string[], weAreA: boolean)
 /** True once the match is past the stage where its roster or map can still change. */
 export const settled = (state: string): boolean => /ONGOING|FINISHED|CANCELLED|ABORTED/.test(state);
 
-export const RETRY_MIN_MS = 30_000;
-export const RETRY_MAX_MS = 300_000;
-export const MAX_RETRIES = 3;
-
-/** How long to wait before reloading what failed: until the client's backoff ends, at least 30 s, at most 5 min.
- *  Null once `attempt` (0-based) reaches MAX_RETRIES. */
-export function retryDelay(now: number, backoffUntil: number, attempt: number): number | null {
-  if (attempt >= MAX_RETRIES) return null;
-  return Math.min(RETRY_MAX_MS, Math.max(RETRY_MIN_MS, backoffUntil - now));
-}
-
 export const MAX_POLLS = 240;
 export const MAX_POLL_MISSES = 3;
 
 /** Keep polling the live match? Not once settled, after MAX_POLLS polls, or after MAX_POLL_MISSES failures in a row. */
 export function shouldPoll(state: string, polls: number, misses: number): boolean {
   return !settled(state) && polls < MAX_POLLS && misses < MAX_POLL_MISSES;
-}
-
-/** Should a timer due at `pendingDue` (null when none is pending) be re-armed to fire after `delay` from `now`?
- *  Yes when nothing is pending or the new time is sooner, so a slow recheck never holds back a quick render. */
-export function rearm(pendingDue: number | null, now: number, delay: number): boolean {
-  return pendingDue === null || now + delay < pendingDue;
 }
