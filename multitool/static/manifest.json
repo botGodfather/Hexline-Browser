@@ -53,6 +53,7 @@
     "browsingData",
     "cookies",
     "alarms",
+    "clipboardWrite",
     "<all_urls>",
     "https://www.faceit.com/*",
     "https://rosvold.dev/*"

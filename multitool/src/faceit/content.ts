@@ -1,9 +1,11 @@
 // Faceit content script (www.faceit.com): follows the SPA's routes and runs the match room, profile and match history
-// tools while it's switched on.
-import { loadSettings } from '../settings';
+// tools and the automations that are switched on, while the tool is on.
+import { loadSettings, saveSettings, type Settings } from '../settings';
+import { done, startAutomations } from './auto';
 import { createClient } from './client';
 import { onRoute, removeInjected, type Route } from './dom';
 import { startMatchRoom } from './matchroom';
+import { clearNotices, showNotice, slowSeconds } from './notices';
 import { startHistory, startProfile } from './profile';
 
 declare const content: { fetch?: typeof fetch } | undefined;
@@ -12,31 +14,76 @@ declare const content: { fetch?: typeof fetch } | undefined;
 const pageFetch: typeof fetch = typeof content !== 'undefined' && typeof content?.fetch === 'function'
   ? content.fetch.bind(content)
   : fetch.bind(globalThis);
-const client = createClient(fetch.bind(globalThis), Date.now);
 
-let enabled = false;
-let formMatches = 10;
-let route: Route = { kind: 'other' };
+/** Automations done in the last hours (automation:match id → when), so a reload doesn't repeat one. */
+const DONE_KEY = 'faceitAutoDone';
+
+const FEATURE_KEYS = ['faceitRoomStats', 'faceitVetoHelper', 'faceitProfile', 'faceitFormMatches'] as const;
+const AUTO_KEYS = ['faceitAutoAccept', 'faceitAutoReady', 'faceitCopyConnect', 'faceitAutoConnect', 'faceitPositions',
+  'faceitPositionsText'] as const;
+
+let settings: Settings | null = null;
+let route: Route | null = null;
 let stop: (() => void) | null = null;
+let stopAuto: (() => void) | null = null;
 /** Route watching (history hook + body observer) runs only while the tool is on. */
 let unwatch: (() => void) | null = null;
+/** The backoff the "slow" notice was shown for, so each backoff gets one notice. */
+let slowShownFor = 0;
+
+const client = createClient((async (input: RequestInfo | URL, init?: RequestInit) => {
+  const res = await fetch(input, init);
+  // The client sets its backoff right after it sees the 429; look once it has.
+  if (res.status === 429) setTimeout(slowNotice, 0);
+  return res;
+}) as typeof fetch, Date.now);
+
+function slowNotice(): void {
+  const until = client.retryAt();
+  const now = Date.now();
+  if (!unwatch || until <= now || until === slowShownFor) return;
+  slowShownFor = until;
+  showNotice({ kind: 'slow', seconds: slowSeconds(until, now) }, { ms: until - now });
+}
 
 function startTool(): void {
   stop?.();
   stop = null;
   removeInjected(document);
-  if (route.kind === 'match') stop = startMatchRoom(route.matchId, { client, pageFetch, formMatches });
-  else if (route.kind === 'profile') stop = startProfile(route.nickname, { client, pageFetch });
-  else if (route.kind === 'history') stop = startHistory(route.nickname, { client, pageFetch });
+  const s = settings;
+  if (!s || !route) return;
+  if (route.kind === 'match' && (s.faceitRoomStats || s.faceitVetoHelper)) {
+    stop = startMatchRoom(route.matchId, {
+      client, pageFetch, formMatches: s.faceitFormMatches, roomStats: s.faceitRoomStats, vetoHelper: s.faceitVetoHelper,
+    });
+  } else if (route.kind === 'profile' && s.faceitProfile) stop = startProfile(route.nickname, { client, pageFetch });
+  else if (route.kind === 'history' && s.faceitProfile) stop = startHistory(route.nickname, { client, pageFetch });
+}
+
+function startAuto(): void {
+  stopAuto?.();
+  stopAuto = null;
+  const s = settings;
+  if (!s || !route) return;
+  stopAuto = startAutomations(route, {
+    accept: s.faceitAutoAccept, ready: s.faceitAutoReady, copy: s.faceitCopyConnect, connect: s.faceitAutoConnect,
+    positions: s.faceitPositions, positionsText: s.faceitPositionsText,
+  }, {
+    pageFetch,
+    turnOffAccept: () => { void saveSettings({ faceitAutoAccept: false }).catch(() => { /* stays on */ }); },
+    persist: (entries) => { void browser.storage.local.set({ [DONE_KEY]: entries }).catch(() => { /* memory only */ }); },
+  });
 }
 
 function enable(): void {
   if (unwatch) return;
-  route = { kind: 'other' };
+  route = null;
   unwatch = onRoute((r) => {
-    const same = JSON.stringify(r) === JSON.stringify(route);
+    const same = route !== null && JSON.stringify(r) === JSON.stringify(route);
     route = r;
-    if (!same || !stop) startTool();
+    if (same) return;
+    startTool();
+    startAuto();
   });
 }
 
@@ -45,24 +92,28 @@ function disable(): void {
   unwatch = null;
   stop?.();
   stop = null;
+  stopAuto?.();
+  stopAuto = null;
   removeInjected(document);
+  clearNotices();
 }
 
 async function main(): Promise<void> {
-  const s = await loadSettings();
-  enabled = s.faceitEnabled;
-  formMatches = s.faceitFormMatches;
-  if (enabled) enable();
+  try {
+    const stored = (await browser.storage.local.get(DONE_KEY)) as Record<string, unknown>;
+    done.seed((stored[DONE_KEY] ?? {}) as Record<string, unknown>);
+  } catch { /* start with nothing done */ }
+  settings = await loadSettings();
+  if (settings.faceitEnabled) enable();
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !changes.settings) return;
     loadSettings().then((next) => {
-      if (next.faceitEnabled === enabled && next.faceitFormMatches === formMatches) return;
-      const formChanged = next.faceitFormMatches !== formMatches;
-      enabled = next.faceitEnabled;
-      formMatches = next.faceitFormMatches;
-      if (!enabled) disable();
-      else if (!unwatch) enable();
-      else if (formChanged) startTool();
+      const prev = settings;
+      settings = next;
+      if (!next.faceitEnabled) { disable(); return; }
+      if (!unwatch || !prev) { enable(); return; }
+      if (FEATURE_KEYS.some((k) => prev[k] !== next[k])) startTool();
+      if (AUTO_KEYS.some((k) => prev[k] !== next[k])) startAuto();
     }).catch(() => { /* keep the current state */ });
   });
 }

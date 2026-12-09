@@ -15,12 +15,23 @@ export interface Settings {
   cookieSites: Record<string, boolean>;
   /** Faceit tool on or off as a whole (content script on faceit.com). */
   faceitEnabled: boolean;
+  /** Stats under the player cards in the match room. */
+  faceitRoomStats: boolean;
+  /** The map vote helper (win rates per map, suggested pick or ban). */
+  faceitVetoHelper: boolean;
+  /** Profile card and Elo chips on match history. */
+  faceitProfile: boolean;
   /** How many recent matches the form summary looks at (5 to 30). */
   faceitFormMatches: number;
+  /** Automations: each clicks Faceit's own buttons on the page; all off until switched on. */
   faceitAutoAccept: boolean;
   faceitAutoReady: boolean;
+  /** Copies the "connect ..." command the match room shows once the server is ready. */
+  faceitCopyConnect: boolean;
+  /** Opens the page's steam://connect link (starts CS2 and joins). */
   faceitAutoConnect: boolean;
   faceitPositions: boolean;
+  /** What to post in team chat once the map is set; a line "Mirage: ..." applies to that map only. */
   faceitPositionsText: string;
 }
 
@@ -34,9 +45,13 @@ export const DEFAULT_SETTINGS: Settings = {
   hideCookieWindows: true,
   cookieSites: {},
   faceitEnabled: true,
-  faceitFormMatches: 10,
+  faceitRoomStats: true,
+  faceitVetoHelper: true,
+  faceitProfile: true,
+  faceitFormMatches: 20,
   faceitAutoAccept: false,
   faceitAutoReady: false,
+  faceitCopyConnect: false,
   faceitAutoConnect: false,
   faceitPositions: false,
   faceitPositionsText: '',

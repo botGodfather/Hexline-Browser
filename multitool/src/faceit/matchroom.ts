@@ -16,6 +16,10 @@ export interface MatchRoomDeps {
   /** fetch that runs as the page (same-origin, with the user's Faceit session). */
   pageFetch: typeof fetch;
   formMatches: number;
+  /** Strips under the player cards and above each team (and the floating fallback list). */
+  roomStats: boolean;
+  /** The map vote table while the vote is on. */
+  vetoHelper: boolean;
 }
 
 const API = 'https://www.faceit.com/api/';
@@ -90,16 +94,17 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
     if (!views.has(p.id)) views.set(p.id, { nickname: p.nickname, elo: p.elo, form: null, loaded: false });
     let ok = false;
     try {
+      // Without room stats only the per-map numbers (vote helper) are needed.
       const [player, recent, life] = await Promise.all([
-        p.elo === null ? deps.client.playerById(p.id) : Promise.resolve(null),
-        deps.client.recent(p.id, deps.formMatches),
-        deps.client.lifetime(p.id),
+        deps.roomStats && p.elo === null ? deps.client.playerById(p.id) : Promise.resolve(null),
+        deps.roomStats ? deps.client.recent(p.id, deps.formMatches) : Promise.resolve(null),
+        deps.vetoHelper ? deps.client.lifetime(p.id) : Promise.resolve(null),
       ]);
       if (stopped) return;
       const elo = p.elo ?? eloOf(player?.games?.cs2?.faceit_elo);
       views.set(p.id, { nickname: p.nickname, elo, form: recent ? form(recent) : null, loaded: true });
       maps.set(p.id, mapStatsFromLifetime(life));
-      ok = recent !== null && life !== null;
+      ok = (!deps.roomStats || recent !== null) && (!deps.vetoHelper || life !== null);
     } catch {
       if (stopped) return;
       views.set(p.id, { nickname: p.nickname, elo: p.elo, form: null, loaded: true });
@@ -231,12 +236,14 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
     const key = `${gen}:${fallback}`;
     if (float?.isConnected && key === floatKey) return;
     floatKey = key;
+    const showVeto = deps.vetoHelper && !!m && m.voting && m.pool.length > 0;
+    if (!deps.roomStats && !showVeto) { float?.remove(); float = null; return; }
     const { panel, body } = floatingPanel(collapsed, (c) => { collapsed = c; });
     if (!m) {
       body.append(h('div', 'muted', failed ? UNAVAILABLE : 'Loading…'));
     } else {
       const sums = summaries(m);
-      m.teams.forEach((t, ti) => {
+      if (deps.roomStats) m.teams.forEach((t, ti) => {
         body.append(teamStrip(t.name, sums[ti]));
         if (!fallback) return;
         for (const p of t.players) {
@@ -245,7 +252,7 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
           body.append(item);
         }
       });
-      if (m.voting && m.pool.length > 0) {
+      if (showVeto) {
         const keys = m.pool.map((p) => p.key);
         const statsOf = (ti: number) => m.teams[ti].players.map((p) => maps.get(p.id) ?? []);
         const rows = mapTable(statsOf(0), statsOf(1), keys);
@@ -264,9 +271,9 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
   }
 
   function render(): void {
-    const anchored = match ? renderCards(match) : 0;
+    const anchored = match && deps.roomStats ? renderCards(match) : 0;
     const total = match ? match.teams.reduce((n, t) => n + t.players.length, 0) : 0;
-    renderFloat(match, !!match && anchored < total);
+    renderFloat(match, deps.roomStats && !!match && anchored < total);
   }
 
   const mo = new MutationObserver((records) => {

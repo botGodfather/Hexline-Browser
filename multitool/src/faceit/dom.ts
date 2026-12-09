@@ -8,6 +8,8 @@ export type Route =
 
 /** Every node we add carries this attribute (and a `hx-fc-` class), so we can find and remove all of it. */
 export const ATTR = 'data-hexline-faceit';
+/** Our notice stack (notices.ts): ours too, but outlives a route change, so removeInjected leaves it alone. */
+export const NOTICE_ATTR = 'data-hexline-faceit-notice';
 
 function decode(s: string): string | null {
   try { return decodeURIComponent(s); } catch { return null; }
@@ -95,10 +97,10 @@ export function isOwnMutation(r: MutationLike, isOurs: (n: unknown) => boolean):
   return added.length > 0 && added.every(isOurs) && Array.from(r.removedNodes).every(isOurs);
 }
 
-/** A node we injected (or one inside ours). */
+/** A node we injected (or one inside ours), notices included. */
 export function isOurNode(n: unknown): boolean {
   const el = n as Element | null;
-  return !!el && el.nodeType === 1 && el.closest(`[${ATTR}]`) !== null;
+  return !!el && el.nodeType === 1 && el.closest(`[${ATTR}], [${NOTICE_ATTR}]`) !== null;
 }
 
 /** Climbs from a nickname element to the largest ancestor that holds no other roster nickname: the player's card.

@@ -58,3 +58,23 @@
 .hx-fc-up { color: #4fd18b; background: #4fd18b1f; }
 .hx-fc-down { color: #ff5a5a; background: #ff5a5a1f; }
 .hx-fc-flat { color: #9a9aa4; background: #9a9aa41f; }
+
+/* Notices (bottom-right): what an automation just did, or that stats are slow. */
+.hx-fc-notices { position: fixed; right: 16px; bottom: 16px; z-index: 2147483001; display: flex; flex-direction: column;
+  align-items: flex-end; gap: 10px; pointer-events: none; }
+.hx-fc-notice { pointer-events: auto; box-sizing: border-box; width: 360px; max-width: calc(100vw - 32px); display: flex;
+  align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: #16161a;
+  box-shadow: 0 0 0 1px #26262c, 0 16px 40px rgba(0, 0, 0, 0.5);
+  font: 13px/1.35 Geist, "Segoe UI", sans-serif; color: #f2f2f4; text-align: left; }
+.hx-fc-notice-icon { flex: none; width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center;
+  justify-content: center; }
+.hx-fc-notice-icon svg { display: block; width: 15px; height: 15px; }
+.hx-fc-notice-text { flex: 1; min-width: 0; }
+.hx-fc-notice-title { font-size: 13px; font-weight: 500; color: #f2f2f4; }
+.hx-fc-notice-sub { margin-top: 2px; font-size: 11px; color: #8a8a95; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.hx-fc-notice-btn { all: unset; flex: none; box-sizing: border-box; height: 28px; padding: 0 10px; border-radius: 7px;
+  box-shadow: inset 0 0 0 1px #26262c; font: 12px/28px Geist, "Segoe UI", sans-serif; color: #f2f2f4; cursor: pointer;
+  white-space: nowrap; }
+.hx-fc-notice-btn:hover { background: #1e1e23; }
+.hx-fc-notice-btn:focus-visible { outline: 2px solid #6d4aff; outline-offset: 2px; }
