@@ -9,7 +9,7 @@ export interface PlayerView { nickname: string; elo: number | null; form: Form |
 /** The strip under a player card: badge, Elo, K/D, ADR, win rate, form. */
 export function playerStrip(p: PlayerView, kind = 'player'): HTMLElement {
   const row = h('div', `${kind} row`);
-  const b = badge(p.elo);
+  const b = badge(p.elo, 24);
   if (b) row.append(b);
   row.append(stat('Elo', p.elo === null ? '—' : String(Math.round(p.elo))));
   if (!p.loaded) {

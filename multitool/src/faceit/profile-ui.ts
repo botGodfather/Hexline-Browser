@@ -32,15 +32,16 @@ export function profileCard(v: ProfileView): HTMLElement {
   card.append(top);
 
   const range = levelBar(v.elo);
-  if (range && v.elo !== null) {
+  const level = levelFor(v.elo);
+  if (range && level !== null) {
     const bar = h('div', 'bar');
-    bar.title = range.max === null ? `Level 20 from ${range.min} Elo` : `Level ${levelFor(v.elo)}: ${range.min}–${range.max} Elo`;
+    bar.title = range.nextMin === null ? `Level 20 from ${range.min} Elo` : `Level ${level}: ${range.min}–${range.max} Elo`;
     const fill = h('div', 'bar-fill');
     fill.style.width = `${range.pct}%`;
-    fill.style.background = levelColor(levelFor(v.elo));
+    fill.style.background = levelColor(level);
     bar.append(fill);
     const ends = h('div', 'bar-ends');
-    ends.append(h('span', 'muted', String(range.min)), h('span', 'muted', range.max === null ? 'Top level' : String(range.max)));
+    ends.append(h('span', 'muted', String(range.min)), h('span', 'muted', range.nextMin === null ? 'Top level' : String(range.nextMin)));
     card.append(bar, ends);
   }
 

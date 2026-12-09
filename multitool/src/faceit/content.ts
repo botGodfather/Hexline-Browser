@@ -1,9 +1,10 @@
 // Faceit content script (www.faceit.com): follows the SPA's routes and runs the match room, profile and match history
-// tools and the automations that are switched on, while the tool is on.
+// tools and the automations that are switched on, and swaps Faceit's level icons on every page, while the tool is on.
 import { loadSettings, saveSettings, type Settings } from '../settings';
 import { applyDoneChange, done, startAutomations } from './auto';
 import { createClient } from './client';
 import { onRoute, removeInjected, type Route } from './dom';
+import { startLevelReplace } from './levels-replace';
 import { startMatchRoom } from './matchroom';
 import { clearNotices, showNotice, slowSeconds } from './notices';
 import { startHistory, startProfile } from './profile';
@@ -26,6 +27,8 @@ let settings: Settings | null = null;
 let route: Route | null = null;
 let stop: (() => void) | null = null;
 let stopAuto: (() => void) | null = null;
+/** Faceit's own level icons swapped for ours, on every route. */
+let stopLevels: (() => void) | null = null;
 /** Route watching (history hook + body observer) runs only while the tool is on. */
 let unwatch: (() => void) | null = null;
 /** The backoff the "slow" notice was shown for, so each backoff gets one notice. */
@@ -78,6 +81,7 @@ function startAuto(): void {
 function enable(): void {
   if (unwatch) return;
   route = null;
+  stopLevels ??= startLevelReplace();
   unwatch = onRoute((r) => {
     const same = route !== null && JSON.stringify(r) === JSON.stringify(route);
     route = r;
@@ -94,6 +98,8 @@ function disable(): void {
   stop = null;
   stopAuto?.();
   stopAuto = null;
+  stopLevels?.();
+  stopLevels = null;
   removeInjected(document);
   clearNotices();
 }

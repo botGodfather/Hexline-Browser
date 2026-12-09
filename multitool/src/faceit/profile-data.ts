@@ -66,19 +66,20 @@ const known = (elo: number | null): elo is number => elo !== null && Number.isFi
 
 /** "151 Elo to level 9", "Top level" at level 20, or null when the Elo is unknown (no fake level). */
 export function nextLevelText(elo: number | null): string | null {
-  if (!known(elo)) return null;
-  const p = levelProgress(Math.round(elo));
+  const p = known(elo) ? levelProgress(Math.round(elo)) : null;
+  if (!p) return null;
   return p.toNext === null ? 'Top level' : `${p.toNext} Elo to level ${p.level + 1}`;
 }
 
-/** The level's Elo range and how far through it the Elo is (0–100, whole numbers); full at level 20. */
-export function levelBar(elo: number | null): { min: number; max: number | null; pct: number } | null {
-  if (!known(elo)) return null;
-  const e = Math.round(elo);
+/** The level's Elo range (min, max, and nextMin: the next level's first Elo, the bar's right end) and how far from min
+ *  to nextMin the Elo is (0–100, whole numbers); full at level 20 (no max or nextMin). */
+export function levelBar(elo: number | null): { min: number; max: number | null; nextMin: number | null; pct: number } | null {
+  const e = known(elo) ? Math.round(elo) : NaN;
   const p = levelProgress(e);
-  if (p.max === null) return { min: p.min, max: null, pct: 100 };
-  const pct = Math.round(((e - p.min) / (p.max - p.min)) * 100);
-  return { min: p.min, max: p.max, pct: Math.min(100, Math.max(0, pct)) };
+  if (!p) return null;
+  if (p.nextMin === null) return { min: p.min, max: null, nextMin: null, pct: 100 };
+  const pct = Math.round(((e - p.min) / (p.nextMin - p.min)) * 100);
+  return { min: p.min, max: p.max, nextMin: p.nextMin, pct: Math.min(100, Math.max(0, pct)) };
 }
 
 /** Average headshot % over the matches that have one, rounded; null when none has. */

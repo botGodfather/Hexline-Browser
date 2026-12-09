@@ -1,6 +1,6 @@
 // Building blocks for every Faceit panel: our own elements, level badge, label/value pairs, the floating panel.
 // DOM APIs only (no innerHTML with page or API text).
-import { badgeSvg } from './badge';
+import { DEFAULT_BADGE_SIZE, badgeSvg } from './badge';
 import { ATTR } from './dom';
 import { levelFor } from './levels';
 
@@ -15,10 +15,14 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, te
   return el;
 }
 
-/** Our level badge for an Elo, or null when the Elo is unknown. */
-export function badge(elo: number | null, size = 18): Element | null {
+/** Our level badge for an Elo at `size` px (the ring variant when `ringPct` is given), or null when the Elo is unknown. */
+export function badge(elo: number | null, size = DEFAULT_BADGE_SIZE, ringPct?: number): Element | null {
   if (elo === null || !Number.isFinite(elo) || elo <= 0) return null;
-  const doc = new DOMParser().parseFromString(badgeSvg(levelFor(elo), size), 'image/svg+xml');
+  const level = levelFor(elo);
+  if (level === null) return null;
+  const markup = badgeSvg(level, size, ringPct === undefined ? {} : { ringPct });
+  if (!markup) return null;
+  const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
   const svg = document.importNode(doc.documentElement, true);
   svg.setAttribute(ATTR, 'badge');
   svg.setAttribute('class', 'hx-fc-badge');
