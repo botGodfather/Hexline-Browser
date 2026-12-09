@@ -1,0 +1,144 @@
+// faceit.com page helpers: SPA route detection, run-once marks, and finding player cards without hashed class names.
+
+export type Route =
+  | { kind: 'match'; matchId: string }
+  | { kind: 'profile'; nickname: string }
+  | { kind: 'history'; nickname: string }
+  | { kind: 'other' };
+
+/** Every node we add carries this attribute (and a `hx-fc-` class), so we can find and remove all of it. */
+export const ATTR = 'data-hexline-faceit';
+
+function decode(s: string): string | null {
+  try { return decodeURIComponent(s); } catch { return null; }
+}
+
+/** Route from a faceit.com pathname: /{lang}/cs2/room/{id}, /{lang}/players/{nick}, /{lang}/players/{nick}/stats/cs2. */
+export function parseRoute(pathname: string): Route {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts.length >= 4 && parts[1] === 'cs2' && parts[2] === 'room' && /^[A-Za-z0-9-]+$/.test(parts[3])) {
+    return { kind: 'match', matchId: parts[3] };
+  }
+  if (parts.length >= 3 && parts[1] === 'players') {
+    const nickname = decode(parts[2]);
+    if (!nickname) return { kind: 'other' };
+    if (parts.length === 3) return { kind: 'profile', nickname };
+    if (parts.length === 5 && parts[3] === 'stats' && parts[4] === 'cs2') return { kind: 'history', nickname };
+  }
+  return { kind: 'other' };
+}
+
+/** True the first time it sees this element for this key (and marks it with data-hexline-<key>), false after that. */
+export function markOnce(el: Element, key: string): boolean {
+  const ds = (el as HTMLElement).dataset;
+  const prop = ('hexline-' + key).replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+  if (ds[prop] !== undefined) return false;
+  ds[prop] = '1';
+  return true;
+}
+
+/** The minimal element shape the finders need, so they can be tested on a plain fake tree. */
+export interface TreeNode {
+  readonly children: ArrayLike<TreeNode>;
+  readonly textContent: string | null;
+  readonly parentElement?: TreeNode | null;
+  getAttribute?(name: string): string | null;
+}
+
+const ours = (n: TreeNode): boolean => typeof n.getAttribute === 'function' && n.getAttribute(ATTR) !== null;
+const lower = (n: TreeNode): string => (n.textContent ?? '').toLowerCase();
+
+/** The smallest element under root whose text is the nickname (case-insensitive); failing that, the smallest that
+ *  contains it. Skips our own injected nodes. Null when the nickname isn't on the page. */
+export function findNameElement<T extends TreeNode>(root: T, nickname: string): T | null {
+  const nick = nickname.trim().toLowerCase();
+  if (!nick || !lower(root).includes(nick)) return null;
+  let exact: T | null = null;
+  let deepest: T | null = null;
+  const walk = (n: T): void => {
+    if (exact) return;
+    let childHas = false;
+    for (let i = 0; i < n.children.length; i++) {
+      const c = n.children[i] as T;
+      if (ours(c) || !lower(c).includes(nick)) continue;
+      childHas = true;
+      walk(c);
+      if (exact) return;
+    }
+    if (lower(n).trim() === nick && !childHas) exact = n;
+    else if (!childHas && !deepest) deepest = n;
+  };
+  walk(root);
+  return exact ?? deepest;
+}
+
+/** Climbs from a nickname element to the largest ancestor that holds no other roster nickname: the player's card. */
+export function cardFor<T extends TreeNode>(nameEl: T, nicknames: string[]): T {
+  const own = (nameEl.textContent ?? '').trim().toLowerCase();
+  const others = nicknames.map((n) => n.trim().toLowerCase()).filter((n) => n && n !== own);
+  let card = nameEl;
+  for (let p = card.parentElement as T | null | undefined; p; p = p.parentElement as T | null | undefined) {
+    const text = own ? lower(p).split(own).join(' ') : lower(p);
+    if (others.some((o) => text.includes(o))) break;
+    card = p;
+  }
+  return card;
+}
+
+/** Removes everything we injected. */
+export function removeInjected(root: ParentNode): void {
+  root.querySelectorAll(`[${ATTR}]`).forEach((n) => n.remove());
+}
+
+/** Calls cb with the current route now and whenever the SPA moves to another path (pushState hook, popstate, and a
+ *  MutationObserver on body as a backstop). Returns a function that stops watching. */
+export function onRoute(cb: (route: Route) => void): () => void {
+  let last = '';
+  const check = (): void => {
+    const path = location.pathname;
+    if (path === last) return;
+    last = path;
+    cb(parseRoute(path));
+  };
+  const unhook = hookHistory(() => setTimeout(check, 0));
+  window.addEventListener('popstate', check);
+  const mo = new MutationObserver(check);
+  mo.observe(document.body ?? document.documentElement, { childList: true, subtree: true });
+  check();
+  return () => {
+    unhook();
+    window.removeEventListener('popstate', check);
+    mo.disconnect();
+  };
+}
+
+/** Wraps the page's own history.pushState/replaceState (content scripts see the page through Xrays, so we patch
+ *  window.wrappedJSObject with exportFunction). Does nothing if that isn't available. */
+function hookHistory(notify: () => void): () => void {
+  const w = window as unknown as {
+    wrappedJSObject?: { history?: Record<string, unknown> };
+  };
+  const g = globalThis as unknown as { exportFunction?: (fn: Function, target: object, opts: { defineAs: string }) => void };
+  const pageHistory = w.wrappedJSObject?.history;
+  if (!pageHistory || typeof g.exportFunction !== 'function') return () => {};
+  const originals: [string, unknown][] = [];
+  try {
+    for (const name of ['pushState', 'replaceState']) {
+      const orig = pageHistory[name] as (...a: unknown[]) => unknown;
+      if (typeof orig !== 'function') continue;
+      originals.push([name, orig]);
+      g.exportFunction(function (this: unknown, ...args: unknown[]) {
+        const r = orig.apply(this, args);
+        notify();
+        return r;
+      }, pageHistory, { defineAs: name });
+    }
+  } catch {
+    // The popstate listener and the MutationObserver still catch route changes.
+  }
+  return () => {
+    for (const [name, orig] of originals) {
+      try { pageHistory[name] = orig; } catch { /* page navigated away */ }
+    }
+  };
+}

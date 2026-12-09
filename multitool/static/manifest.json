@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Hexline MultiTool",
-  "description": "Hexline Browser's own built-in tools, each one can be turned on or off: ad blocker, Clear my sins, and hiding pay-to-refuse cookie windows.",
-  "version": "1.3.0",
+  "description": "Hexline Browser's own built-in tools, each one can be turned on or off: ad blocker, Clear my sins, hiding pay-to-refuse cookie windows, and Faceit stats with a map veto helper.",
+  "version": "1.4.0",
   "author": "Hexline",
   "browser_specific_settings": {
     "gecko": {
@@ -19,6 +19,20 @@
     ],
     "persistent": true
   },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.faceit.com/*"
+      ],
+      "js": [
+        "faceit.js"
+      ],
+      "css": [
+        "faceit.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
   "browser_action": {
     "default_title": "Hexline MultiTool",
     "default_icon": "icon.svg",
@@ -39,7 +53,9 @@
     "browsingData",
     "cookies",
     "alarms",
-    "<all_urls>"
+    "<all_urls>",
+    "https://www.faceit.com/*",
+    "https://rosvold.dev/*"
   ],
   "experiment_apis": {
     "clearMySins": {

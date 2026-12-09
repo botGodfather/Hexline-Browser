@@ -1,0 +1,43 @@
+/* Hexline MultiTool on faceit.com: compact strips under player cards, team lines, and a floating panel.
+   Every selector is prefixed .hx-fc- so nothing touches Faceit's own styles. */
+.hx-fc-row, .hx-fc-float, .hx-fc-veto {
+  font: 12px/1.35 Geist, "Segoe UI", system-ui, sans-serif; color: #f2f2f4; box-sizing: border-box;
+}
+.hx-fc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 4px 0; padding: 4px 8px;
+  background: #141418; border: 1px solid #24242b; border-radius: 8px; }
+.hx-fc-team { margin: 4px 0 6px; border-color: #6d4aff66; }
+.hx-fc-team-name { font-weight: 600; margin-right: 2px; }
+.hx-fc-badge { flex: none; display: block; }
+.hx-fc-stat { display: inline-flex; gap: 4px; white-space: nowrap; }
+.hx-fc-label { color: #9a9aa4; }
+.hx-fc-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.hx-fc-muted { color: #9a9aa4; }
+.hx-fc-form { display: inline-flex; gap: 2px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hx-fc-w { color: #1ce400; }
+.hx-fc-l { color: #ff5c7a; }
+
+.hx-fc-float { position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; width: 340px; max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: #141418; border: 1px solid #2a2a31;
+  border-radius: 12px; box-shadow: 0 8px 28px #0009; overflow: hidden; }
+.hx-fc-float-head { all: unset; display: flex; align-items: center; justify-content: space-between; padding: 8px 12px;
+  background: #1e1e23; cursor: pointer; font-weight: 600; }
+.hx-fc-float-head:focus-visible { outline: 2px solid #6d4aff; outline-offset: -2px; }
+.hx-fc-float-title { color: #f2f2f4; }
+.hx-fc-float-chevron { color: #9a9aa4; }
+.hx-fc-float-body { padding: 8px 10px 10px; overflow: auto; }
+.hx-fc-float-body[hidden] { display: none !important; }
+.hx-fc-float-player { margin: 2px 0 2px 8px; }
+.hx-fc-nick { font-weight: 600; }
+.hx-fc-player-float { margin: 2px 0 6px; }
+
+.hx-fc-veto { margin-top: 8px; padding: 8px; background: #1e1e23; border-radius: 8px; }
+.hx-fc-title { font-weight: 600; margin-bottom: 4px; }
+.hx-fc-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.hx-fc-th { text-align: left; color: #9a9aa4; font-weight: 500; padding: 2px 4px; }
+.hx-fc-td { padding: 3px 4px; border-top: 1px solid #2a2a31; }
+.hx-fc-gone { opacity: 0.4; }
+.hx-fc-ban .hx-fc-td { background: #ff5c7a22; }
+.hx-fc-ban .hx-fc-td:first-child { box-shadow: inset 3px 0 #ff5c7a; }
+.hx-fc-pick .hx-fc-td { background: #6d4aff33; }
+.hx-fc-pick .hx-fc-td:first-child { box-shadow: inset 3px 0 #6d4aff; }
+.hx-fc-advice { margin-top: 6px; font-weight: 600; }

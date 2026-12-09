@@ -10,7 +10,10 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 cpSync(join(here, 'static'), dist, { recursive: true });
 await build({
-  entryPoints: ['background', 'popup', 'options'].map((n) => join(here, 'src', `${n}.ts`)),
+  entryPoints: {
+    ...Object.fromEntries(['background', 'popup', 'options'].map((n) => [n, join(here, 'src', `${n}.ts`)])),
+    faceit: join(here, 'src', 'faceit', 'content.ts'),
+  },
   outdir: dist,
   bundle: true,
   format: 'iife',
