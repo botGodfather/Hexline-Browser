@@ -156,6 +156,12 @@ export const HexlinePins = {
       // No pins here, and pinning is refused.
       let onPinned = e => window.gBrowser.unpinTab(e.target);
       tc.addEventListener("TabPinned", onPinned);
+      // Firefox refuses a tab from a normal window here, but only after making a new tab and moving the dropped
+      // tab's session values (its pin URL) onto it; refuse before any of that.
+      let adoptTab = window.gBrowser.adoptTab;
+      window.gBrowser.adoptTab = function (aTab, options) {
+        return isPrivate(aTab.documentGlobal) ? adoptTab.call(this, aTab, options) : null;
+      };
       window.addEventListener("unload", () => tc.removeEventListener("TabPinned", onPinned), { once: true });
       return;
     }
@@ -203,6 +209,7 @@ export const HexlinePins = {
     tc.addEventListener("TabMove", onMove);
     tc.addEventListener("TabClose", onClose);
     this.keepPinsOnClose(window, () => restoring);
+    this.adoptPins(window, ignore);
     window.addEventListener("SSWindowRestoring", onRestoring);
     window.addEventListener("SSWindowRestored", onRestored);
     window.addEventListener(
@@ -295,19 +302,26 @@ export const HexlinePins = {
     try {
       let pins = pinnedTabs(window);
       let free = pins.slice();
+      // A loaded tab wins over an unloaded copy of the same pin (one dropped here from another window).
       let tabs = list.map(pin => {
-        let i = free.findIndex(t => pinUrl(t) === pin.url);
+        let i = free.findIndex(t => t.linkedPanel && pinUrl(t) === pin.url);
+        if (i < 0) {
+          i = free.findIndex(t => pinUrl(t) === pin.url);
+        }
         return i < 0 ? null : free.splice(i, 1)[0];
       });
+      let matched = new Set(tabs.filter(Boolean).map(t => pinUrl(t)));
       if (!free.length && tabs.every((t, i) => t && t === pins[i])) {
         return;
       }
-      // Pins not in the list: one unpinned everywhere goes away (kept as a normal tab if it was in use here); one
-      // the list never had (old per-window pins) becomes a normal tab of the current workspace. Nothing in use is lost.
+      // Pins not in the list (or a second copy of one): one unpinned everywhere, or an unloaded second copy, goes away
+      // (kept as a normal tab if it was in use here); one the list never had (old per-window pins) becomes a normal tab
+      // of the current workspace. Nothing in use is lost.
       let strays = [];
       for (let tab of free) {
         let url = pinUrl(tab);
-        if (removed.has(url) && !tab.linkedPanel && !tab.selected && gBrowser.tabs.length > 1) {
+        // Unpinned everywhere, or a second unloaded copy of a pin this window already has: nothing in it to keep.
+        if ((removed.has(url) || matched.has(url)) && !tab.linkedPanel && !tab.selected && gBrowser.tabs.length > 1) {
           gBrowser.removeTab(tab, { animate: false, skipPermitUnload: true });
           continue;
         }
@@ -382,6 +396,70 @@ export const HexlinePins = {
         return;
       }
       closeTabOrWindow.call(this, event);
+    };
+  },
+
+  // A tab dropped here from another window (drag, Move to New Window, moving several tabs) goes through adoptTab: a
+  // new tab here takes over the dropped tab's browser and the dropped tab closes in its window, without removeTab.
+  // On the way Firefox may unpin the new tab (an unloaded tab's session state is applied to it), which would look like
+  // Unpin and remove the pin everywhere, so the adopt runs as mirroring and the user's intent is applied from where
+  // the tab was dropped: among the pins it is (or becomes) a pin, after them a pin is unpinned (as dragging it there in
+  // one window does).
+  // Then both windows are reconciled: a pin moved away comes back, unloaded, in the window it left.
+  adoptPins(window, ignore) {
+    let { gBrowser } = window;
+    let adoptTab = gBrowser.adoptTab;
+    gBrowser.adoptTab = function (aTab, options = {}) {
+      let source = aTab.documentGlobal;
+      if (isPrivate(source)) {
+        return null;
+      }
+      if (ignore()) {
+        return adoptTab.call(this, aTab, options);
+      }
+      let wasPinned = aTab.pinned;
+      let url = pinUrl(aTab);
+      // Where Firefox decides whether the new tab is pinned (Tabbrowser adoptTab).
+      let index = typeof options.elementIndex == "number" ? options.elementIndex : options.tabIndex;
+      let numPinned = this.pinnedTabCount;
+      let intoPins = index < numPinned || (wasPinned && index == numPinned);
+      let wasMirroring = HexlinePins.isMirroring;
+      HexlinePins.isMirroring = true;
+      let newTab;
+      try {
+        newTab = adoptTab.call(this, aTab, options);
+        if (newTab && intoPins && !newTab.pinned) {
+          gBrowser.pinTab(newTab);
+        } else if (newTab && !intoPins && newTab.pinned) {
+          gBrowser.unpinTab(newTab);
+        }
+        // The dropped tab (with its history) replaces this window's unloaded copy of the same pin.
+        if (newTab?.pinned && url) {
+          for (let t of pinnedTabs(window)) {
+            if (t !== newTab && !t.linkedPanel && !t.selected && pinUrl(t) === url) {
+              gBrowser.removeTab(t, { animate: false, skipPermitUnload: true });
+            }
+          }
+        }
+      } finally {
+        HexlinePins.isMirroring = wasMirroring;
+      }
+      if (newTab) {
+        let listed = !!url && HexlinePins.list().some(p => p.url === url);
+        if (newTab.pinned && !listed) {
+          HexlinePins.onPinned(window, newTab);
+        } else if (!newTab.pinned && wasPinned && listed) {
+          HexlinePins.onUnpinned(window, newTab);
+        }
+      }
+      window.setTimeout(() => {
+        for (let w of [window, source]) {
+          if (!w.closed && windows.has(w)) {
+            HexlinePins.reconcile(w);
+          }
+        }
+      }, 0);
+      return newTab;
     };
   },
 
