@@ -5,7 +5,7 @@ import type { MapStat } from './types';
 import { form, mapTable } from './stats';
 import { ATTR, cardFor, findNameElement, isOurNode, isOwnMutation, markOnce } from './dom';
 import {
-  eloOf, mapStatsFromLifetime, parseMatch, remainingMaps, retryDelay, shouldPoll, teamAverage, teamSummary, vetoAdvice,
+  eloOf, mapStatsFromLifetime, parseMatch, rearm, remainingMaps, retryDelay, shouldPoll, teamAverage, teamSummary, vetoAdvice,
   type MatchInfo, type RosterPlayer,
 } from './matchroom-data';
 import { UNAVAILABLE, floatingPanel, h, playerStrip, teamStrip, vetoTable, type PlayerView } from './matchroom-ui';
@@ -56,6 +56,7 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
   let float: HTMLElement | null = null;
   let lastScan = 0;
   let renderTimer: ReturnType<typeof setTimeout> | undefined;
+  let renderDue = 0;
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let polls = 0;
@@ -64,7 +65,10 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
 
   const bump = (): void => { gen++; schedule(); };
   function schedule(delay = RENDER_MS): void {
-    if (stopped || renderTimer !== undefined) return;
+    const now = Date.now();
+    if (stopped || !rearm(renderTimer === undefined ? null : renderDue, now, delay)) return;
+    clearTimeout(renderTimer);
+    renderDue = now + delay;
     renderTimer = setTimeout(() => { renderTimer = undefined; if (!stopped) render(); }, delay);
   }
 

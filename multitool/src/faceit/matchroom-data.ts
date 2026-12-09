@@ -166,3 +166,9 @@ export const MAX_POLL_MISSES = 3;
 export function shouldPoll(state: string, polls: number, misses: number): boolean {
   return !settled(state) && polls < MAX_POLLS && misses < MAX_POLL_MISSES;
 }
+
+/** Should a timer due at `pendingDue` (null when none is pending) be re-armed to fire after `delay` from `now`?
+ *  Yes when nothing is pending or the new time is sooner, so a slow recheck never holds back a quick render. */
+export function rearm(pendingDue: number | null, now: number, delay: number): boolean {
+  return pendingDue === null || now + delay < pendingDue;
+}

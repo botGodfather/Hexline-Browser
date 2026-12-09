@@ -87,11 +87,12 @@ export function findNameElement<T extends TreeNode>(root: T, nickname: string): 
 /** The parts of a MutationRecord the filter needs (so it can be tested without a DOM). */
 export interface MutationLike { target: unknown; addedNodes: ArrayLike<unknown>; removedNodes: ArrayLike<unknown> }
 
-/** True when a mutation is only us: inside one of our nodes, or adding/removing nothing but our nodes. */
+/** True when a mutation is only us: inside one of our nodes, or adding our nodes (possibly replacing ours).
+ *  A record that only removes our nodes is the page dropping them, so it is not ours: we must re-anchor. */
 export function isOwnMutation(r: MutationLike, isOurs: (n: unknown) => boolean): boolean {
   if (isOurs(r.target)) return true;
-  const nodes = [...Array.from(r.addedNodes), ...Array.from(r.removedNodes)];
-  return nodes.length > 0 && nodes.every(isOurs);
+  const added = Array.from(r.addedNodes);
+  return added.length > 0 && added.every(isOurs) && Array.from(r.removedNodes).every(isOurs);
 }
 
 /** A node we injected (or one inside ours). */
@@ -100,14 +101,15 @@ export function isOurNode(n: unknown): boolean {
   return !!el && el.nodeType === 1 && el.closest(`[${ATTR}]`) !== null;
 }
 
-/** Climbs from a nickname element to the largest ancestor that holds no other roster nickname: the player's card. */
+/** Climbs from a nickname element to the largest ancestor that holds no other roster nickname: the player's card.
+ *  Another nickname counts only as a whole word in some element (same rule as nameMatch), so "ace" in "FACEIT"
+ *  doesn't stop the climb. */
 export function cardFor<T extends TreeNode>(nameEl: T, nicknames: string[]): T {
   const own = (nameEl.textContent ?? '').trim().toLowerCase();
   const others = nicknames.map((n) => n.trim().toLowerCase()).filter((n) => n && n !== own);
   let card = nameEl;
   for (let p = card.parentElement as T | null | undefined; p; p = p.parentElement as T | null | undefined) {
-    const text = own ? lower(p).split(own).join(' ') : lower(p);
-    if (others.some((o) => text.includes(o))) break;
+    if (others.some((o) => findNameElement(p as T, o) !== null)) break;
     card = p;
   }
   return card;
@@ -122,7 +124,9 @@ export function removeInjected(root: ParentNode): void {
  *  MutationObserver on body as a backstop). Returns a function that stops watching. */
 export function onRoute(cb: (route: Route) => void): () => void {
   let last = '';
+  let active = true;
   const check = (): void => {
+    if (!active) return;
     const path = location.pathname;
     if (path === last) return;
     last = path;
@@ -134,6 +138,7 @@ export function onRoute(cb: (route: Route) => void): () => void {
   mo.observe(document.body ?? document.documentElement, { childList: true, subtree: true });
   check();
   return () => {
+    active = false;
     unhook();
     window.removeEventListener('popstate', check);
     mo.disconnect();
@@ -141,32 +146,43 @@ export function onRoute(cb: (route: Route) => void): () => void {
 }
 
 /** Wraps the page's own history.pushState/replaceState (content scripts see the page through Xrays, so we patch
- *  window.wrappedJSObject with exportFunction). Does nothing if that isn't available. */
+ *  window.wrappedJSObject with exportFunction). Does nothing if that isn't available. Unhooking makes our wrappers
+ *  inert (they just call through) and removes them only while they are still the page's current functions, so a
+ *  wrapper someone added on top of ours is never clobbered. */
 function hookHistory(notify: () => void): () => void {
   const w = window as unknown as {
     wrappedJSObject?: { history?: Record<string, unknown> };
   };
-  const g = globalThis as unknown as { exportFunction?: (fn: Function, target: object, opts: { defineAs: string }) => void };
+  const g = globalThis as unknown as {
+    exportFunction?: (fn: Function, target: object, opts: { defineAs: string }) => unknown;
+  };
   const pageHistory = w.wrappedJSObject?.history;
   if (!pageHistory || typeof g.exportFunction !== 'function') return () => {};
-  const originals: [string, unknown][] = [];
+  let active = true;
+  const installed: { name: string; orig: unknown; mine: unknown; hadOwn: boolean }[] = [];
   try {
     for (const name of ['pushState', 'replaceState']) {
       const orig = pageHistory[name] as (...a: unknown[]) => unknown;
       if (typeof orig !== 'function') continue;
-      originals.push([name, orig]);
-      g.exportFunction(function (this: unknown, ...args: unknown[]) {
+      const hadOwn = Object.prototype.hasOwnProperty.call(pageHistory, name);
+      const mine = g.exportFunction(function (this: unknown, ...args: unknown[]) {
         const r = orig.apply(this, args);
-        notify();
+        if (active) notify();
         return r;
       }, pageHistory, { defineAs: name });
+      installed.push({ name, orig, mine, hadOwn });
     }
   } catch {
     // The popstate listener and the MutationObserver still catch route changes.
   }
   return () => {
-    for (const [name, orig] of originals) {
-      try { pageHistory[name] = orig; } catch { /* page navigated away */ }
+    active = false;
+    for (const { name, orig, mine, hadOwn } of installed) {
+      try {
+        if (pageHistory[name] !== mine) continue; // someone wrapped ours: leave it, it's inert now
+        if (hadOwn) pageHistory[name] = orig;
+        else delete pageHistory[name];
+      } catch { /* page navigated away */ }
     }
   };
 }
