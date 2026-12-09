@@ -113,7 +113,8 @@ export function acceptContextOk(texts: string[]): boolean {
 
 /** steam://connect/host:port[/password][/] */
 const STEAM_RE = /^steam:\/\/connect\/([a-z0-9.-]+:\d{2,5})(?:\/([^/]+))?\/?$/i;
-const BAD_PASSWORD = /[\s;"'`]/;
+// Whitespace, ; and quotes could end the command or start another; control characters too (a newline, NUL, DEL).
+const BAD_PASSWORD = /[\s;"'`\x00-\x1f\x7f]/;
 
 /** The address in the page's steam://connect/… link, or null when it isn't one. */
 export function steamConnectAddress(href: string): string | null {
