@@ -48,9 +48,12 @@ downloaded when the tool is first used and refreshed weekly.
 
 On www.faceit.com the MultiTool shows 20-level badges in place of Faceit's 10 levels, match room stats (Elo, K/D, ADR,
 win rate and form per player, win chance and Elo at stake), a map vote helper, and level progress, recent stats and Elo
-won or lost per match on profiles and match history. Each part can be turned off in the MultiTool's settings; the
-tool as a whole is on by default. Optional automations (accept, ready up, copy the connect command, join the server,
-post positions in team chat) are all off until turned on, and only press Faceit's own buttons on the page.
+won or lost per match on profiles and match history. The tool is on by default; the badges show whenever it is on, and
+the match room stats, the map vote helper and the profile and history parts each have their own switch in the
+MultiTool's settings. Optional automations are all off until turned on: accept and ready up click Faceit's own
+buttons; copying the connect command puts a "connect …" console command, built from the page's steam://connect link,
+on the clipboard; joining the server opens that steam://connect link; and posting positions writes your text into the
+team chat box on the page and sends it. None of them calls Faceit's API.
 
 Stats come from the FACEIT Data API through a small proxy on rosvold.dev, which holds the API key and caches answers, so
 no key is needed in the browser. Not made or endorsed by FACEIT.

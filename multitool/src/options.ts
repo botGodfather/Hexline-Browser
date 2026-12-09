@@ -44,6 +44,7 @@ function showSaved(ok: boolean): void {
 /** Not saved: says so in the header and puts every control back to what is stored. */
 function saveFailed(): void {
   showSaved(false);
+  positionsSaved = null; // the positions text was not saved: the next blur or keystroke tries again
   void render().catch(() => { /* keep what is shown */ });
 }
 
