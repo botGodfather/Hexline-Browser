@@ -9,7 +9,7 @@
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   HexlineIcons: "resource:///modules/hexline/HexlineIcons.sys.mjs",
-  SessionStore: "resource:///modules/sessionstore/SessionStore.sys.mjs",
+  SessionStore: "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
 });
 
 const PIN_KEY = "hexlinePinned";
