@@ -78,7 +78,7 @@ async function run(trigger: 'manual' | 'switch', store: ListStore): Promise<RunC
   tabs.forEach((t) => addUrl(t.url));
   sessionUrls.forEach((u) => addUrl(u));
 
-  const m = new Matcher(await scan(s, store, hosts, urls), s.keep);
+  const m = new Matcher(await scan(s, store, hosts, urls));
   const flagged = (u?: string) => (u ? m.classifyUrl(u) : null);
   const flaggedHosts = [...hosts].filter((h) => m.isFlaggedHost(h));
   const flaggedHistory = [...new Set(history.map((h) => h.url!).filter((u) => flagged(u)))];
@@ -102,13 +102,11 @@ async function run(trigger: 'manual' | 'switch', store: ListStore): Promise<RunC
 
   if (loginsReady) counts.logins = await browser.clearMySins.removeLogins(loginHosts.filter((h) => m.isFlaggedHost(h)));
 
-  // Site data: whole sites when the registrable domain itself is flagged and no kept subdomain lives under it;
-  // otherwise only the flagged hosts.
+  // Site data: whole sites when the registrable domain itself is flagged; otherwise only the flagged hosts.
   const bases = await browser.clearMySins.baseDomains(flaggedHosts);
-  const keepsUnder = (base: string) => s.keep.some((k) => k === base || k.endsWith(`.${base}`));
   const wholeSites = new Set<string>();
   const singleHosts: string[] = [];
-  flaggedHosts.forEach((h, i) => { const base = bases[i]; if (base && m.isFlaggedHost(base) && !keepsUnder(base)) wholeSites.add(base); else singleHosts.push(h); });
+  flaggedHosts.forEach((h, i) => { const base = bases[i]; if (base && m.isFlaggedHost(base)) wholeSites.add(base); else singleHosts.push(h); });
   await browser.clearMySins.deleteSiteData([...wholeSites]);
   if (singleHosts.length) await browser.browsingData.remove({ hostnames: singleHosts }, { cookies: true, localStorage: true, indexedDB: true, serviceWorkers: true });
   counts.sites = wholeSites.size + singleHosts.length;

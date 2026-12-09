@@ -7,7 +7,6 @@ export interface Settings {
   switchEnabled: boolean;
   days: number;
   categories: Record<Category, boolean>;
-  keep: string[];
   listBaseUrl: string;
   /** Cookie windows on or off as a whole (cookie-windows.ts). */
   hideCookieWindows: boolean;
@@ -40,7 +39,6 @@ export const DEFAULT_SETTINGS: Settings = {
   switchEnabled: false,
   days: 14,
   categories: { adult: true, gambling: true, warez: true, dating: true },
-  keep: [],
   listBaseUrl: 'https://dsi.ut-capitole.fr/blacklists/download/',
   hideCookieWindows: true,
   cookieSites: {},
@@ -58,9 +56,11 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export async function loadSettings(): Promise<Settings> {
-  const { settings } = (await browser.storage.local.get('settings')) as { settings?: Partial<Settings> };
-  const s = { ...DEFAULT_SETTINGS, ...settings, categories: { ...DEFAULT_SETTINGS.categories, ...settings?.categories },
-    cookieSites: { ...settings?.cookieSites } };
+  // `keep` (a keep list for Clear my sins, since removed) may still be stored: it is dropped, and gone after the next save.
+  const { settings } = (await browser.storage.local.get('settings')) as { settings?: Partial<Settings> & { keep?: unknown } };
+  const { keep: _keep, ...stored } = settings ?? {};
+  const s = { ...DEFAULT_SETTINGS, ...stored, categories: { ...DEFAULT_SETTINGS.categories, ...stored.categories },
+    cookieSites: { ...stored.cookieSites } };
   s.days = Math.max(1, Math.floor(Number(s.days) || DEFAULT_SETTINGS.days));
   s.faceitFormMatches = Math.min(30, Math.max(5, Math.floor(Number(s.faceitFormMatches) || DEFAULT_SETTINGS.faceitFormMatches)));
   return s;

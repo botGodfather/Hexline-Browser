@@ -1,6 +1,6 @@
 // Decides which sites and pages Clear my sins removes. A host is flagged when it or a parent domain is in the
 // category lists; a page on a normal host is flagged when its URL matches a list URL, an expression, or is a search
-// for a flagged domain. Kept domains (and subdomains) are never flagged as sites; only their flagged pages go, from history.
+// for a flagged domain. There is no keep list: every flagged site goes.
 import { searchQueryDomains } from './search-query';
 
 export type Category = 'adult' | 'gambling' | 'warez' | 'dating';
@@ -19,12 +19,10 @@ export function hostSuffixes(host: string): string[] {
 const stripWww = (s: string) => s.replace(/^www\./, '');
 
 export class Matcher {
-  private readonly keep: Set<string>;
   /** UT1 url entries by host (www. stripped): "reddit.com/r/x" → reddit.com → ["/r/x"]. */
   private readonly prefixes = new Map<string, string[]>();
 
-  constructor(private readonly hits: ListHits, keep: string[]) {
-    this.keep = new Set(keep.map((d) => d.toLowerCase().replace(/\.$/, '')));
+  constructor(private readonly hits: ListHits) {
     for (const entry of hits.urlPrefixes) {
       const e = stripWww(entry.toLowerCase());
       const slash = e.indexOf('/');
@@ -34,12 +32,8 @@ export class Matcher {
     }
   }
 
-  isKept(host: string): boolean {
-    return hostSuffixes(host).some((h) => this.keep.has(h));
-  }
-
   isFlaggedHost(host: string): boolean {
-    return !this.isKept(host) && hostSuffixes(host).some((h) => this.hits.domains.has(h));
+    return hostSuffixes(host).some((h) => this.hits.domains.has(h));
   }
 
   private matchesUrlList(host: string, pathAndQuery: string): boolean {
@@ -48,7 +42,7 @@ export class Matcher {
       path.startsWith(p) && (p.endsWith('/') || path.length === p.length || '/?#&'.includes(path[p.length]))));
   }
 
-  /** 'site': the host is flagged (all its traces go). 'page': only this URL is (history only) — also on kept domains. */
+  /** 'site': the host is flagged (all its traces go). 'page': only this URL is (history only). */
   classifyUrl(url: string): 'site' | 'page' | null {
     let u: URL;
     try { u = new URL(url); } catch { return null; }
