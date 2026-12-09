@@ -47,3 +47,10 @@ export interface RecentMatch {
   map: string;
   createdAt: number;
 }
+
+/** One map's lifetime numbers for one player. */
+export interface MapStat {
+  map: string;
+  matches: number;
+  wins: number;
+}
