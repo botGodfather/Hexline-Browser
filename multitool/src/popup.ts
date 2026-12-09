@@ -41,7 +41,6 @@ async function render(): Promise<void> {
   $('faceit-line').textContent = s.faceitEnabled ? faceitLine(self, Date.now()) : 'Off.';
   $('faceit-links').hidden = !s.faceitEnabled;
   $('faceit-accept').textContent = s.faceitAutoAccept ? 'Auto-accept on' : 'Auto-accept off';
-  $('faceit-accept').setAttribute('aria-pressed', String(s.faceitAutoAccept));
   const profile = $<HTMLAnchorElement>('faceit-profile');
   profile.hidden = !self?.nickname;
   if (self?.nickname) profile.href = `https://www.faceit.com/en/players/${encodeURIComponent(self.nickname)}`;

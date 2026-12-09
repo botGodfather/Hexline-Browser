@@ -5,6 +5,8 @@ import { eloOf } from './shared';
 import type { FaceitPlayer } from './types';
 
 export const SELF_KEY = 'faceitSelf';
+/** When loading it was last tried (epoch ms), so a failure (signed out, Faceit busy) waits too. */
+export const SELF_TRIED_KEY = 'faceitSelfTriedAt';
 
 export interface FaceitSelf {
   id: string;
@@ -38,7 +40,10 @@ export function selfRecord(me: { id: string; nickname: string }, player: FaceitP
   return { id: me.id, nickname: player.nickname || me.nickname, elo: elo === null ? null : Math.round(elo), todayDelta, at: now };
 }
 
-/** Worth loading again: nothing saved, saved too long ago, or saved "in the future" (the clock moved back). */
-export function selfDue(saved: FaceitSelf | undefined, now: number): boolean {
-  return !saved || now - saved.at > SELF_REFRESH_MS || saved.at > now;
+const fresh = (t: number | undefined, now: number): boolean => t !== undefined && t <= now && now - t <= SELF_REFRESH_MS;
+
+/** Worth loading again: not tried in the last few minutes, and nothing saved, saved too long ago, or saved "in the
+ *  future" (the clock moved back). */
+export function selfDue(saved: FaceitSelf | undefined, now: number, triedAt?: number): boolean {
+  return !fresh(triedAt, now) && !fresh(saved?.at, now);
 }

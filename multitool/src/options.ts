@@ -41,17 +41,20 @@ function showSaved(ok: boolean): void {
   } else el.textContent = 'Not saved. Try again.';
 }
 
-/** Saves a change (after any still being saved) and shows "Saved". */
-function save(patch: Partial<Settings>): Promise<void> {
-  saving = saving.then(() => saveSettings(patch)).then(() => showSaved(true), () => showSaved(false));
+/** Not saved: says so in the header and puts every control back to what is stored. */
+function saveFailed(): void {
+  showSaved(false);
+  void render().catch(() => { /* keep what is shown */ });
+}
+
+/** Saves a change to the stored settings (read fresh, so nothing else is lost), after any still being saved, and
+ *  shows "Saved"; on failure the controls go back to what is stored. */
+function saveWith(make: (s: Settings) => Partial<Settings>): Promise<void> {
+  saving = saving.then(async () => saveSettings(make(await loadSettings()))).then(() => showSaved(true), saveFailed);
   return saving;
 }
 
-/** Saves a change to the stored settings themselves (e.g. one cookie site), read fresh so nothing is lost. */
-function saveWith(make: (s: Settings) => Partial<Settings>): Promise<void> {
-  saving = saving.then(async () => saveSettings(make(await loadSettings()))).then(() => showSaved(true), () => showSaved(false));
-  return saving;
-}
+const save = (patch: Partial<Settings>): Promise<void> => saveWith(() => patch);
 
 // ---------- Render from the stored settings ----------
 
@@ -96,16 +99,18 @@ for (const c of CATEGORIES) {
 showDays = stepper($('days-dec'), $('days'), $('days-inc'), { min: 1, max: 999, step: 1, onChange: (days) => save({ days }) });
 
 /** The category lists row: not downloaded, set up, updating (with progress) or failed. */
-type ListsState = { kind: 'idle' } | { kind: 'updating'; p: ListProgress } | { kind: 'failed'; why: ListDownloadError['kind'] };
+type ListsState = { kind: 'idle' } | { kind: 'updating'; p: ListProgress } | { kind: 'failed'; why: ListDownloadError['kind'] | 'other' };
 let lists: ListsState = { kind: 'idle' };
 
 async function renderLists(s?: Settings): Promise<void> {
   const settings = s ?? await loadSettings();
   const store = indexedDbListStore();
-  const [updatedAt, stored] = await Promise.all([store.updatedAt(), storedLists(store)]);
+  const stored = await storedLists(store);
   const title = $('lists-title');
   const desc = $('lists-desc');
   const button = $<HTMLButtonElement>('update');
+  const noCategory = enabledCategories(settings).length === 0;
+  button.disabled = noCategory && lists.kind !== 'updating';
   title.classList.toggle('bad', lists.kind === 'failed');
   $('lists-progress').hidden = lists.kind !== 'updating';
   button.hidden = lists.kind === 'updating';
@@ -120,15 +125,17 @@ async function renderLists(s?: Settings): Promise<void> {
     $('lists-progress-text').textContent = `Updating ${p.index} of ${p.total}…`;
   } else if (lists.kind === 'failed') {
     title.textContent = 'Update failed';
-    desc.textContent = listsFailText(lists.why, hostOf(settings.listBaseUrl), stored.count ? updatedAt : undefined, Date.now());
+    // "The copy from …" names the oldest list still kept (one that failed keeps its old date).
+    desc.textContent = listsFailText(lists.why, hostOf(settings.listBaseUrl), stored.oldest, Date.now());
     action('Try again', 'refresh');
-  } else if (!updatedAt || stored.count === 0) {
+  } else if (stored.count === 0 || stored.oldest === undefined) {
     title.textContent = 'Not downloaded yet';
-    desc.textContent = 'They download the first time you use Clear my sins, then weekly.';
+    desc.textContent = noCategory ? 'Turn on a category first.' : 'They download the first time you use Clear my sins, then weekly.';
     action('Download lists', 'download');
   } else {
-    title.textContent = `Updated ${dateText(updatedAt)}`;
-    desc.textContent = listsSummary(stored.count, stored.bytes);
+    // The oldest list's date: when every list was last brought up to date.
+    title.textContent = `Updated ${dateText(stored.oldest)}`;
+    desc.textContent = noCategory ? 'Turn on a category first.' : listsSummary(stored.count, stored.bytes);
     action('Update now', 'refresh');
   }
 }
@@ -152,7 +159,7 @@ $('update').addEventListener('click', async () => {
     });
     lists = { kind: 'idle' };
   } catch (e) {
-    lists = { kind: 'failed', why: e instanceof ListDownloadError ? e.kind : 'network' };
+    lists = { kind: 'failed', why: e instanceof ListDownloadError ? e.kind : 'other' };
   }
   await renderLists(s);
 });
@@ -197,7 +204,18 @@ for (const [id, key] of FACEIT_SWITCHES) {
 showForm = stepper($('form-dec'), $('form-matches'), $('form-inc'), {
   min: 5, max: 30, step: 5, onChange: (faceitFormMatches) => save({ faceitFormMatches }),
 });
-$('positions-text').addEventListener('change', () => void save({ faceitPositionsText: $<HTMLTextAreaElement>('positions-text').value }));
+// The positions text saves while you type (half a second after the last key) and when you leave the field.
+let positionsTimer: ReturnType<typeof setTimeout> | undefined;
+let positionsSaved: string | null = null;
+function savePositions(): void {
+  clearTimeout(positionsTimer);
+  const text = $<HTMLTextAreaElement>('positions-text').value;
+  if (text === positionsSaved) return;
+  positionsSaved = text;
+  void save({ faceitPositionsText: text });
+}
+$('positions-text').addEventListener('input', () => { clearTimeout(positionsTimer); positionsTimer = setTimeout(savePositions, 500); });
+$('positions-text').addEventListener('change', savePositions);
 
 function buildBadges(): void {
   const box = $('faceit-badges');
@@ -299,7 +317,11 @@ async function applyLists(): Promise<void> {
     await browser.adBlocker.setLists(keys, MANAGED_KEYS);
     $('lists-status').textContent = '';
     showSaved(true);
-  } catch (e) { $('lists-status').textContent = `Couldn't update the lists: ${(e as Error).message}`; }
+  } catch (e) {
+    $('lists-status').textContent = `Couldn't update the lists: ${(e as Error).message}`;
+    showSaved(false);
+    await renderAdblock(); // the switches go back to the lists uBlock has
+  }
 }
 
 onSwitch($('adblock-on'), async (on) => {
@@ -314,7 +336,10 @@ $('allowed').addEventListener('change', async () => {
     $<HTMLTextAreaElement>('allowed').value = lines.join('\n');
     $('allowed-status').textContent = '';
     showSaved(true);
-  } catch (e) { $('allowed-status').textContent = `Not saved: ${(e as Error).message}`; }
+  } catch (e) {
+    $('allowed-status').textContent = `Not saved: ${(e as Error).message}`;
+    showSaved(false);
+  }
 });
 $('dashboard').addEventListener('click', () => void browser.adBlocker.openDashboard());
 

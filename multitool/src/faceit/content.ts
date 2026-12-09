@@ -10,7 +10,7 @@ import { startMatchRoom } from './matchroom';
 import { clearNotices, showNotice, slowSeconds } from './notices';
 import { startHistory, startProfile } from './profile';
 import { HISTORY_SIZE, loadEloHistory } from './profile-run';
-import { parseMe, selfDue, selfRecord, SELF_KEY, type FaceitSelf } from './self';
+import { parseMe, selfDue, selfRecord, SELF_KEY, SELF_TRIED_KEY, type FaceitSelf } from './self';
 import { pageJson } from './shared';
 
 declare const content: { fetch?: typeof fetch } | undefined;
@@ -60,8 +60,10 @@ async function refreshSelf(): Promise<void> {
   if (selfLoading) return;
   selfLoading = true;
   try {
-    const saved = ((await browser.storage.local.get(SELF_KEY)) as Record<string, FaceitSelf | undefined>)[SELF_KEY];
-    if (!selfDue(saved, Date.now())) return;
+    const got = (await browser.storage.local.get([SELF_KEY, SELF_TRIED_KEY])) as Record<string, unknown>;
+    if (!selfDue(got[SELF_KEY] as FaceitSelf | undefined, Date.now(), got[SELF_TRIED_KEY] as number | undefined)) return;
+    // Counts as tried before anything can fail, so a failure also waits the full time.
+    await browser.storage.local.set({ [SELF_TRIED_KEY]: Date.now() });
     const me = parseMe(await pageJson(pageFetch, 'https://www.faceit.com/api/users/v1/sessions/me'));
     if (!me) return;
     const [player, rows] = await Promise.all([client.playerById(me.id), loadEloHistory(pageFetch, me.id, HISTORY_SIZE)]);

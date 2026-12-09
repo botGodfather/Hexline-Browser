@@ -1,6 +1,6 @@
 // Hexline MultiTool background page.
 import { runClearMySins } from './clean';
-import { downloadLists, indexedDbListStore, listsStale } from './lists';
+import { downloadLists, indexedDbListStore, listsStale, listsUpdatedAt } from './lists';
 import { enabledCategories, loadSettings } from './settings';
 import { describeCategories, describeCounts } from './popup-text';
 import { startActivityTracking } from './switch';
@@ -15,7 +15,7 @@ async function refreshListsIfStale(): Promise<void> {
   const { lastRun } = await browser.storage.local.get('lastRun');
   if (!s.clearMySinsEnabled || (!s.switchEnabled && !lastRun)) return;
   const store = indexedDbListStore();
-  if (!listsStale(await store.updatedAt(), Date.now())) return;
+  if (!listsStale(await listsUpdatedAt(store, enabledCategories(s)), Date.now())) return;
   try { await downloadLists(enabledCategories(s), s.listBaseUrl, store); } catch { /* try again tomorrow */ }
 }
 

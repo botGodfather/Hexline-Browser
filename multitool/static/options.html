@@ -69,8 +69,7 @@
       <div class="group">
         <span class="eyebrow">Sites where ads are allowed</span>
         <p class="intro">Nothing is blocked on these sites. One per line, subdomains included. You can also allow a site from the MultiTool button while you're on it.</p>
-        <label for="allowed" hidden>Sites where ads are allowed</label>
-        <textarea id="allowed" spellcheck="false"></textarea>
+        <textarea id="allowed" spellcheck="false" aria-label="Sites where ads are allowed"></textarea>
         <p id="allowed-status" class="error" role="status"></p>
       </div>
       <div class="group">
@@ -97,7 +96,7 @@
         <div class="rows">
           <div class="row">
             <div class="text"><span class="title" id="switch-title">Clear after days without use</span><span class="desc">Any tab, window or page load counts as use.</span></div>
-            <button type="button" class="sw" role="switch" aria-checked="false" id="switch" aria-label="Clear automatically"></button>
+            <button type="button" class="sw" role="switch" aria-checked="false" id="switch" aria-label="Clear after days without use"></button>
           </div>
           <div class="row">
             <div class="text"><span class="title">Days</span><span class="desc">At least 1.</span></div>

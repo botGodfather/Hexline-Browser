@@ -34,9 +34,8 @@ dating — from your profile:
   download entries, open tabs, recently closed tabs and windows, closed and saved tab groups, "Restore Previous
   Session" (when it holds one of those sites) and older bookmark backups; saved form history is emptied;
 - on ordinary sites, only matching pages are removed from history (for example a search for one of those sites);
-- a **keep list** in the settings protects sites: they are never cleared, and only such matching pages leave their
-  history;
-- **Clear my sins** runs from the MultiTool button (with a confirmation), and optionally on its own the next time the
+- there is no keep list: every site on a list for a category that is turned on is cleared;
+- **Clear my sins** runs from its button on the History page (with a confirmation), and optionally on its own the next time the
   browser starts after it hasn't been used for a number of days (off by default; 14 days when turned on). With a
   primary password, an automatic run never asks for it: saved logins are removed once it has been entered.
 
@@ -44,6 +43,17 @@ Nothing is put in place of what is removed, and nothing records what was removed
 
 Category lists: [Université Toulouse Capitole (UT1)](https://dsi.ut-capitole.fr/blacklists/), CC BY-SA 4.0. They are
 downloaded when the tool is first used and refreshed weekly.
+
+### Faceit
+
+On www.faceit.com the MultiTool shows 20-level badges in place of Faceit's 10 levels, match room stats (Elo, K/D, ADR,
+win rate and form per player, win chance and Elo at stake), a map vote helper, and level progress, recent stats and Elo
+won or lost per match on profiles and match history. Each part can be turned off in the MultiTool's settings; the
+tool as a whole is on by default. Optional automations (accept, ready up, copy the connect command, join the server,
+post positions in team chat) are all off until turned on, and only press Faceit's own buttons on the page.
+
+Stats come from the FACEIT Data API through a small proxy on rosvold.dev, which holds the API key and caches answers, so
+no key is needed in the browser. Not made or endorsed by FACEIT.
 
 ## Moving from Opera
 

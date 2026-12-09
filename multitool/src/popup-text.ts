@@ -70,10 +70,13 @@ export function runChips(c: RunCounts): Array<{ n: number; label: string }> {
 export const triggerText = (trigger: 'manual' | 'switch' | undefined): string => (trigger === 'switch' ? 'AUTOMATIC' : 'MANUAL');
 
 /** Why updating the category lists failed, and what is used meanwhile. */
-export function listsFailText(kind: 'network' | 'http' | 'invalid', host: string, copyAt: number | undefined, now: number): string {
+export function listsFailText(kind: 'network' | 'http' | 'invalid' | 'store' | 'other', host: string, copyAt: number | undefined,
+  now: number): string {
   const why = kind === 'network' ? `Couldn’t reach ${host}.`
     : kind === 'http' ? `${host} answered with an error.`
-    : 'The download wasn’t a list. Does this network want you to sign in first?';
+    : kind === 'invalid' ? 'The download wasn’t a list. Does this network want you to sign in first?'
+    : kind === 'store' ? 'Couldn’t keep the lists on this PC. Is the disk full?'
+    : 'Something went wrong while updating.';
   return `${why} ${copyAt ? `The copy from ${dayText(copyAt, now)} is still used.` : 'Nothing is downloaded yet.'}`;
 }
 

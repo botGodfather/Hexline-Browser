@@ -7,16 +7,19 @@ import { tarEntries } from './tar';
 
 export interface ListStore {
   get(c: Category): Promise<Blob | undefined>;
+  /** Stores the list and when it was downloaded (now). */
   put(c: Category, b: Blob): Promise<void>;
-  updatedAt(): Promise<number | undefined>;
+  /** When this category's list was downloaded; undefined when it never was. */
+  dateOf(c: Category): Promise<number | undefined>;
 }
 
 /** Where a download is: list `index` (1-based) of `total`, `bytes` of it received so far. */
 export interface ListProgress { category: Category; index: number; total: number; bytes: number }
 
-/** Why a download failed: the list source couldn't be reached, answered with an error, or sent something else. */
+/** Why a download failed: the list source couldn't be reached, answered with an error, or sent something else; or
+ *  the list couldn't be kept on this PC (`store`, e.g. no space left). */
 export class ListDownloadError extends Error {
-  constructor(readonly kind: 'network' | 'http' | 'invalid', message: string) { super(message); }
+  constructor(readonly kind: 'network' | 'http' | 'invalid' | 'store', message: string) { super(message); }
 }
 
 /** Downloads the lists one by one, reporting progress at the start of each and as its bytes arrive. */
@@ -35,7 +38,8 @@ export async function downloadLists(categories: Category[], baseUrl: string, sto
       throw new ListDownloadError('network', `Couldn't download the ${c} list: ${(e as Error).message}`);
     }
     if (!(await isUt1List(blob, c))) throw new ListDownloadError('invalid', `The ${c} download is not a UT1 list (a captive portal page?).`);
-    await store.put(c, blob);
+    try { await store.put(c, blob); }
+    catch (e) { throw new ListDownloadError('store', `Couldn't keep the ${c} list on this PC: ${(e as Error).message}`); }
   }
 }
 
@@ -55,15 +59,33 @@ async function readBody(res: Response, report: (bytes: number) => void): Promise
   return new Blob(parts as BlobPart[]);
 }
 
-/** How many of the lists are stored, and their size together. */
-export async function storedLists(store: ListStore, categories: Category[] = CATEGORIES): Promise<{ count: number; bytes: number }> {
+/** How many of the lists are stored, their size together, and when the oldest of them was downloaded. */
+export async function storedLists(store: ListStore, categories: Category[] = CATEGORIES):
+  Promise<{ count: number; bytes: number; oldest: number | undefined }> {
   let count = 0;
   let bytes = 0;
+  let oldest: number | undefined;
   for (const c of categories) {
     const b = await store.get(c);
-    if (b) { count++; bytes += b.size; }
+    if (!b) continue;
+    count++;
+    bytes += b.size;
+    const at = await store.dateOf(c);
+    if (at !== undefined && (oldest === undefined || at < oldest)) oldest = at;
   }
-  return { count, bytes };
+  return { count, bytes, oldest };
+}
+
+/** When the given lists were last all brought up to date: the oldest one's date; undefined when one is missing (so a
+ *  list that failed to update keeps them stale, and a missing one is downloaded). */
+export async function listsUpdatedAt(store: ListStore, categories: Category[]): Promise<number | undefined> {
+  let oldest: number | undefined;
+  for (const c of categories) {
+    const at = (await store.get(c)) ? await store.dateOf(c) : undefined;
+    if (at === undefined) return undefined;
+    if (oldest === undefined || at < oldest) oldest = at;
+  }
+  return oldest;
 }
 
 const hostOf = (entry: string) => entry.split('/')[0].replace(/^www\./, '');
@@ -114,7 +136,8 @@ export async function scanLists(categories: Category[], store: ListStore, hosts:
   return hits;
 }
 
-/** The lists in the extension's IndexedDB: one Blob per category, plus when they were last downloaded. */
+/** The lists in the extension's IndexedDB: one Blob per category, plus when each was downloaded (meta "at:<category>";
+ *  profiles from before kept one "updatedAt" for all, used for a list without its own date). */
 export function indexedDbListStore(): ListStore {
   const open = () => new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open('multitool-lists', 1);
@@ -134,7 +157,8 @@ export function indexedDbListStore(): ListStore {
   };
   return {
     get: (c) => run<Blob | undefined>('lists', 'readonly', (s) => s.get(c)),
-    put: async (c, b) => { await run('lists', 'readwrite', (s) => s.put(b, c)); await run('meta', 'readwrite', (s) => s.put(Date.now(), 'updatedAt')); },
-    updatedAt: () => run<number | undefined>('meta', 'readonly', (s) => s.get('updatedAt')),
+    put: async (c, b) => { await run('lists', 'readwrite', (s) => s.put(b, c)); await run('meta', 'readwrite', (s) => s.put(Date.now(), `at:${c}`)); },
+    dateOf: async (c) => (await run<number | undefined>('meta', 'readonly', (s) => s.get(`at:${c}`)))
+      ?? run<number | undefined>('meta', 'readonly', (s) => s.get('updatedAt')),
   };
 }

@@ -35,7 +35,7 @@ function urlsIn(data, out = []) {
   return out;
 }
 
-// Whether session data holds a page on one of the given hosts (exact hostnames: the caller already applied the keep list).
+// Whether session data holds a page on one of the given hosts (exact hostnames, as the caller flagged them).
 const holdsHost = (data, set) => urlsIn(data).some(u => set.has(hostOf(u)));
 
 // The Library's History page asks for a run through these topics (its "Clear my sins" button); the add-on answers
