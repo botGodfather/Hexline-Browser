@@ -106,6 +106,26 @@ export const HexlineWorkspaces = {
     Services.prefs.setStringPref(PREF, JSON.stringify(list));
   },
 
+  // Moves a workspace to toIndex within the visible order. Hidden entries (Hexline while its switch is off)
+  // keep their slot in the saved list: the visible entries are re-dealt into the slots the visible ones held.
+  move(id, toIndex) {
+    let all = this.allSaved();
+    let shown = this.list();
+    let from = shown.findIndex(w => w.id === id);
+    if (from < 0) {
+      return;
+    }
+    let to = Math.max(0, Math.min(shown.length - 1, toIndex));
+    if (to === from) {
+      return;
+    }
+    let order = shown.slice();
+    order.splice(to, 0, order.splice(from, 1)[0]);
+    let visibleIds = new Set(shown.map(w => w.id));
+    let next = 0;
+    this.save(all.map(w => (visibleIds.has(w.id) ? order[next++] : w)));
+  },
+
   onWindowReady(window) {
     if (!window.gBrowser || window.__hexlineWorkspaces) {
       return;
@@ -405,6 +425,7 @@ class WindowWorkspaces {
           class: "hexline-mi hexline-ws-row",
           role: "menuitemradio",
           "aria-checked": String(w.id === this.current),
+          draggable: "true",
           onclick: () => {
             this.panel.hidePopup();
             this.switchTo(w.id);
@@ -420,6 +441,7 @@ class WindowWorkspaces {
         ),
         i < 9 ? html(doc, "span", { class: "hexline-kbd-text" }, `CTRL SHIFT ${i + 1}`) : null
       );
+      this.makeRowDraggable(row, w.id, i);
       body.append(row);
     });
     body.append(html(doc, "div", { class: "hexline-sep" }));
@@ -439,6 +461,50 @@ class WindowWorkspaces {
         html(doc, "span", { class: "hexline-mi-label" }, `Edit ${this.workspace().name} workspace`)
       )
     );
+  }
+
+  // Drag a row to reorder: a 2px accent line shows where it will land; a click without a drag still switches.
+  makeRowDraggable(row, id, index) {
+    let clear = () => {
+      for (let r of this.panelBody.querySelectorAll(".hexline-ws-row")) {
+        r.classList.remove("hexline-drop-before", "hexline-drop-after", "hexline-dragging");
+      }
+    };
+    let after = e => {
+      let rect = row.getBoundingClientRect();
+      return e.clientY > rect.top + rect.height / 2;
+    };
+    row.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/x-hexline-workspace", id);
+      e.dataTransfer.effectAllowed = "move";
+      row.classList.add("hexline-dragging");
+    });
+    row.addEventListener("dragover", e => {
+      if (!e.dataTransfer.types.includes("text/x-hexline-workspace")) {
+        return;
+      }
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      let below = after(e);
+      row.classList.toggle("hexline-drop-before", !below);
+      row.classList.toggle("hexline-drop-after", below);
+    });
+    row.addEventListener("dragleave", () => row.classList.remove("hexline-drop-before", "hexline-drop-after"));
+    row.addEventListener("drop", e => {
+      let dragged = e.dataTransfer.getData("text/x-hexline-workspace");
+      if (!dragged) {
+        return;
+      }
+      e.preventDefault();
+      let list = HexlineWorkspaces.list();
+      let from = list.findIndex(w => w.id === dragged);
+      let slot = index + (after(e) ? 1 : 0);
+      clear();
+      if (from >= 0) {
+        HexlineWorkspaces.move(dragged, from < slot ? slot - 1 : slot);
+      }
+    });
+    row.addEventListener("dragend", clear);
   }
 
   // The workspace dialog: name, icon, colour and a preview, anchored under the workspace header.

@@ -997,6 +997,32 @@
   flex-direction: column;
 }
 
+:root[hexline] .hexline-ws-row {
+  position: relative;
+}
+
+:root[hexline] .hexline-ws-row.hexline-dragging {
+  opacity: 0.5;
+}
+
+:root[hexline] .hexline-ws-row.hexline-drop-before::before,
+:root[hexline] .hexline-ws-row.hexline-drop-after::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--hx-accent);
+  pointer-events: none;
+}
+
+:root[hexline] .hexline-ws-row.hexline-drop-before::before {
+  top: -1px;
+}
+
+:root[hexline] .hexline-ws-row.hexline-drop-after::after {
+  bottom: -1px;
+}
+
 :root[hexline] .hexline-ws-row-name {
   font-size: 13px;
 }
