@@ -52,8 +52,34 @@ function storedPinUrl(tab) {
   }
 }
 
+const BLANK = new Set(["", "about:blank"]);
+
+// The page a tab is on, or is about to be on: a restored or still-loading tab shows about:blank as its currentURI
+// until the first load commits, but its session history (or the URL being loaded) already has the real page.
+// Empty when the tab really is blank.
+function liveUrl(tab) {
+  let browser = tab.linkedBrowser;
+  try {
+    let state = JSON.parse(lazy.SessionStore.getTabState(tab));
+    let entry = state.entries?.[(state.index || state.entries.length) - 1];
+    if (entry && !BLANK.has(entry.url)) {
+      return entry.url;
+    }
+    if (state.userTypedValue && !BLANK.has(state.userTypedValue)) {
+      return state.userTypedValue;
+    }
+  } catch {}
+  let current = browser?.currentURI?.spec || "";
+  if (!BLANK.has(current)) {
+    return current;
+  }
+  let typed = browser?.userTypedValue || "";
+  return BLANK.has(typed) ? "" : typed;
+}
+
+// A pin's identity: the URL it was pinned with, else where the tab is (or is going).
 function pinUrl(tab) {
-  return storedPinUrl(tab) || tab.linkedBrowser?.currentURI?.spec || "";
+  return storedPinUrl(tab) || liveUrl(tab);
 }
 
 function setPinUrl(tab, url) {
@@ -81,10 +107,12 @@ function sameList(a, b) {
 }
 
 // A tab that stops being a pin joins the window's current workspace.
-function joinWorkspace(window, tab) {
+function joinWorkspace(window, tabs) {
   let ws = window.__hexlineWorkspaces;
-  if (ws && !ws.isPrivate) {
-    ws.setTabWorkspace(tab, ws.current);
+  if (ws && !ws.isPrivate && tabs.length) {
+    for (let tab of tabs) {
+      ws.setTabWorkspace(tab, ws.current);
+    }
     ws.apply();
   }
 }
@@ -169,7 +197,10 @@ export const HexlinePins = {
       let list = this.list();
       let removed = new Set(lastList.map(p => p.url).filter(url => !list.some(p => p.url === url)));
       lastList = list;
-      this.reconcileAll(removed);
+      // Before start-up restore is done, init reconciles every window once it is.
+      if (ready) {
+        this.reconcileAll(removed);
+      }
     });
     lazy.SessionStore.promiseAllWindowsRestored.then(() => {
       ready = true;
@@ -192,6 +223,8 @@ export const HexlinePins = {
   seedFrom(window) {
     let list = [];
     for (let tab of pinnedTabs(window)) {
+      // Never about:blank: a pin still loading is known by its session history (pinUrl); a really blank one is
+      // not seeded.
       let url = pinUrl(tab);
       if (url && !list.some(p => p.url === url)) {
         setPinUrl(tab, url);
@@ -199,8 +232,8 @@ export const HexlinePins = {
       }
     }
     lastList = list;
+    // The pref observer reconciles every window.
     this.save(list);
-    this.reconcileAll();
   },
 
   reconcileAll(removed = new Set()) {
@@ -232,6 +265,7 @@ export const HexlinePins = {
       }
       // Pins not in the list: one unpinned everywhere goes away (kept as a normal tab if it was in use here); one
       // the list never had (old per-window pins) becomes a normal tab of the current workspace. Nothing in use is lost.
+      let strays = [];
       for (let tab of free) {
         let url = pinUrl(tab);
         if (removed.has(url) && !tab.linkedPanel && !tab.selected && gBrowser.tabs.length > 1) {
@@ -240,8 +274,9 @@ export const HexlinePins = {
         }
         gBrowser.unpinTab(tab);
         clearPinUrl(tab);
-        joinWorkspace(window, tab);
+        strays.push(tab);
       }
+      joinWorkspace(window, strays);
       list.forEach((pin, i) => {
         let tab = tabs[i];
         if (!tab) {
@@ -289,7 +324,8 @@ export const HexlinePins = {
   },
 
   onPinned(window, tab) {
-    let url = pinUrl(tab);
+    // A blank tab pinned on purpose is still a pin.
+    let url = pinUrl(tab) || tab.linkedBrowser?.currentURI?.spec;
     if (!url) {
       return;
     }
@@ -306,7 +342,7 @@ export const HexlinePins = {
   onUnpinned(window, tab) {
     let url = pinUrl(tab);
     clearPinUrl(tab);
-    joinWorkspace(window, tab);
+    joinWorkspace(window, [tab]);
     let list = this.list();
     if (list.some(p => p.url === url)) {
       this.save(list.filter(p => p.url !== url));
