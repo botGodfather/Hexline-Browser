@@ -31,6 +31,16 @@ export function parseMe(raw: unknown): { id: string; nickname: string } | null {
   return id ? { id, nickname } : null;
 }
 
+/** Stands for a `sessions/me` request that failed (network, Faceit busy, not JSON): nothing is known then. */
+export const ME_FAILED: unique symbol = Symbol('me failed');
+
+/** What a `sessions/me` answer means: the signed-in user; 'signed-out' when the request worked but names nobody (the
+ *  saved account must go, so the popup doesn't show an old one); 'unknown' when the request failed (keep what is saved). */
+export function meOutcome(raw: unknown): { id: string; nickname: string } | 'signed-out' | 'unknown' {
+  if (raw === ME_FAILED) return 'unknown';
+  return parseMe(raw) ?? 'signed-out';
+}
+
 /** What to save: the player's Elo and nickname, today's change from the history; null without the player. */
 export function selfRecord(me: { id: string; nickname: string }, player: FaceitPlayer | null, rows: EloRow[] | null,
   now: number): FaceitSelf | null {
