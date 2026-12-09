@@ -6,6 +6,11 @@ export function eloOf(v: unknown): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+/** "de_mirage", "Mirage" and " MIRAGE " all become "mirage", so map names from every source line up. */
+export function normaliseMap(name: string): string {
+  return name.trim().toLowerCase().replace(/^de_/, '');
+}
+
 /** "54%" or "—". */
 export const pct = (n: number | null): string => (n === null || !Number.isFinite(n) ? '—' : `${Math.round(n)}%`);
 /** A number with `digits` decimals, or "—". */

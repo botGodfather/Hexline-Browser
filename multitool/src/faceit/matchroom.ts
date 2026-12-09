@@ -1,16 +1,19 @@
 // Match room: shows the room table (both teams, win chance, Elo at stake) above Faceit's team columns, a stat box
-// under every player card, and the map vote table in a floating Hexline panel. When the cards can't be found the
-// room table goes into the floating panel instead. Data loading lives in matchroom-load.ts.
+// under every player card, and the map vote card beside Faceit's own vote list while the vote is on. Whatever can't
+// be placed in the page goes into a floating Hexline panel instead. Data loading lives in matchroom-load.ts.
 import type { FaceitClient } from './client';
-import { mapTable } from './stats';
+import { mapStatsFromRecent, mapTable } from './stats';
 import { INJECTED, cardFor, findNameElement, isOurNode, isOwnMutation, markOnce } from './dom';
 import {
-  isNew, lobbyLegend, partyLetters, remainingMaps, roomFits, roomHostAllowed, teamAverage, teamSummary, vetoAdvice,
+  isNew, lobbyLegend, partyLetters, roomFits, roomHostAllowed, teamAverage, teamSummary,
   type MatchInfo, type PlayerView, type RosterPlayer,
 } from './matchroom-data';
-import { loadRoom } from './matchroom-load';
+import { RECENT_MATCHES, loadRoom } from './matchroom-load';
+import { vetoPlacer } from './matchroom-veto';
 import { rearm } from './shared';
-import { playerBox, roomView, vetoTable } from './matchroom-ui';
+import { playerBox, roomView } from './matchroom-ui';
+import { vetoView } from './veto-data';
+import { vetoCard } from './veto-ui';
 import { UNAVAILABLE, floatingPanel, h } from './ui';
 
 export interface MatchRoomDeps {
@@ -20,7 +23,7 @@ export interface MatchRoomDeps {
   formMatches: number;
   /** The room table and the player boxes. */
   roomStats: boolean;
-  /** The map vote table while the vote is on. */
+  /** The map vote card while the vote is on. */
   vetoHelper: boolean;
 }
 
@@ -48,6 +51,7 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
   let lastScan = 0;
   let renderTimer: ReturnType<typeof setTimeout> | undefined;
   let renderDue = 0;
+  const veto = vetoPlacer();
 
   const bump = (): void => { gen++; schedule(); };
   function schedule(delay = RENDER_MS): void {
@@ -88,6 +92,13 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
       chance: sum.winChance, win: sum.win, loss: sum.loss, team: ourTeam(m) === null ? m.teams[left].name : null,
       formMatches: deps.formMatches, legend,
     }, m.voting);
+  }
+
+  /** The map vote card: per-map win rates from every player's recent matches, averaged per team. */
+  function vetoEl(m: MatchInfo): HTMLElement {
+    const keys = m.pool.map((p) => p.key);
+    const statsOf = (ti: number) => m.teams[ti].players.map((p) => mapStatsFromRecent(data.recents.get(p.id) ?? []));
+    return vetoCard(vetoView(m, mapTable(statsOf(0), statsOf(1), keys), ourTeam(m), RECENT_MATCHES));
   }
 
   const stamp = (n: HTMLElement, key: string): HTMLElement => { n.dataset.hxKey = key; n.dataset.hxGen = String(gen); return n; };
@@ -180,11 +191,13 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
     return true;
   }
 
-  function renderFloat(m: MatchInfo | null, roomInPage: boolean): void {
-    const key = `${gen}:${roomInPage}`;
+  const wantVeto = (m: MatchInfo | null): m is MatchInfo => deps.vetoHelper && !!m && m.voting && m.pool.length > 0;
+
+  function renderFloat(m: MatchInfo | null, roomInPage: boolean, vetoInPage: boolean): void {
+    const key = `${gen}:${roomInPage}:${vetoInPage}`;
     if (float?.isConnected && key === floatKey) return;
     floatKey = key;
-    const showVeto = deps.vetoHelper && !!m && m.voting && m.pool.length > 0;
+    const showVeto = wantVeto(m) && !vetoInPage;
     const showRoom = deps.roomStats && !roomInPage;
     if (!showRoom && !showVeto) { float?.remove(); float = null; return; }
     const { panel, body } = floatingPanel(collapsed, (c) => { collapsed = c; });
@@ -194,20 +207,8 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
       if (showRoom) {
         panel.classList.add('hx-fc-float-wide');
         body.append(roomEl(m));
-      }
-      if (showVeto) {
-        const keys = m.pool.map((p) => p.key);
-        const statsOf = (ti: number) => m.teams[ti].players.map((p) => data.maps.get(p.id) ?? []);
-        const rows = mapTable(statsOf(0), statsOf(1), keys);
-        const us = ourTeam(m);
-        const weAreA = us !== 1;
-        const remaining = remainingMaps(keys, m.picked, m.dropped);
-        body.append(vetoTable(rows, m.pool, remaining, vetoAdvice(rows, remaining, weAreA), {
-          ours: us === null ? m.teams[0].name : 'Us',
-          theirs: us === null ? m.teams[1].name : 'Them',
-          adviceFor: us === null ? m.teams[0].name : null,
-        }, weAreA));
-      }
+      } else panel.classList.add('hx-fc-float-veto');
+      if (showVeto) body.append(vetoEl(m));
     }
     if (float?.isConnected) float.replaceWith(panel); else document.body.append(panel);
     float = panel;
@@ -216,7 +217,13 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
   function render(): void {
     const m = data.match;
     const roomInPage = !!m && deps.roomStats && placeRoom(m, renderCards(m));
-    renderFloat(m, roomInPage);
+    let vetoInPage = false;
+    if (wantVeto(m)) {
+      vetoInPage = veto.place(m, () => stamp(vetoEl(m), 'veto'), current);
+      // Faceit's list not found (yet): look again later even if the page goes quiet.
+      if (!vetoInPage) schedule(QUIET_SCAN_MS);
+    } else veto.remove();
+    renderFloat(m, roomInPage, vetoInPage);
   }
 
   const mo = new MutationObserver((records) => {

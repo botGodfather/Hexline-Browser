@@ -13,7 +13,8 @@ export interface RoomLoadDeps {
   client: FaceitClient;
   pageFetch: typeof fetch;
   formMatches: number;
-  /** Fetch the profile Elo for players the match payload has none for (only the room table shows Elo). */
+  /** The room table and boxes are on: fetch the profile Elo for players the match payload has none for, and the
+   *  lifetime stats (total matches, best map). Off (map vote helper only): just the recent matches. */
   roomStats: boolean;
 }
 
@@ -23,9 +24,9 @@ export interface RoomData {
   failed: boolean;
   me: { id: string; nickname: string } | null;
   views: Map<string, PlayerView>;
-  /** Lifetime per-map numbers per player (the current vote table). */
+  /** Lifetime per-map numbers per player (the box's best map). */
   maps: Map<string, MapStat[]>;
-  /** Each player's last RECENT_MATCHES matches, newest first: form uses the first `formMatches`, per-map rates all. */
+  /** Each player's last RECENT_MATCHES matches, newest first: form uses the first `formMatches`, the map vote all. */
   recents: Map<string, RecentMatch[]>;
 }
 
@@ -80,7 +81,7 @@ export function loadRoom(matchId: string, deps: RoomLoadDeps, onChange: () => vo
       const [player, recent, life] = await Promise.all([
         deps.roomStats && p.elo === null ? deps.client.playerById(p.id) : Promise.resolve(null),
         deps.client.recent(p.id, RECENT_MATCHES),
-        deps.client.lifetime(p.id),
+        deps.roomStats ? deps.client.lifetime(p.id) : Promise.resolve(null),
       ]);
       if (stopped) return;
       // A retry that fails again keeps whatever an earlier try loaded.
@@ -99,7 +100,7 @@ export function loadRoom(matchId: string, deps: RoomLoadDeps, onChange: () => vo
       });
       // A 404 (no CS2 stats) is final; only a null from backoff or the network is worth a retry.
       const done = (v: unknown, path: string): boolean => v !== null || deps.client.notFound(path);
-      ok = done(recent, `players/${p.id}/games/cs2/stats`) && done(life, `players/${p.id}/stats/cs2`);
+      ok = done(recent, `players/${p.id}/games/cs2/stats`) && (!deps.roomStats || done(life, `players/${p.id}/stats/cs2`));
     } catch {
       if (stopped) return;
       data.views.set(p.id, { ...(data.views.get(p.id) ?? blank(p)), loaded: true });
@@ -131,6 +132,7 @@ export function loadRoom(matchId: string, deps: RoomLoadDeps, onChange: () => vo
       misses = 0;
       const changed = next.state !== match.state || next.voting !== match.voting
         || next.picked.join() !== match.picked.join() || next.dropped.join() !== match.dropped.join()
+        || JSON.stringify(next.by) !== JSON.stringify(match.by) || next.turn !== match.turn || next.action !== match.action
         || next.teams.some((t, i) => t.players.map((p) => p.party).join() !== match.teams[i].players.map((p) => p.party).join());
       for (const t of next.teams) for (const p of t.players) if (!data.views.has(p.id)) void loadPlayer(p);
       data.match = next;

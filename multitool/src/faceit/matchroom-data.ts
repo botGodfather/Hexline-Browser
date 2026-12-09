@@ -2,9 +2,9 @@
 import type { FaceitLifetime, MapStat } from './types';
 import { eloSwing, expectedScore, vetoSuggestion, type Form, type MapRow } from './stats';
 import { levelProgress } from './levels';
-import { eloOf } from './shared';
+import { eloOf, normaliseMap } from './shared';
 
-export { eloOf, fixed, pct, rearm, retryDelay, MAX_RETRIES, RETRY_MAX_MS, RETRY_MIN_MS } from './shared';
+export { eloOf, fixed, normaliseMap, pct, rearm, retryDelay, MAX_RETRIES, RETRY_MAX_MS, RETRY_MIN_MS } from './shared';
 
 /** `party`: the premade party id from Faceit's internal payload (inferred field names), null when absent. */
 export interface RosterPlayer { id: string; nickname: string; elo: number | null; party: string | null }
@@ -34,17 +34,19 @@ export interface MatchInfo {
   /** Normalised keys of picked / dropped maps. */
   picked: string[];
   dropped: string[];
+  /** Which team (0 = faction1, 1 = faction2) dropped or picked a map, by map key, where the payload says. */
+  by: Record<string, Side>;
+  /** Whose turn it is in the vote, null when the payload doesn't say. */
+  turn: Side | null;
+  /** What the current turn does, when the payload says; null means a ban (Faceit 5v5 drops until one map is left). */
+  action: 'pick' | null;
 }
+export type Side = 0 | 1;
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Obj) : null);
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-
-/** "de_mirage", "Mirage" and " MIRAGE " all become "mirage", so lifetime labels and vote entries line up. */
-export function normaliseMap(name: string): string {
-  return name.trim().toLowerCase().replace(/^de_/, '');
-}
 
 /** "de_ancient" → "Ancient". */
 export function prettyMap(name: string): string {
@@ -72,8 +74,49 @@ function team(v: unknown, fallback: string): Team | null {
   return { name, players };
 }
 
-function mapKeys(v: unknown): string[] {
-  return arr(v).map((x) => normaliseMap(str(x) || str(obj(x)?.guid) || str(obj(x)?.class_name))).filter(Boolean);
+const entityKey = (x: unknown): string => {
+  const o = obj(x);
+  return normaliseMap(o ? str(o.guid) || str(o.class_name) || str(o.game_map_id) || str(o.name) : str(x));
+};
+
+/** "faction1"/"faction2", 1/2, or a team's own id → 0/1; anything else null. */
+function sideOf(v: unknown, ids: string[]): Side | null {
+  const o = obj(v);
+  const s = str(o ? o.faction ?? o.side ?? o.id : v).toLowerCase();
+  if (!s) return null;
+  if (s === 'faction1' || s === '1') return 0;
+  if (s === 'faction2' || s === '2') return 1;
+  const i = ids.indexOf(s);
+  return i === -1 ? null : (i as Side);
+}
+
+const DROP = /^(drop|dropped|ban|banned)$/i;
+const PICK = /^(pick|picked|selected)$/i;
+const chooser = (o: Obj | null): unknown => o?.selected_by ?? o?.selectedBy ?? o?.dropped_by ?? o?.picked_by ?? o?.faction;
+
+/** Picked and dropped keys, who chose each, the current turn and action, from the vote object. Unknown parts stay
+ *  empty or null. */
+function voteState(vote: Obj | null, ids: string[]): Pick<MatchInfo, 'picked' | 'dropped' | 'by' | 'turn' | 'action'> {
+  const picked = new Set<string>();
+  const dropped = new Set<string>();
+  const by: Record<string, Side> = {};
+  const note = (x: unknown, into: Set<string> | null): void => {
+    const key = entityKey(x);
+    if (!key) return;
+    const o = obj(x);
+    const status = str(o?.status);
+    const set = into ?? (DROP.test(status) ? dropped : PICK.test(status) ? picked : null);
+    if (!set) return;
+    set.add(key);
+    const side = sideOf(chooser(o), ids);
+    if (side !== null) by[key] = side;
+  };
+  for (const e of arr(vote?.entities)) note(e, null);
+  for (const e of arr(vote?.pick)) note(e, picked);
+  for (const f of ['dropped', 'drop', 'banned']) for (const e of arr(vote?.[f])) note(e, dropped);
+  const turnRaw = vote?.current_turn ?? vote?.currentTurn ?? vote?.turn ?? vote?.current_voter;
+  const act = str(vote?.current_action ?? vote?.action).toLowerCase();
+  return { picked: [...picked], dropped: [...dropped], by, turn: sideOf(turnRaw, ids), action: act === 'pick' ? 'pick' : null };
 }
 
 /** Reads the internal `/api/match/v2/match/{id}` reply ({ payload: … }) or a Data API match. Null if unusable. */
@@ -92,18 +135,18 @@ export function parseMatch(raw: unknown): MatchInfo | null {
   for (const e of arr(vote?.entities)) {
     const o = obj(e);
     const raw = o ? str(o.guid) || str(o.class_name) || str(o.game_map_id) || str(o.name) : str(e);
-    const key = normaliseMap(raw);
+    const key = entityKey(e);
     if (!key || pool.some((p) => p.key === key)) continue;
     pool.push({ key, name: (o && str(o.name)) || prettyMap(raw) });
   }
+  const ids = [teams?.faction1, teams?.faction2].map((t) => str(obj(t)?.id ?? obj(t)?.faction_id).toLowerCase());
   return {
     id: str(m.id ?? m.match_id),
     state,
     voting: state.includes('VOTING'),
     teams: [a, b],
     pool,
-    picked: mapKeys(vote?.pick),
-    dropped: [...mapKeys(vote?.dropped), ...mapKeys(vote?.drop), ...mapKeys(vote?.banned)],
+    ...voteState(vote, ids),
   };
 }
 

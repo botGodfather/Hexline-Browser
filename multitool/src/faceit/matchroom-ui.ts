@@ -1,8 +1,7 @@
 // Match room UI: the room table (both teams + win chance column) and the player boxes under Faceit's cards, as in the
-// Hexline design, plus the map vote table. DOM APIs only (no innerHTML with page or API text).
-import type { MapRow } from './stats';
+// Hexline design (the map vote card is in veto-ui.ts). DOM APIs only (no innerHTML with page or API text).
 import {
-  formBars, intText, kdGood, matchesText, roomFootnote, swingText, toNextText, type MapEntry, type PlayerView,
+  formBars, intText, kdGood, matchesText, roomFootnote, swingText, toNextText, type PlayerView,
 } from './matchroom-data';
 import { levelColor, levelFor } from './levels';
 import { levelBar } from './profile-data';
@@ -184,36 +183,5 @@ export function playerBox(p: PlayerView, o: { party: string | null; ours: boolea
     if (total) row.append(mono('box-total', total));
     box.append(row);
   }
-  return box;
-}
-
-/** Per-map table (our win rate/matches vs theirs) with the suggested ban and pick highlighted. When we can't tell
- *  which team is ours, `adviceFor` names the team the suggestion is for. */
-export function vetoTable(rows: MapRow[], pool: MapEntry[], remaining: string[], advice: { ban: string; pick: string } | null,
-  labels: { ours: string; theirs: string; adviceFor: string | null }, weAreA: boolean): HTMLElement {
-  const box = h('div', 'veto');
-  box.append(h('div', 'title', 'Map veto'));
-  const table = h('table', 'table');
-  const head = h('tr', 'head');
-  head.append(h('th', 'th', 'Map'), h('th', 'th', labels.ours), h('th', 'th', labels.theirs));
-  table.append(head);
-  const cell = (rate: number | null, matches: number): string => (rate === null ? '—' : `${pct(rate)} (${matches})`);
-  for (const r of rows) {
-    const name = pool.find((p) => p.key === r.map)?.name ?? r.map;
-    const tr = h('tr', 'map');
-    if (!remaining.includes(r.map)) tr.classList.add('hx-fc-gone');
-    if (advice?.ban === r.map) tr.classList.add('hx-fc-ban');
-    if (advice?.pick === r.map) tr.classList.add('hx-fc-pick');
-    const us = weAreA ? cell(r.aWinRate, r.aMatches) : cell(r.bWinRate, r.bMatches);
-    const them = weAreA ? cell(r.bWinRate, r.bMatches) : cell(r.aWinRate, r.aMatches);
-    tr.append(h('td', 'td', name), h('td', 'td', us), h('td', 'td', them));
-    table.append(tr);
-  }
-  box.append(table);
-  const nameOf = (k: string): string => pool.find((p) => p.key === k)?.name ?? k;
-  const lead = labels.adviceFor === null ? '' : `Suggestion for ${labels.adviceFor}: `;
-  box.append(advice
-    ? h('div', 'advice', `${lead}Ban ${nameOf(advice.ban)} · Pick ${nameOf(advice.pick)}`)
-    : h('div', 'advice muted', 'Not enough data'));
   return box;
 }

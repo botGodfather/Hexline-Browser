@@ -1,4 +1,4 @@
-/* Hexline MultiTool on faceit.com: the room table, player boxes, profile card, floating panel and notices.
+/* Hexline MultiTool on faceit.com: the room table, player boxes, map vote card, profile card, floating panel and notices.
    Every selector is prefixed .hx-fc- so nothing touches Faceit's own styles. Tokens: Hexline design §0. */
 .hx-fc-room, .hx-fc-box, .hx-fc-float, .hx-fc-veto, .hx-fc-profile, .hx-fc-notices {
   --hx-text: #f2f2f4; --hx-strong: #c8c8ce; --hx-muted: #8a8a95; --hx-faint: #6b6b76;
@@ -91,7 +91,7 @@
 .hx-fc-box-best-map { flex: 1; min-width: 0; color: var(--hx-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hx-fc-box-total { font-size: 10px; color: var(--hx-faint); white-space: nowrap; }
 
-/* Floating panel (fallback when the page can't take our blocks, and the map vote table) */
+/* Floating panel (fallback when the page can't take our blocks) */
 .hx-fc-float { position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; width: 340px; max-width: calc(100vw - 32px);
   max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: #16161a; border-radius: 12px;
   box-shadow: 0 0 0 1px var(--hx-button), 0 24px 60px rgba(0, 0, 0, 0.55); overflow: hidden; font-size: 12px; }
@@ -106,18 +106,41 @@
 .hx-fc-float-body[hidden] { display: none !important; }
 .hx-fc-float-body .hx-fc-room { margin: 0; font-size: 13px; }
 
-/* Map vote table (restyled in its own task) */
-.hx-fc-veto { margin-top: 8px; padding: 8px; background: var(--hx-ring); border-radius: 8px; font-size: 12px; }
-.hx-fc-title { font-weight: 600; margin-bottom: 4px; }
-.hx-fc-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.hx-fc-th { text-align: left; color: var(--hx-muted); font-weight: 500; padding: 2px 4px; }
-.hx-fc-td { padding: 3px 4px; border-top: 1px solid var(--hx-button); }
-.hx-fc-gone { opacity: 0.4; }
-.hx-fc-ban .hx-fc-td { background: #ff6b6b22; }
-.hx-fc-ban .hx-fc-td:first-child { box-shadow: inset 3px 0 var(--hx-red); }
-.hx-fc-pick .hx-fc-td { background: #6d4aff33; }
-.hx-fc-pick .hx-fc-td:first-child { box-shadow: inset 3px 0 var(--hx-accent); }
-.hx-fc-advice { margin-top: 6px; font-weight: 600; }
+/* Map vote card (design §2.3), beside Faceit's vote list or in the floating panel */
+.hx-fc-veto { display: flex; flex-direction: column; gap: 14px; margin: 12px 0; padding: 18px 22px 20px; }
+.hx-fc-veto * { box-sizing: border-box; }
+.hx-fc-ic { flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round;
+  stroke-linejoin: round; color: #a994ff; }
+.hx-fc-vt-head { display: flex; align-items: center; gap: 10px; }
+.hx-fc-vt-title { font-size: 16px; }
+.hx-fc-vt-step { font-size: 11px; color: var(--hx-muted); white-space: nowrap; }
+.hx-fc-vt-cols, .hx-fc-vt-row { display: grid; gap: 16px; align-items: center;
+  grid-template-columns: minmax(80px, 160px) minmax(0, 1fr) minmax(0, 1fr) 56px 130px; }
+.hx-fc-vt-col { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hx-fc-vt-table { border-bottom: 1px solid var(--hx-line); }
+.hx-fc-vt-row { min-height: 52px; border-top: 1px solid var(--hx-line); }
+.hx-fc-vt-closed { opacity: 0.4; }
+.hx-fc-vt-map { font-size: 14px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hx-fc-vt-closed .hx-fc-vt-map { text-decoration: line-through; }
+.hx-fc-vt-rate { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hx-fc-vt-track { flex: 0 1 120px; min-width: 32px; height: 6px; border-radius: 9999px; background: var(--hx-ring); overflow: hidden; }
+.hx-fc-vt-fill { display: block; height: 100%; background: var(--hx-muted); }
+.hx-fc-vt-fill-ours { background: var(--hx-accent); }
+.hx-fc-vt-pct { flex: none; width: 32px; font-size: 12px; }
+.hx-fc-vt-n { font-size: 11px; color: var(--hx-faint); }
+.hx-fc-vt-edge { font-size: 12px; }
+.hx-fc-vt-tagcell { display: flex; }
+.hx-fc-vt-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 5px; font-size: 10px;
+  letter-spacing: 0.08em; white-space: nowrap; }
+.hx-fc-vt-tag-pick { background: rgba(79, 209, 139, 0.12); color: var(--hx-green); }
+.hx-fc-vt-tag-ban { background: rgba(255, 107, 107, 0.12); color: var(--hx-red); }
+.hx-fc-vt-mark { font-size: 10px; letter-spacing: 0.08em; color: var(--hx-faint); white-space: nowrap; }
+.hx-fc-vt-picked { color: #a994ff; }
+.hx-fc-vt-tip { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 10px; background: #0f0f12;
+  box-shadow: inset 0 0 0 1px var(--hx-line); font-size: 12px; line-height: 18px; color: var(--hx-strong); }
+.hx-fc-vt-tip .hx-fc-ic { margin-top: 1px; }
+.hx-fc-float-veto { width: 880px; }
+.hx-fc-float-body .hx-fc-veto { margin: 0; }
 
 /* Profile card (restyled in its own task) */
 .hx-fc-profile { font-size: 12px; display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 360px; margin: 8px 0;
