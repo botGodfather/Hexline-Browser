@@ -165,6 +165,32 @@ export const HexlinePins = {
     let onPinned = e => !ignore() && this.onPinned(window, e.target);
     let onUnpinned = e => !ignore() && this.onUnpinned(window, e.target);
     let onMove = e => !ignore() && e.target.pinned && this.onMoved(window, e.target);
+    // A pin can leave this window without gBrowser.removeTab: dragged to another window or "Move to New Window"
+    // (adoptTab swaps it into the other window and closes it here). The list still has it, so it comes back here.
+    let onClose = e => {
+      let tab = e.target;
+      if (
+        !tab.pinned ||
+        this.isMirroring ||
+        restoring ||
+        !ready ||
+        !seeded() ||
+        window.closed ||
+        Services.startup.shuttingDown
+      ) {
+        return;
+      }
+      // SessionStore may already have moved the pin URL to the adopting tab.
+      let urls = [pinUrl(tab), e.detail?.adoptedBy && storedPinUrl(e.detail.adoptedBy)];
+      let list = this.list();
+      if (urls.some(url => url && list.some(p => p.url === url))) {
+        window.setTimeout(() => {
+          if (!window.closed && windows.has(window)) {
+            this.reconcile(window);
+          }
+        }, 0);
+      }
+    };
     let onRestoring = () => (restoring = true);
     let onRestored = () => {
       restoring = false;
@@ -175,6 +201,7 @@ export const HexlinePins = {
     tc.addEventListener("TabPinned", onPinned);
     tc.addEventListener("TabUnpinned", onUnpinned);
     tc.addEventListener("TabMove", onMove);
+    tc.addEventListener("TabClose", onClose);
     this.keepPinsOnClose(window, () => restoring);
     window.addEventListener("SSWindowRestoring", onRestoring);
     window.addEventListener("SSWindowRestored", onRestored);
@@ -185,6 +212,7 @@ export const HexlinePins = {
         tc.removeEventListener("TabPinned", onPinned);
         tc.removeEventListener("TabUnpinned", onUnpinned);
         tc.removeEventListener("TabMove", onMove);
+        tc.removeEventListener("TabClose", onClose);
         window.removeEventListener("SSWindowRestoring", onRestoring);
         window.removeEventListener("SSWindowRestored", onRestored);
       },

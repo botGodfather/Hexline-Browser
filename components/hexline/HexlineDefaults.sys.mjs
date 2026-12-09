@@ -27,6 +27,8 @@ export const HEXLINE_DEFAULTS = {
   "hexline.workspaces.hexline": false,
   // Pinned tabs shared by every normal window (HexlinePins.sys.mjs), JSON [{ url, title, icon }]; empty: not seeded yet.
   "hexline.pins": "",
+  // Restored pins load when clicked, not all at start-up: every window has every shared pin.
+  "browser.sessionstore.restore_pinned_tabs_on_demand": true,
   // Times as 2:30 PM ("24h": 14:30); dates as 6 December ("mdy": December 6, "ymd": 2026-12-06). Settings > General.
   "hexline.timeFormat": "12h",
   "hexline.dateFormat": "dmy",
