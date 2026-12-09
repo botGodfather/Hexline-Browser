@@ -111,21 +111,27 @@ export function acceptContextOk(texts: string[]): boolean {
   return false;
 }
 
-const ADDRESS = '([a-z0-9.-]+:\\d{2,5})';
-const CONNECT_RE = new RegExp(`\\bconnect\\s+${ADDRESS}(?:\\s*;\\s*password\\s+([^\\s;"']+))?`, 'i');
-const STEAM_RE = new RegExp(`^steam://connect/${ADDRESS}(?:/.*)?$`, 'i');
-
-/** The "connect host:port[; password x]" command in a piece of page text, and its address. */
-export function parseConnect(text: string): { command: string; address: string } | null {
-  const m = CONNECT_RE.exec(text);
-  if (!m) return null;
-  const address = m[1];
-  return { command: `connect ${address}` + (m[2] ? `; password ${m[2]}` : ''), address };
-}
+/** steam://connect/host:port[/password][/] */
+const STEAM_RE = /^steam:\/\/connect\/([a-z0-9.-]+:\d{2,5})(?:\/([^/]+))?\/?$/i;
+const BAD_PASSWORD = /[\s;"'`]/;
 
 /** The address in the page's steam://connect/… link, or null when it isn't one. */
 export function steamConnectAddress(href: string): string | null {
   return STEAM_RE.exec(href.trim())?.[1] ?? null;
+}
+
+/** The console command for the page's steam://connect link, built from the link alone (never from page text):
+ *  "connect host:port", plus "; password pw" when the link carries one. Null for anything else, or a password that
+ *  could smuggle in another console command. */
+export function commandFromSteamHref(href: string): { command: string; address: string } | null {
+  const m = STEAM_RE.exec(href.trim());
+  if (!m) return null;
+  let password = '';
+  if (m[2]) {
+    try { password = decodeURIComponent(m[2]); } catch { return null; }
+    if (BAD_PASSWORD.test(password)) return null;
+  }
+  return { command: `connect ${m[1]}` + (password ? `; password ${password}` : ''), address: m[1] };
 }
 
 const KNOWN_MAPS = ['mirage', 'inferno', 'nuke', 'ancient', 'anubis', 'dust2', 'train', 'overpass', 'vertigo', 'cache'];
@@ -161,26 +167,30 @@ export interface ChatNodeLike {
   getAttribute?(name: string): string | null;
 }
 
-/** Is a node inside a chat: one of the chat roots, or a message log (role="log")? Text there is what players wrote,
- *  so nothing an automation acts on is ever read from it. */
+/** Is a node inside a chat: one of the chat roots, a message log (role="log") or a live region (aria-live)? What's
+ *  there is what players wrote, so nothing an automation acts on is ever taken from it. */
 export function inChat(node: ChatNodeLike | null, chatRoots: readonly unknown[]): boolean {
   for (let n = node; n; n = n.parentElement) {
     if (chatRoots.includes(n)) return true;
-    if (typeof n.getAttribute === 'function' && n.getAttribute('role') === 'log') return true;
+    if (typeof n.getAttribute !== 'function') continue;
+    if (n.getAttribute('role') === 'log') return true;
+    const live = n.getAttribute('aria-live');
+    if (live !== null && live !== 'off') return true;
   }
   return false;
 }
 
-/** The connect command to copy: the one (outside chat) whose address is the page's own steam://connect link's.
- *  Null without such a link, so a command a player typed can never be the one copied. */
-export function serverCommand(shown: { command: string; address: string }[], linkAddress: string | null): { command: string; address: string } | null {
-  if (!linkAddress) return null;
-  const want = linkAddress.toLowerCase();
-  return shown.find((c) => c.address.toLowerCase() === want) ?? null;
+const NOT_TEAM_RE = /\b(all|enemy|enemies|other|opponents?|everyone)\b/i;
+
+/** How surely a chat box's label means our team's chat: 2 "your team" / "team chat", 1 just "team", 0 not team
+ *  (no "team", or match-wide, enemy or other team, everyone). */
+export function teamChatScore(hint: string): number {
+  if (!/\bteam\b/i.test(hint) || NOT_TEAM_RE.test(hint)) return 0;
+  return /\b(my|your|our) team\b|\bteam chat\b/i.test(hint) ? 2 : 1;
 }
 
 /** Only a box labelled for the team chat gets positions (never match-wide chat, party or direct messages). */
-export const isTeamChatHint = (hint: string): boolean => /\bteam\b/i.test(hint);
+export const isTeamChatHint = (hint: string): boolean => teamChatScore(hint) > 0;
 
 /** Another tab saved what it has done (storage.onChanged): merge it, so two tabs on one room don't both act. */
 export function applyDoneChange(once: Once, changes: Record<string, { newValue?: unknown } | undefined>, storageKey: string): boolean {
@@ -219,9 +229,12 @@ const ACCEPT_GAP_MS = 20_000;
 const SEND_WAIT_MS = 200;
 /** Tries at posting positions (box filled, no send button found) before giving up for this visit. */
 const MAX_POST_TRIES = 3;
+/** Checks with the map set but no team chat box on the page before giving up for this visit. */
+const MAX_NO_BOX_CHECKS = 30;
 /** How far above a chat field its chat panel can start (when no message log marks it). */
 const CHAT_LEVELS = 4;
 const CHAT_FIELDS = 'textarea, input[type="text"], input:not([type])';
+const CHAT_INPUTS = `${CHAT_FIELDS}, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]`;
 const CONTEXT_LEVELS = 8;
 const CONTEXT_MAX_TEXT = 2000;
 let lastAccept = 0;
@@ -238,13 +251,19 @@ function contextTexts(el: Element): string[] {
   return out;
 }
 
-const hintOf = (f: Element): string => `${f.getAttribute('placeholder') ?? ''} ${f.getAttribute('aria-label') ?? ''}`;
+/** What a field says it is for: placeholder, aria-label/-placeholder, title, and the text its aria-labelledby names. */
+function hintOf(f: Element): string {
+  const labelled = (f.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean)
+    .map((id) => f.ownerDocument.getElementById(id)?.textContent ?? '');
+  return [f.getAttribute('placeholder'), f.getAttribute('aria-label'), f.getAttribute('aria-placeholder'),
+    f.getAttribute('title'), ...labelled].filter(Boolean).join(' ');
+}
 
-/** Every chat panel on the page: message logs, and around each chat field the panel holding it (the nearest
- *  ancestor with a message log, else a few levels up). */
+/** Every chat panel on the page: message logs, live regions, and around each chat input (fields and contenteditable
+ *  boxes) the panel holding it (the nearest ancestor with a message log, else a few levels up). */
 function chatRoots(root: HTMLElement): Element[] {
-  const out: Element[] = Array.from(root.querySelectorAll('[role="log"]'));
-  for (const f of Array.from(root.querySelectorAll(CHAT_FIELDS))) {
+  const out: Element[] = Array.from(root.querySelectorAll('[role="log"], [aria-live]:not([aria-live="off"])'));
+  for (const f of Array.from(root.querySelectorAll(CHAT_INPUTS))) {
     if (isOurNode(f) || !/message|chat|team/i.test(hintOf(f))) continue;
     let panel: Element = f;
     for (let i = 0, n = f.parentElement; n && n !== root && i < CHAT_LEVELS; i++, n = n.parentElement) {
@@ -256,37 +275,25 @@ function chatRoots(root: HTMLElement): Element[] {
   return out;
 }
 
-/** Every "connect …" command the page shows outside chat: in fields, then in text (never ours). */
-function shownCommands(root: HTMLElement, chats: Element[]): { command: string; address: string }[] {
-  const out: { command: string; address: string }[] = [];
-  for (const f of Array.from(root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'))) {
-    if (isOurNode(f) || inChat(f, chats)) continue;
-    const c = parseConnect(f.value ?? '');
-    if (c) out.push(c);
-  }
-  if (!/connect\s/i.test(root.textContent ?? '')) return out;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
-    const c = /connect\s/i.test(t.nodeValue ?? '') ? parseConnect(t.nodeValue ?? '') : null;
-    if (c && !isOurNode(t.parentElement) && !inChat(t.parentElement, chats)) out.push(c);
-  }
-  return out;
-}
-
 /** The page's steam://connect link: visible, not ours, not in a chat. */
 function steamLink(root: HTMLElement, chats: Element[]): HTMLAnchorElement | null {
   for (const a of Array.from(root.querySelectorAll<HTMLAnchorElement>('a[href^="steam://connect/"]'))) {
-    if (!isOurNode(a) && !inChat(a, chats) && usable(a) && steamConnectAddress(a.getAttribute('href') ?? '')) return a;
+    if (!isOurNode(a) && !inChat(a, chats) && usable(a) && commandFromSteamHref(a.getAttribute('href') ?? '')) return a;
   }
   return null;
 }
 
-/** The team chat box: a text field labelled for the team. Null when there is none (nothing gets posted). */
+/** The team chat box: the text field labelled most surely for the team. Null when there is none (nothing gets
+ *  posted). */
 function teamChatBox(root: HTMLElement): HTMLTextAreaElement | HTMLInputElement | null {
+  let best: HTMLTextAreaElement | HTMLInputElement | null = null;
+  let bestScore = 0;
   for (const f of Array.from(root.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(CHAT_FIELDS))) {
-    if (!isOurNode(f) && !f.readOnly && usable(f) && isTeamChatHint(hintOf(f))) return f;
+    if (isOurNode(f) || f.readOnly || !usable(f)) continue;
+    const score = teamChatScore(hintOf(f));
+    if (score > bestScore) { best = f; bestScore = score; }
   }
-  return null;
+  return best;
 }
 
 /** The chat's send button: its form's submit button, else a nearby "Send" button. */
@@ -323,7 +330,7 @@ export function startAutomations(route: Route, sw: AutoSwitches, deps: AutoDeps)
     positions: !!matchId && positionsOn,
   };
   const pendingRoom = (): boolean => (room.ready && !done.has(key('ready'))) || (room.copy && !done.has(key('copy')))
-    || (room.connect && !done.has(key('connect'))) || (room.positions && !done.has(key('positions')) && postTries < MAX_POST_TRIES);
+    || (room.connect && !done.has(key('connect'))) || (room.positions && !done.has(key('positions')) && postTries < MAX_POST_TRIES && noBoxChecks < MAX_NO_BOX_CHECKS);
   if (!sw.accept && !pendingRoom()) return () => {};
 
   /** Done watching (everything this route needs has run, or stopped from outside). */
@@ -338,6 +345,7 @@ export function startAutomations(route: Route, sw: AutoSwitches, deps: AutoDeps)
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
   let posting = false;
   let postTries = 0;
+  let noBoxChecks = 0;
 
   const run = (what: string, action: () => void): void => {
     if (done.run(key(what), action)) deps.persist(done.entries());
@@ -353,25 +361,23 @@ export function startAutomations(route: Route, sw: AutoSwitches, deps: AutoDeps)
     showNotice({ kind: 'accepted' }, { onButton: deps.turnOffAccept });
   }
 
-  /** Copy and connect both go by the page's own steam://connect link (outside chat); nothing typed in chat counts. */
+  /** Copy and connect both go by the page's own steam://connect link (outside chat) and nothing else: the copied
+   *  command is built from that link, never read from page text. */
   function tryServer(body: HTMLElement): void {
     const wantCopy = room.copy && !done.has(key('copy'));
     const wantConnect = room.connect && !done.has(key('connect'));
     if (!wantCopy && !wantConnect) return;
     const chats = chatRoots(body);
     const link = steamLink(body, chats);
-    const address = link ? steamConnectAddress(link.getAttribute('href') ?? '') : null;
-    if (!link || !address) return;
-    if (wantCopy) {
-      const c = serverCommand(shownCommands(body, chats), address);
-      if (c) run('copy', () => {
-        copy(c.command);
-        showNotice({ kind: 'copied', address: c.address }, { onButton: () => copy(c.command) });
-      });
-    }
+    const server = link ? commandFromSteamHref(link.getAttribute('href') ?? '') : null;
+    if (!link || !server) return;
+    if (wantCopy) run('copy', () => {
+      copy(server.command);
+      showNotice({ kind: 'copied', address: server.address }, { onButton: () => copy(server.command) });
+    });
     if (wantConnect) run('connect', () => {
       link.click();
-      showNotice({ kind: 'joining', address });
+      showNotice({ kind: 'joining', address: server.address });
     });
   }
 
@@ -386,27 +392,31 @@ export function startAutomations(route: Route, sw: AutoSwitches, deps: AutoDeps)
   }
 
   function tryPositions(body: HTMLElement): void {
-    if (posting || postTries >= MAX_POST_TRIES || done.has(key('positions'))) return;
+    if (posting || postTries >= MAX_POST_TRIES || noBoxChecks >= MAX_NO_BOX_CHECKS || done.has(key('positions'))) return;
     const map = mapReady(match);
     if (!map) { if (pollTimer === undefined && polls === 0) void poll(); return; }
     const text = positionsFor(sw.positionsText, map, match!.pool.map((p) => p.key));
-    if (!text) return;
+    // Nothing to say for this map: done watching for it.
+    if (!text) { postTries = MAX_POST_TRIES; return; }
     const box = teamChatBox(body);
+    if (!box) { noBoxChecks++; return; }
     // Never overwrite something the user is typing.
-    if (!box || box.value.trim() !== '') return;
+    if (box.value.trim() !== '') return;
     posting = true;
     setFieldValue(box, text);
     // The send button usually turns on only once the box has text. Done counts only once it was pressed.
     setTimeout(() => {
       posting = false;
-      const send = cancelled || !box.isConnected || box.value !== text ? null : sendButton(box);
+      const untouched = box.value === text;
+      const send = cancelled || !box.isConnected || !untouched ? null : sendButton(box);
       const sent = !!send && done.run(key('positions'), () => {
         send.click();
         showNotice({ kind: 'positions', map, text });
       });
       if (sent) { deps.persist(done.entries()); return; }
-      if (box.value === text) setFieldValue(box, '');
-      postTries++;
+      // Take our text back, keeping whatever the user typed after it; their typing isn't a failed try.
+      if (box.value.startsWith(text)) setFieldValue(box, box.value.slice(text.length));
+      if (untouched) postTries++;
       schedule();
     }, SEND_WAIT_MS);
   }
