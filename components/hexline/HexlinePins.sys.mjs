@@ -7,11 +7,13 @@
 // or drag a pin in one window and every other window follows. New windows get the pins unloaded (they load when
 // clicked). A pin is known by the URL it was pinned with (tab value hexlinePinUrl), not where it has navigated since.
 // Private windows have no pins and never touch the list. On first run the list is seeded from the pinned tabs of
-// the most recently used window; after that the list wins over whatever session restore brings back.
+// the most recently used window; after that the list wins over whatever session restore brings back. Closing a pin
+// (close button, Ctrl+W, middle click) only unloads it in that window, back at its pinned URL; only Unpin removes it.
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SessionStore: "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
 });
@@ -106,6 +108,14 @@ function sameList(a, b) {
   return a.length === b.length && a.every((p, i) => p.url === b[i].url);
 }
 
+function showIcon(gBrowser, tab, icon) {
+  if (icon && LOCAL_ICON.test(icon)) {
+    gBrowser.setIcon(tab, icon);
+  } else if (icon && CHROME_ICON.test(icon)) {
+    tab.setAttribute("image", icon);
+  }
+}
+
 // A tab that stops being a pin joins the window's current workspace.
 function joinWorkspace(window, tabs) {
   let ws = window.__hexlineWorkspaces;
@@ -165,6 +175,7 @@ export const HexlinePins = {
     tc.addEventListener("TabPinned", onPinned);
     tc.addEventListener("TabUnpinned", onUnpinned);
     tc.addEventListener("TabMove", onMove);
+    this.keepPinsOnClose(window, () => restoring);
     window.addEventListener("SSWindowRestoring", onRestoring);
     window.addEventListener("SSWindowRestored", onRestored);
     window.addEventListener(
@@ -289,11 +300,7 @@ export const HexlinePins = {
           });
           setPinUrl(tab, pin.url);
           gBrowser.pinTab(tab);
-          if (pin.icon && LOCAL_ICON.test(pin.icon)) {
-            gBrowser.setIcon(tab, pin.icon);
-          } else if (pin.icon && CHROME_ICON.test(pin.icon)) {
-            tab.setAttribute("image", pin.icon);
-          }
+          showIcon(gBrowser, tab, pin.icon);
         } else if (!storedPinUrl(tab)) {
           setPinUrl(tab, pin.url);
         }
@@ -305,6 +312,106 @@ export const HexlinePins = {
       console.error("Hexline pins: reconcile failed", e);
     } finally {
       this.isMirroring = wasMirroring;
+    }
+  },
+
+  // Closing a pin only unloads it. Every close of a tab goes through gBrowser.removeTab (removeTabs, the close
+  // button, middle click, a page calling window.close), so that is wrapped; closing a whole window does not call it.
+  // Tabs that close as usual: unpinned ones, pins the list does not have, Hexline's own removals (isMirroring) and
+  // anything during session restore or shutdown.
+  keepPinsOnClose(window, isRestoring) {
+    let { gBrowser } = window;
+    let keeps = tab =>
+      tab?.pinned &&
+      !tab.closing &&
+      !this.isMirroring &&
+      !isRestoring() &&
+      !window.closed &&
+      windows.has(window) &&
+      !Services.startup.shuttingDown &&
+      seeded() &&
+      this.list().some(p => p.url === pinUrl(tab));
+    let removeTab = gBrowser.removeTab;
+    gBrowser.removeTab = function (tab, options = {}) {
+      if (keeps(tab)) {
+        HexlinePins.unloadPin(window, tab, options);
+        return undefined;
+      }
+      return removeTab.call(this, tab, options);
+    };
+    // Firefox's Ctrl+W on a pin selects another tab and leaves the pin as it is; here it unloads the pin, like any
+    // other close. Several selected tabs still go to Firefox (removeMultiSelectedTabs leaves pins out for keys).
+    let commands = window.BrowserCommands;
+    let closeTabOrWindow = commands.closeTabOrWindow;
+    commands.closeTabOrWindow = function (event) {
+      if (
+        event &&
+        (event.ctrlKey || event.metaKey || event.altKey) &&
+        !gBrowser.multiSelectedTabsCount &&
+        keeps(gBrowser.selectedTab)
+      ) {
+        gBrowser.removeTab(gBrowser.selectedTab, { animate: true });
+        return;
+      }
+      closeTabOrWindow.call(this, event);
+    };
+  },
+
+  // Unloads a pin and puts it back at its pinned URL, where it stays.
+  unloadPin(window, tab, { skipPermitUnload = false } = {}) {
+    let { gBrowser } = window;
+    let browser = tab.linkedBrowser;
+    // A page with unsaved changes may ask to stay, as when closing.
+    if (
+      tab.linkedPanel &&
+      !skipPermitUnload &&
+      (!browser.isRemoteBrowser || browser.hasBeforeUnload) &&
+      !browser.permitUnload().permitUnload
+    ) {
+      return;
+    }
+    if (tab.selected) {
+      // The tab Firefox would go to, but never a pin that is not loaded (selecting it would load it). With no such
+      // tab, a new tab, so the window does not close.
+      let skip = gBrowser.tabs.filter(t => t === tab || t.closing || (t.pinned && !t.linkedPanel));
+      gBrowser.selectedTab =
+        gBrowser._findTabToBlurTo(tab, skip) ||
+        gBrowser.addTrustedTab(window.BROWSER_NEW_TAB_URL, { skipAnimation: true });
+    }
+    this.resetPin(window, tab, pinUrl(tab));
+  },
+
+  async resetPin(window, tab, url) {
+    let { gBrowser } = window;
+    let pin = this.list().find(p => p.url === url);
+    try {
+      if (tab.linkedPanel) {
+        // Session history still on its way from the page would otherwise land after the reset below.
+        await gBrowser.prepareDiscardBrowser(tab);
+        // Closed, unpinned or selected again meanwhile: leave it.
+        if (tab.closing || !tab.pinned || tab.selected || window.closed) {
+          return;
+        }
+        gBrowser.discardBrowser(tab, { forceDiscard: true, renderDiscarded: false });
+      }
+      // Back to the pinned URL with no history; custom values (pin URL, workspace) and attributes stay.
+      let state = JSON.parse(lazy.SessionStore.getTabState(tab));
+      for (let key of ["formdata", "scroll", "storage", "userTypedValue", "userTypedClear", "searchMode"]) {
+        delete state[key];
+      }
+      state.entries = [
+        {
+          url,
+          title: pin?.title || url,
+          triggeringPrincipal_base64: lazy.E10SUtils.SERIALIZED_SYSTEMPRINCIPAL,
+        },
+      ];
+      state.index = 1;
+      state.pinned = true;
+      lazy.SessionStore.setTabState(tab, state);
+      showIcon(gBrowser, tab, pin?.icon);
+    } catch (e) {
+      console.error("Hexline pins: unloading a pin failed", e);
     }
   },
 
