@@ -46,6 +46,17 @@ export interface RecentMatch {
   headshotPct: number | null;
   map: string;
   createdAt: number;
+  /** "K/R Ratio". */
+  kr: number | null;
+  /** Faceit's "Score" as sent ("13 / 9"), null when missing. */
+  score: string | null;
+  rounds: number | null;
+  /** 1v1 + 1v2 clutches faced and won; null when Faceit sent none of the fields. */
+  clutchCount: number | null;
+  clutchWins: number | null;
+  entryCount: number | null;
+  entryWins: number | null;
+  utilityDamage: number | null;
 }
 
 /** One map's lifetime numbers for one player. */

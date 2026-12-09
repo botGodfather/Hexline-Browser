@@ -20,6 +20,11 @@ export interface FaceitClient {
 
 /** A missing or non-numeric stat is null, never 0, so callers can skip it instead of averaging in a fake zero. */
 const num = (v: string | undefined): number | null => { const n = parseFloat(v ?? ''); return Number.isFinite(n) ? n : null; };
+/** The sum of the stats that are present, or null when none is. */
+const sum = (s: Record<string, string>, keys: string[]): number | null => {
+  const vals = keys.map((k) => num(s[k])).filter((n): n is number => n !== null);
+  return vals.length === 0 ? null : vals.reduce((a, b) => a + b, 0);
+};
 const validId = (id: string): boolean => /^[A-Za-z0-9-]+$/.test(id);
 const MAX_RETRY_S = 300;
 
@@ -78,6 +83,10 @@ export function createClient(fetchImpl: typeof fetch, now: () => number): Faceit
           matchId: s['Match Id'] ?? '', win: s['Result'] === '1', kills: num(s['Kills']), deaths: num(s['Deaths']),
           kd: num(s['K/D Ratio']), adr: num(s['ADR']), headshotPct: num(s['Headshots %']), map: s['Map'] ?? '',
           createdAt: Date.parse(s['Created At'] ?? '') || 0,
+          kr: num(s['K/R Ratio']), rounds: num(s['Rounds']),
+          score: typeof s['Score'] === 'string' && s['Score'].trim() ? s['Score'] : null,
+          clutchCount: sum(s, ['1v1Count', '1v2Count']), clutchWins: sum(s, ['1v1Wins', '1v2Wins']),
+          entryCount: num(s['Entry Count']), entryWins: num(s['Entry Wins']), utilityDamage: num(s['Utility Damage']),
         };
       });
     },

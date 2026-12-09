@@ -1,11 +1,25 @@
 // Match room data: reads Faceit's match payloads defensively and turns them into plain values the UI can show.
 import type { FaceitLifetime, MapStat } from './types';
-import { eloSwing, expectedScore, vetoSuggestion, type MapRow } from './stats';
+import { eloSwing, expectedScore, vetoSuggestion, type Form, type MapRow } from './stats';
+import { levelProgress } from './levels';
 import { eloOf } from './shared';
 
 export { eloOf, fixed, pct, rearm, retryDelay, MAX_RETRIES, RETRY_MAX_MS, RETRY_MIN_MS } from './shared';
 
-export interface RosterPlayer { id: string; nickname: string; elo: number | null }
+/** `party`: the premade party id from Faceit's internal payload (inferred field names), null when absent. */
+export interface RosterPlayer { id: string; nickname: string; elo: number | null; party: string | null }
+export interface BestMap { map: string; name: string; winRate: number; matches: number }
+/** One player's numbers for the room table and box. `loaded` is false until the first load finished (ok or not). */
+export interface PlayerView {
+  nickname: string;
+  elo: number | null;
+  form: Form | null;
+  hs: number | null;
+  /** Lifetime matches. */
+  matches: number | null;
+  best: BestMap | null;
+  loaded: boolean;
+}
 export interface Team { name: string; players: RosterPlayer[] }
 export interface MapEntry { key: string; name: string }
 export interface MatchInfo {
@@ -48,7 +62,11 @@ function team(v: unknown, fallback: string): Team | null {
     const id = str(o.id ?? o.player_id ?? o.guid);
     const nickname = str(o.nickname ?? o.name);
     if (!id || !nickname) continue;
-    players.push({ id, nickname, elo: eloOf(o.elo ?? o.faceit_elo) });
+    const party = obj(o.party);
+    players.push({
+      id, nickname, elo: eloOf(o.elo ?? o.faceit_elo),
+      party: str(o.partyId ?? o.party_id ?? party?.id ?? party?.partyId) || null,
+    });
   }
   const name = str(t.name) || fallback;
   return { name, players };
@@ -146,4 +164,79 @@ export const MAX_POLL_MISSES = 3;
 /** Keep polling the live match? Not once settled, after MAX_POLLS polls, or after MAX_POLL_MISSES failures in a row. */
 export function shouldPoll(state: string, polls: number, misses: number): boolean {
   return !settled(state) && polls < MAX_POLLS && misses < MAX_POLL_MISSES;
+}
+
+// ---- Match room table and player boxes (Hexline design §2.1 / §2.2) ----
+
+/** Lifetime "Matches" (digits only, so "1,204" reads too); null when missing or unreadable. */
+export function lifetimeMatches(life: FaceitLifetime | null): number | null {
+  const raw = str(obj(obj(life)?.lifetime)?.['Matches']).replace(/[\s,.]/g, '');
+  return /^\d+$/.test(raw) ? parseInt(raw, 10) : null;
+}
+
+/** NEW tag: under 100 matches. Never for an unknown count. */
+export const isNew = (matches: number | null): boolean => matches !== null && matches < 100;
+
+export const BEST_MAP_MIN = 10;
+
+/** The map with the highest win rate among those with at least BEST_MAP_MIN matches (ties: more matches); null when
+ *  none qualifies. */
+export function bestMap(stats: MapStat[]): BestMap | null {
+  let best: MapStat | null = null;
+  for (const s of stats) {
+    if (s.matches < BEST_MAP_MIN) continue;
+    const rate = s.wins / s.matches;
+    const top = best ? best.wins / best.matches : -1;
+    if (rate > top || (rate === top && best && s.matches > best.matches)) best = s;
+  }
+  if (!best) return null;
+  return { map: best.map, name: prettyMap(best.map), winRate: Math.round((best.wins / best.matches) * 100), matches: best.matches };
+}
+
+/** Letters A, B, … for players who queued together: parties of two or more, lettered in roster order across the match. */
+export function partyLetters(teams: Team[]): Map<string, string> {
+  const count = new Map<string, number>();
+  for (const t of teams) for (const p of t.players) if (p.party) count.set(p.party, (count.get(p.party) ?? 0) + 1);
+  const letterOf = new Map<string, string>();
+  const out = new Map<string, string>();
+  for (const t of teams) for (const p of t.players) {
+    if (!p.party || (count.get(p.party) ?? 0) < 2) continue;
+    if (!letterOf.has(p.party)) letterOf.set(p.party, String.fromCharCode(65 + (letterOf.size % 26)));
+    out.set(p.id, letterOf.get(p.party)!);
+  }
+  return out;
+}
+
+/** K/D shown green from 1.10. */
+export const kdGood = (kd: number | null): boolean => kd !== null && kd >= 1.1;
+
+/** A whole number ("92") or "—". */
+export const intText = (n: number | null): string => (n === null || !Number.isFinite(n) ? '—' : String(Math.round(n)));
+
+/** The last five results (form is newest first) in display order: oldest left, newest right. */
+export const formBars = (results: ('W' | 'L')[] | null): ('W' | 'L')[] => (results ?? []).slice(0, 5).reverse();
+
+/** 1204 → "1 204". */
+export const thousands = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+/** Total matches as "1 204 M", null when unknown. */
+export const matchesText = (n: number | null): string | null => (n === null ? null : `${thousands(n)} M`);
+
+/** "121 to 12", "Top level" at level 20, null for an unknown Elo. */
+export function toNextText(elo: number | null): string | null {
+  const p = elo === null || !Number.isFinite(elo) ? null : levelProgress(Math.round(elo));
+  if (!p) return null;
+  return p.toNext === null ? 'Top level' : `${p.toNext} to ${p.level + 1}`;
+}
+
+/** "+20" (sign 1) or "−30" (sign −1, a real minus); "—" when unknown. */
+export const swingText = (n: number | null, sign: 1 | -1): string => (n === null ? '—' : `${sign > 0 ? '+' : '−'}${n}`);
+
+export const roomFootnote = (n: number): string =>
+  `From the teams’ average Elo. K/D, ADR, win rate and form over the last ${n} matches.`;
+
+/** The lobby legend for the tags actually shown; null when none is. */
+export function lobbyLegend(parties: boolean, fresh: boolean): string | null {
+  const parts = [parties ? 'Letters mark players who queued together.' : '', fresh ? 'NEW: under 100 matches.' : ''].filter(Boolean);
+  return parts.length === 0 ? null : parts.join(' ');
 }

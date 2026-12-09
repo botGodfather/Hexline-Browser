@@ -29,6 +29,32 @@ export function badge(elo: number | null, size = DEFAULT_BADGE_SIZE, ringPct?: n
   return svg;
 }
 
+/** The Hexline mark (hexagon + compass), our own constant markup. */
+const LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">'
+  + '<polygon points="256,64 422.3,160 422.3,352 256,448 89.7,352 89.7,160" fill="#6d4aff" stroke="#6d4aff"'
+  + ' stroke-width="76" stroke-linejoin="round"/>'
+  + '<polygon points="330,182 279,279 233,233" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>'
+  + '<polygon points="182,330 233,233 279,279" fill="#fff" fill-opacity="0.55" stroke="#fff" stroke-opacity="0.55"'
+  + ' stroke-width="8" stroke-linejoin="round"/>'
+  + '</svg>';
+
+export function logo(size: number): Element {
+  const doc = new DOMParser().parseFromString(LOGO, 'image/svg+xml');
+  const svg = document.importNode(doc.documentElement, true);
+  svg.setAttribute(ATTR, 'logo');
+  svg.setAttribute('class', 'hx-fc-logo');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  return svg;
+}
+
+/** Logo + "HEXLINE MULTITOOL" (mono eyebrow). */
+export function brand(): HTMLElement {
+  const b = h('span', 'brand');
+  b.append(logo(12), 'HEXLINE MULTITOOL');
+  return b;
+}
+
 /** A "label value" pair. */
 export function stat(label: string, value: string): HTMLElement {
   const s = h('span', 'stat');
