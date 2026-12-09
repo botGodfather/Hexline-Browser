@@ -68,14 +68,15 @@ export function teamStrip(name: string, s: TeamSummary): HTMLElement {
   return row;
 }
 
-/** Per-map table (our win rate/matches vs theirs) with the suggested ban and pick highlighted. */
+/** Per-map table (our win rate/matches vs theirs) with the suggested ban and pick highlighted. When we can't tell
+ *  which team is ours, `adviceFor` names the team the suggestion is for. */
 export function vetoTable(rows: MapRow[], pool: MapEntry[], remaining: string[], advice: { ban: string; pick: string } | null,
-  ourLabel: string, theirLabel: string, weAreA: boolean): HTMLElement {
+  labels: { ours: string; theirs: string; adviceFor: string | null }, weAreA: boolean): HTMLElement {
   const box = h('div', 'veto');
   box.append(h('div', 'title', 'Map veto'));
   const table = h('table', 'table');
   const head = h('tr', 'head');
-  head.append(h('th', 'th', 'Map'), h('th', 'th', ourLabel), h('th', 'th', theirLabel));
+  head.append(h('th', 'th', 'Map'), h('th', 'th', labels.ours), h('th', 'th', labels.theirs));
   table.append(head);
   const cell = (rate: number | null, matches: number): string => (rate === null ? '—' : `${pct(rate)} (${matches})`);
   for (const r of rows) {
@@ -91,8 +92,9 @@ export function vetoTable(rows: MapRow[], pool: MapEntry[], remaining: string[],
   }
   box.append(table);
   const nameOf = (k: string): string => pool.find((p) => p.key === k)?.name ?? k;
+  const lead = labels.adviceFor === null ? '' : `Suggestion for ${labels.adviceFor}: `;
   box.append(advice
-    ? h('div', 'advice', `Ban ${nameOf(advice.ban)} · Pick ${nameOf(advice.pick)}`)
+    ? h('div', 'advice', `${lead}Ban ${nameOf(advice.ban)} · Pick ${nameOf(advice.pick)}`)
     : h('div', 'advice muted', 'Not enough data'));
   return box;
 }

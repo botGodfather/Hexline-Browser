@@ -1,5 +1,5 @@
 // Match room data: reads Faceit's match payloads defensively and turns them into plain values the UI can show.
-import type { FaceitLifetime, FaceitSegment, MapStat } from './types';
+import type { FaceitLifetime, MapStat } from './types';
 import { eloSwing, expectedScore, vetoSuggestion, type MapRow } from './stats';
 
 export interface RosterPlayer { id: string; nickname: string; elo: number | null }
@@ -92,17 +92,21 @@ export function parseMatch(raw: unknown): MatchInfo | null {
   };
 }
 
-/** Per-map lifetime numbers (5v5 map segments), keyed by normalised map name. */
+/** Per-map lifetime numbers (5v5 map segments), keyed by normalised map name. Ignores anything malformed. */
 export function mapStatsFromLifetime(life: FaceitLifetime | null): MapStat[] {
   const out: MapStat[] = [];
-  for (const s of life?.segments ?? []) {
-    const seg = s as FaceitSegment & { type?: string };
+  const segments = obj(life)?.segments;
+  if (!Array.isArray(segments)) return out;
+  for (const s of segments) {
+    const seg = obj(s);
+    const stats = obj(seg?.stats);
+    if (!seg || !stats || typeof seg.label !== 'string' || !seg.label) continue;
     if (seg.type !== undefined && seg.type !== 'Map') continue;
     if (seg.mode !== undefined && seg.mode !== '5v5') continue;
-    const matches = parseInt(seg.stats?.['Matches'] ?? '', 10);
-    if (!seg.label || !Number.isFinite(matches) || matches <= 0) continue;
-    const wins = parseInt(seg.stats?.['Wins'] ?? '', 10);
-    out.push({ map: normaliseMap(seg.label), matches, wins: Number.isFinite(wins) ? Math.min(wins, matches) : 0 });
+    const matches = parseInt(str(stats['Matches']), 10);
+    if (!Number.isFinite(matches) || matches <= 0) continue;
+    const wins = parseInt(str(stats['Wins']), 10);
+    out.push({ map: normaliseMap(seg.label), matches, wins: Number.isFinite(wins) ? Math.min(Math.max(0, wins), matches) : 0 });
   }
   return out;
 }
@@ -143,3 +147,22 @@ export function vetoAdvice(rows: MapRow[], remaining: string[], weAreA: boolean)
 
 /** True once the match is past the stage where its roster or map can still change. */
 export const settled = (state: string): boolean => /ONGOING|FINISHED|CANCELLED|ABORTED/.test(state);
+
+export const RETRY_MIN_MS = 30_000;
+export const RETRY_MAX_MS = 300_000;
+export const MAX_RETRIES = 3;
+
+/** How long to wait before reloading what failed: until the client's backoff ends, at least 30 s, at most 5 min.
+ *  Null once `attempt` (0-based) reaches MAX_RETRIES. */
+export function retryDelay(now: number, backoffUntil: number, attempt: number): number | null {
+  if (attempt >= MAX_RETRIES) return null;
+  return Math.min(RETRY_MAX_MS, Math.max(RETRY_MIN_MS, backoffUntil - now));
+}
+
+export const MAX_POLLS = 240;
+export const MAX_POLL_MISSES = 3;
+
+/** Keep polling the live match? Not once settled, after MAX_POLLS polls, or after MAX_POLL_MISSES failures in a row. */
+export function shouldPoll(state: string, polls: number, misses: number): boolean {
+  return !settled(state) && polls < MAX_POLLS && misses < MAX_POLL_MISSES;
+}

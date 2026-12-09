@@ -16,32 +16,50 @@ let enabled = false;
 let formMatches = 10;
 let route: Route = { kind: 'other' };
 let stop: (() => void) | null = null;
+/** Route watching (history hook + body observer) runs only while the tool is on. */
+let unwatch: (() => void) | null = null;
 
-function apply(): void {
+function startTool(): void {
   stop?.();
   stop = null;
   removeInjected(document);
-  if (!enabled) return;
   if (route.kind === 'match') stop = startMatchRoom(route.matchId, { client, pageFetch, formMatches });
+}
+
+function enable(): void {
+  if (unwatch) return;
+  route = { kind: 'other' };
+  unwatch = onRoute((r) => {
+    const same = JSON.stringify(r) === JSON.stringify(route);
+    route = r;
+    if (!same || !stop) startTool();
+  });
+}
+
+function disable(): void {
+  unwatch?.();
+  unwatch = null;
+  stop?.();
+  stop = null;
+  removeInjected(document);
 }
 
 async function main(): Promise<void> {
   const s = await loadSettings();
   enabled = s.faceitEnabled;
   formMatches = s.faceitFormMatches;
-  onRoute((r) => {
-    const same = r.kind === route.kind && JSON.stringify(r) === JSON.stringify(route);
-    route = r;
-    if (!same || !stop) apply();
-  });
+  if (enabled) enable();
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !changes.settings) return;
-    void loadSettings().then((next) => {
+    loadSettings().then((next) => {
       if (next.faceitEnabled === enabled && next.faceitFormMatches === formMatches) return;
+      const formChanged = next.faceitFormMatches !== formMatches;
       enabled = next.faceitEnabled;
       formMatches = next.faceitFormMatches;
-      apply();
-    });
+      if (!enabled) disable();
+      else if (!unwatch) enable();
+      else if (formChanged) startTool();
+    }).catch(() => { /* keep the current state */ });
   });
 }
 

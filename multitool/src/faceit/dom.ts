@@ -48,13 +48,23 @@ export interface TreeNode {
 const ours = (n: TreeNode): boolean => typeof n.getAttribute === 'function' && n.getAttribute(ATTR) !== null;
 const lower = (n: TreeNode): string => (n.textContent ?? '').toLowerCase();
 
-/** The smallest element under root whose text is the nickname (case-insensitive); failing that, the smallest that
- *  contains it. Skips our own injected nodes. Null when the nickname isn't on the page. */
+/** How an element's text relates to a nickname: exactly it, or starting with it at a word boundary
+ *  ("Alice 2100", not "Alicex" and never "FACEIT" for "ace"). Case-insensitive. */
+export function nameMatch(text: string, nickname: string): 'exact' | 'prefix' | null {
+  const t = text.trim().toLowerCase();
+  const nick = nickname.trim().toLowerCase();
+  if (!nick || !t.startsWith(nick)) return null;
+  if (t.length === nick.length) return 'exact';
+  return /[\p{L}\p{N}_]/u.test(t[nick.length]) ? null : 'prefix';
+}
+
+/** The smallest element under root whose text is the nickname (case-insensitive); failing that, the smallest whose
+ *  text starts with it at a word boundary. Skips our own injected nodes. Null when no such element exists. */
 export function findNameElement<T extends TreeNode>(root: T, nickname: string): T | null {
   const nick = nickname.trim().toLowerCase();
   if (!nick || !lower(root).includes(nick)) return null;
   let exact: T | null = null;
-  let deepest: T | null = null;
+  let prefix: T | null = null;
   const walk = (n: T): void => {
     if (exact) return;
     let childHas = false;
@@ -65,11 +75,29 @@ export function findNameElement<T extends TreeNode>(root: T, nickname: string): 
       walk(c);
       if (exact) return;
     }
-    if (lower(n).trim() === nick && !childHas) exact = n;
-    else if (!childHas && !deepest) deepest = n;
+    if (childHas) return;
+    const m = nameMatch(n.textContent ?? '', nick);
+    if (m === 'exact') exact = n;
+    else if (m === 'prefix' && !prefix) prefix = n;
   };
   walk(root);
-  return exact ?? deepest;
+  return exact ?? prefix;
+}
+
+/** The parts of a MutationRecord the filter needs (so it can be tested without a DOM). */
+export interface MutationLike { target: unknown; addedNodes: ArrayLike<unknown>; removedNodes: ArrayLike<unknown> }
+
+/** True when a mutation is only us: inside one of our nodes, or adding/removing nothing but our nodes. */
+export function isOwnMutation(r: MutationLike, isOurs: (n: unknown) => boolean): boolean {
+  if (isOurs(r.target)) return true;
+  const nodes = [...Array.from(r.addedNodes), ...Array.from(r.removedNodes)];
+  return nodes.length > 0 && nodes.every(isOurs);
+}
+
+/** A node we injected (or one inside ours). */
+export function isOurNode(n: unknown): boolean {
+  const el = n as Element | null;
+  return !!el && el.nodeType === 1 && el.closest(`[${ATTR}]`) !== null;
 }
 
 /** Climbs from a nickname element to the largest ancestor that holds no other roster nickname: the player's card. */

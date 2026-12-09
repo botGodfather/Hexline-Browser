@@ -14,6 +14,8 @@ export interface FaceitClient {
   recent(id: string, n: number): Promise<RecentMatch[] | null>;
   history(id: string, n: number): Promise<FaceitHistory | null>;
   match(id: string): Promise<FaceitMatch | null>;
+  /** When the current 429 backoff ends (epoch ms); 0 or past when there is none. */
+  retryAt(): number;
 }
 
 /** A missing or non-numeric stat is null, never 0, so callers can skip it instead of averaging in a fake zero. */
@@ -81,5 +83,6 @@ export function createClient(fetchImpl: typeof fetch, now: () => number): Faceit
     },
     history: (id, n) => byId<FaceitHistory>(id, '/history', { game: 'cs2', offset: '0', limit: String(n) }),
     match: (id) => (validId(id) ? get<FaceitMatch>(`matches/${id}`) : Promise.resolve(null)),
+    retryAt: () => backoffUntil,
   };
 }
