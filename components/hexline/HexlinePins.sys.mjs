@@ -1,0 +1,331 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// Pinned tabs shared by every window. Firefox pins belong to one window; Hexline keeps one ordered list in the pref
+// hexline.pins (JSON [{ url, title, icon }]) and mirrors it into every normal window as real pinned tabs: pin, unpin
+// or drag a pin in one window and every other window follows. New windows get the pins unloaded (they load when
+// clicked). A pin is known by the URL it was pinned with (tab value hexlinePinUrl), not where it has navigated since.
+// Private windows have no pins and never touch the list. On first run the list is seeded from the pinned tabs of
+// the most recently used window; after that the list wins over whatever session restore brings back.
+
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  SessionStore: "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
+});
+
+const PREF = "hexline.pins";
+const TAB_KEY = "hexlinePinUrl";
+const LOCAL_ICON = /^(chrome|about|resource|data):/;
+const CHROME_ICON = /^(page-icon|cached-favicon):/;
+
+// Normal windows set up by onWindowReady.
+const windows = new Set();
+let initialized = false;
+let ready = false;
+// The list as last applied, to tell a pin removed from the list (closed or unpinned everywhere) from a stray pin
+// the list never had (unpinned into the window's workspace).
+let lastList = [];
+// Start-up restore is done but the window to seed from (the most recently used) is not set up yet.
+let pendingSeed = null;
+
+// An empty pref means the list was never seeded: nothing is mirrored (and no restored pins are touched) until it is.
+function seeded() {
+  return !!Services.prefs.getStringPref(PREF, "");
+}
+
+function isPrivate(window) {
+  return lazy.PrivateBrowsingUtils.isWindowPrivate(window);
+}
+
+function pinnedTabs(window) {
+  return window.gBrowser.tabs.filter(t => t.pinned && !t.closing);
+}
+
+function storedPinUrl(tab) {
+  try {
+    return lazy.SessionStore.getCustomTabValue(tab, TAB_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function pinUrl(tab) {
+  return storedPinUrl(tab) || tab.linkedBrowser?.currentURI?.spec || "";
+}
+
+function setPinUrl(tab, url) {
+  try {
+    lazy.SessionStore.setCustomTabValue(tab, TAB_KEY, url);
+  } catch {}
+}
+
+function clearPinUrl(tab) {
+  try {
+    lazy.SessionStore.deleteCustomTabValue(tab, TAB_KEY);
+  } catch {}
+}
+
+function pinFor(tab, url = pinUrl(tab)) {
+  let icon = tab.getAttribute("image") || "";
+  if (icon && !LOCAL_ICON.test(icon) && !CHROME_ICON.test(icon)) {
+    icon = `page-icon:${url}`;
+  }
+  return { url, title: tab.label || url, icon };
+}
+
+function sameList(a, b) {
+  return a.length === b.length && a.every((p, i) => p.url === b[i].url);
+}
+
+// A tab that stops being a pin joins the window's current workspace.
+function joinWorkspace(window, tab) {
+  let ws = window.__hexlineWorkspaces;
+  if (ws && !ws.isPrivate) {
+    ws.setTabWorkspace(tab, ws.current);
+    ws.apply();
+  }
+}
+
+export const HexlinePins = {
+  // True while Hexline itself pins, unpins or moves tabs to match the list: the tab event handlers ignore events then.
+  isMirroring: false,
+
+  list() {
+    try {
+      let list = JSON.parse(Services.prefs.getStringPref(PREF, ""));
+      if (Array.isArray(list)) {
+        return list.filter(p => p && typeof p.url === "string" && p.url);
+      }
+    } catch {}
+    return [];
+  },
+
+  save(list) {
+    Services.prefs.setStringPref(PREF, JSON.stringify(list));
+  },
+
+  onWindowReady(window) {
+    if (!window.gBrowser || window.__hexlinePins) {
+      return;
+    }
+    this.init();
+    window.__hexlinePins = true;
+    let tc = window.gBrowser.tabContainer;
+    if (isPrivate(window)) {
+      // No pins here, and pinning is refused.
+      let onPinned = e => window.gBrowser.unpinTab(e.target);
+      tc.addEventListener("TabPinned", onPinned);
+      window.addEventListener("unload", () => tc.removeEventListener("TabPinned", onPinned), { once: true });
+      return;
+    }
+    windows.add(window);
+    let restoring = false;
+    let ignore = () => this.isMirroring || !ready || restoring || !seeded();
+    let onPinned = e => !ignore() && this.onPinned(window, e.target);
+    let onUnpinned = e => !ignore() && this.onUnpinned(window, e.target);
+    let onMove = e => !ignore() && e.target.pinned && this.onMoved(window, e.target);
+    let onRestoring = () => (restoring = true);
+    let onRestored = () => {
+      restoring = false;
+      if (ready) {
+        this.reconcile(window);
+      }
+    };
+    tc.addEventListener("TabPinned", onPinned);
+    tc.addEventListener("TabUnpinned", onUnpinned);
+    tc.addEventListener("TabMove", onMove);
+    window.addEventListener("SSWindowRestoring", onRestoring);
+    window.addEventListener("SSWindowRestored", onRestored);
+    window.addEventListener(
+      "unload",
+      () => {
+        windows.delete(window);
+        tc.removeEventListener("TabPinned", onPinned);
+        tc.removeEventListener("TabUnpinned", onUnpinned);
+        tc.removeEventListener("TabMove", onMove);
+        window.removeEventListener("SSWindowRestoring", onRestoring);
+        window.removeEventListener("SSWindowRestored", onRestored);
+      },
+      { once: true }
+    );
+    // Before start-up restore is done, the first reconcile happens once it is (init).
+    if (ready && !seeded() && (!pendingSeed || pendingSeed === window || pendingSeed.closed)) {
+      pendingSeed = null;
+      this.seedFrom(window);
+    } else if (ready) {
+      this.reconcile(window);
+    }
+  },
+
+  init() {
+    if (initialized) {
+      return;
+    }
+    initialized = true;
+    Services.prefs.addObserver(PREF, () => {
+      let list = this.list();
+      let removed = new Set(lastList.map(p => p.url).filter(url => !list.some(p => p.url === url)));
+      lastList = list;
+      this.reconcileAll(removed);
+    });
+    lazy.SessionStore.promiseAllWindowsRestored.then(() => {
+      ready = true;
+      if (!seeded()) {
+        let top = lazy.BrowserWindowTracker.getTopWindow({ private: false });
+        if (top && windows.has(top)) {
+          this.seedFrom(top);
+        } else {
+          // Seeded when that window (or, without one, the first normal window) is set up.
+          pendingSeed = top;
+        }
+        return;
+      }
+      lastList = this.list();
+      this.reconcileAll();
+    });
+  },
+
+  // First run: the list becomes the pinned tabs of this window (old per-window pins), then every window follows.
+  seedFrom(window) {
+    let list = [];
+    for (let tab of pinnedTabs(window)) {
+      let url = pinUrl(tab);
+      if (url && !list.some(p => p.url === url)) {
+        setPinUrl(tab, url);
+        list.push(pinFor(tab, url));
+      }
+    }
+    lastList = list;
+    this.save(list);
+    this.reconcileAll();
+  },
+
+  reconcileAll(removed = new Set()) {
+    for (let window of windows) {
+      if (!window.closed) {
+        this.reconcile(window, removed);
+      }
+    }
+  },
+
+  // Makes this window's pinned tabs exactly the list, in order. Idempotent: nothing happens when they already are.
+  reconcile(window, removed = new Set()) {
+    if (!seeded()) {
+      return;
+    }
+    let { gBrowser } = window;
+    let list = this.list();
+    let wasMirroring = this.isMirroring;
+    this.isMirroring = true;
+    try {
+      let pins = pinnedTabs(window);
+      let free = pins.slice();
+      let tabs = list.map(pin => {
+        let i = free.findIndex(t => pinUrl(t) === pin.url);
+        return i < 0 ? null : free.splice(i, 1)[0];
+      });
+      if (!free.length && tabs.every((t, i) => t && t === pins[i])) {
+        return;
+      }
+      // Pins not in the list: one unpinned everywhere goes away (kept as a normal tab if it was in use here); one
+      // the list never had (old per-window pins) becomes a normal tab of the current workspace. Nothing in use is lost.
+      for (let tab of free) {
+        let url = pinUrl(tab);
+        if (removed.has(url) && !tab.linkedPanel && !tab.selected && gBrowser.tabs.length > 1) {
+          gBrowser.removeTab(tab, { animate: false, skipPermitUnload: true });
+          continue;
+        }
+        gBrowser.unpinTab(tab);
+        clearPinUrl(tab);
+        joinWorkspace(window, tab);
+      }
+      list.forEach((pin, i) => {
+        let tab = tabs[i];
+        if (!tab) {
+          // Not addTab's pinned option: the lazy tab's session state (no "pinned") would unpin it again.
+          tab = gBrowser.addTrustedTab(pin.url, {
+            createLazyBrowser: true,
+            lazyTabTitle: pin.title || pin.url,
+            inBackground: true,
+            skipAnimation: true,
+          });
+          setPinUrl(tab, pin.url);
+          gBrowser.pinTab(tab);
+          if (pin.icon && LOCAL_ICON.test(pin.icon)) {
+            gBrowser.setIcon(tab, pin.icon);
+          } else if (pin.icon && CHROME_ICON.test(pin.icon)) {
+            tab.setAttribute("image", pin.icon);
+          }
+        } else if (!storedPinUrl(tab)) {
+          setPinUrl(tab, pin.url);
+        }
+        if (gBrowser.tabs.indexOf(tab) !== i) {
+          gBrowser.moveTabTo(tab, { tabIndex: i });
+        }
+      });
+    } catch (e) {
+      console.error("Hexline pins: reconcile failed", e);
+    } finally {
+      this.isMirroring = wasMirroring;
+    }
+  },
+
+  // Where a pinned tab sits among this window's pins that are in the list.
+  positionIn(window, tab, list) {
+    let urls = new Set(list.map(p => p.url));
+    let pos = 0;
+    for (let t of pinnedTabs(window)) {
+      if (t === tab) {
+        break;
+      }
+      if (urls.has(pinUrl(t))) {
+        pos++;
+      }
+    }
+    return pos;
+  },
+
+  onPinned(window, tab) {
+    let url = pinUrl(tab);
+    if (!url) {
+      return;
+    }
+    let list = this.list();
+    if (!list.some(p => p.url === url)) {
+      setPinUrl(tab, url);
+      list.splice(this.positionIn(window, tab, list), 0, pinFor(tab, url));
+      this.save(list);
+    }
+    // Already a pin: the duplicate is unpinned again here.
+    this.reconcile(window);
+  },
+
+  onUnpinned(window, tab) {
+    let url = pinUrl(tab);
+    clearPinUrl(tab);
+    joinWorkspace(window, tab);
+    let list = this.list();
+    if (list.some(p => p.url === url)) {
+      this.save(list.filter(p => p.url !== url));
+    }
+  },
+
+  onMoved(window, tab) {
+    let url = pinUrl(tab);
+    let list = this.list();
+    let from = list.findIndex(p => p.url === url);
+    if (from < 0) {
+      return;
+    }
+    let [pin] = list.splice(from, 1);
+    let to = this.positionIn(window, tab, list);
+    if (to === from) {
+      return;
+    }
+    list.splice(to, 0, pin);
+    this.save(list);
+  },
+};

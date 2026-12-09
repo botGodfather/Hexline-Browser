@@ -25,6 +25,8 @@ export const HEXLINE_DEFAULTS = {
   "hexline.workspaces.shortcuts": true,
   // Show the Hexline workspace (last) in the workspace list; off: hidden, its tabs move to the first workspace.
   "hexline.workspaces.hexline": false,
+  // Pinned tabs shared by every normal window (HexlinePins.sys.mjs), JSON [{ url, title, icon }]; empty: not seeded yet.
+  "hexline.pins": "",
   // Times as 2:30 PM ("24h": 14:30); dates as 6 December ("mdy": December 6, "ymd": 2026-12-06). Settings > General.
   "hexline.timeFormat": "12h",
   "hexline.dateFormat": "dmy",

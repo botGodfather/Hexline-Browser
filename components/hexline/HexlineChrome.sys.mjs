@@ -16,6 +16,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   HexlineSiteInfo: "resource:///modules/hexline/HexlineSiteInfo.sys.mjs",
   HexlineSwitcher: "resource:///modules/hexline/HexlineSwitcher.sys.mjs",
   HexlinePanels: "resource:///modules/hexline/HexlinePanels.sys.mjs",
+  HexlinePins: "resource:///modules/hexline/HexlinePins.sys.mjs",
   HexlinePopovers: "resource:///modules/hexline/HexlinePopovers.sys.mjs",
   HexlineShortcuts: "resource:///modules/hexline/HexlineShortcuts.sys.mjs",
   HexlineTabList: "resource:///modules/hexline/HexlineTabList.sys.mjs",
@@ -110,6 +111,7 @@ export const HexlineChrome = {
     // Workspaces use the sidebar bottom bar made above.
     try {
       lazy.HexlineWorkspaces.onWindowReady(window);
+      lazy.HexlinePins.onWindowReady(window);
       lazy.HexlinePanels.onWindowReady(window);
       lazy.HexlineGlance.onWindowReady(window);
       lazy.HexlineMenu.onWindowReady(window);
