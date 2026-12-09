@@ -2,19 +2,19 @@
 // player's Elo. Never guesses a level from Faceit's icon alone (levels 10–20 all look like Faceit's 10): no Elo next to
 // an icon → Faceit's icon stays. The original is hidden (a data attribute + a CSS rule), never removed, and comes
 // back when we stop or lose the Elo.
-import { ATTR, isOurNode, isOwnMutation } from './dom';
+import { ATTR, LEVEL_SWAP, isOurNode, isOwnMutation } from './dom';
 import { levelFor } from './levels';
 import { badge } from './ui';
 
 /** Set on a Faceit icon we hid; faceit.css hides it. */
 export const HIDDEN_ATTR = 'data-hexline-level-hidden';
-/** ATTR value on our swapped-in badges. */
-const SWAP = 'level';
 const SCAN_MS = 750;
 /** How far up from an icon we look for its Elo (icon → row/card). */
 const MAX_UP = 5;
 /** A container with more text than this is a list or a page section, not one player's row or card. */
 const MAX_TEXT = 600;
+/** An ancestor whose raw text is longer than this is never looked at (nor part of the change check). */
+const MAX_CONTEXT = 4 * MAX_TEXT;
 const ICONISH = ['icon', 'badge', 'svg', 'img', 'image', 'png'];
 
 /** Lower-case words of attribute values, camelCase and snake_case split ("EloText__x" → elo, text, x). */
@@ -77,6 +77,12 @@ export function eloFromText(text: string): number | null {
   return found.size === 1 ? [...found][0] : null;
 }
 
+/** eloFromText over separate text nodes, joined with line breaks: a separator inside one node ("2 380 ELO") still
+ *  counts, but two nodes never merge into one number ("5" then "950 elo" is 950, not 5950). */
+export function eloFromParts(parts: readonly string[]): number | null {
+  return eloFromText(parts.join('\n'));
+}
+
 /** Our level must agree with the Faceit level its icon shows, when it shows one (Faceit's 10 = our 10 and up). */
 export function agrees(faceitLevel: number | null, elo: number): boolean {
   const ours = levelFor(elo);
@@ -111,10 +117,10 @@ function levelIconsIn(root: ParentNode): Element[] {
   return Array.from(root.querySelectorAll('svg, img')).filter((el) => isLevelIcon(el) && !isOurNode(el));
 }
 
-/** The text a container shows, text nodes joined with spaces (so "10" and "2380" never run together), skipping
+/** The text nodes a container shows (kept apart, so "10" and "2380" never run together), skipping
  *  svg/img, scripts and our own nodes. A bare number in an element named for Elo counts as "<n> elo". Null when the
  *  text is longer than one player's row or card would be. */
-function shownText(root: Element): string | null {
+function shownText(root: Element): string[] | null {
   const parts: string[] = [];
   let len = 0;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -130,7 +136,7 @@ function shownText(root: Element): string | null {
     len += t.length + 1;
     if (len > MAX_TEXT) return null;
   }
-  return parts.join(' ');
+  return parts;
 }
 
 /** A number in an Elo attribute (data-elo="2380"), else null. */
@@ -149,17 +155,35 @@ function eloForIcon(icon: Element): number | null {
   const faceitLevel = faceitLevelFrom(own);
   let elo = eloAttr(icon) ?? own.map((a) => (a ? eloFromText(a) : null)).find((n) => n !== null) ?? null;
   for (let p = icon.parentElement, up = 0; elo === null && p && p !== document.body && up < MAX_UP; p = p.parentElement, up++) {
-    if (levelIconsIn(p).length > 1) break;
+    if ((p.textContent ?? '').length > MAX_CONTEXT || levelIconsIn(p).length > 1) break;
     elo = eloAttr(p);
     if (elo !== null) break;
     const text = shownText(p);
     if (text === null) break;
-    elo = eloFromText(text);
+    elo = eloFromParts(text);
   }
   return elo !== null && agrees(faceitLevel, elo) ? elo : null;
 }
 
-interface Swap { ours: Element; level: number }
+/** The top of what eloForIcon can look at (the highest ancestor within MAX_UP and MAX_CONTEXT). */
+function contextTop(icon: Element): Element {
+  let top = icon;
+  for (let p = icon.parentElement, up = 0; p && p !== document.body && up < MAX_UP; p = p.parentElement, up++) {
+    if ((p.textContent ?? '').length > MAX_CONTEXT) break;
+    top = p;
+  }
+  return top;
+}
+
+/** What eloForIcon's answer depends on: the icon's attributes, and the text and icons in its context. Unchanged key →
+ *  unchanged answer, so a scan can skip the icon. */
+function contextKey(icon: Element): string {
+  const top = contextTop(icon);
+  return [iconAttrs(icon).join('\u0001'), top.getElementsByTagName('svg').length, top.getElementsByTagName('img').length,
+    top.textContent ?? ''].join('\u0002');
+}
+
+interface Swap { ours: Element; level: number; key: string }
 
 /** Starts swapping Faceit's level icons on the whole page. Returns a function that stops and restores every icon. */
 export function startLevelReplace(): () => void {
@@ -167,6 +191,8 @@ export function startLevelReplace(): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let lastRun = 0;
   const swaps = new Map<Element, Swap>();
+  /** Icons looked at and left alone, with the context they were checked in. */
+  const skipped = new WeakMap<Element, string>();
 
   function restore(icon: Element): void {
     const s = swaps.get(icon);
@@ -183,13 +209,13 @@ export function startLevelReplace(): () => void {
     if (size === null) return;
     const ours = badge(elo, size);
     if (!ours || !icon.parentNode) return;
-    ours.setAttribute(ATTR, SWAP);
+    ours.setAttribute(ATTR, LEVEL_SWAP);
     ours.setAttribute('class', 'hx-fc-badge hx-fc-level-swap');
     const display = getComputedStyle(icon).display;
     (ours as SVGElement).style.display = display === 'inline' ? 'inline-block' : display;
     icon.after(ours);
     icon.setAttribute(HIDDEN_ATTR, '');
-    swaps.set(icon, { ours, level });
+    swaps.set(icon, { ours, level, key: contextKey(icon) });
   }
 
   function scan(): void {
@@ -197,16 +223,26 @@ export function startLevelReplace(): () => void {
     lastRun = Date.now();
     if (stopped) return;
     try {
-      // Keep each swap only while the icon, our badge and the same level are all still there.
+      // Keep each swap only while the icon, our badge and the same level are all still there; an unchanged context
+      // needs no new look.
       for (const [icon, s] of swaps) {
-        const elo = icon.isConnected && s.ours.isConnected ? eloForIcon(icon) : null;
-        if (elo === null || levelFor(elo) !== s.level || icon.nextElementSibling !== s.ours) restore(icon);
+        if (!icon.isConnected || !s.ours.isConnected || icon.nextElementSibling !== s.ours) { restore(icon); continue; }
+        const key = contextKey(icon);
+        if (key === s.key) continue;
+        const elo = eloForIcon(icon);
+        if (elo === null || levelFor(elo) !== s.level) restore(icon);
+        else s.key = key;
       }
       for (const icon of levelIconsIn(document.body ?? document.documentElement)) {
         if (swaps.has(icon)) continue;
-        icon.removeAttribute(HIDDEN_ATTR); // a stray mark (our badge was removed with us not looking)
+        if (icon.hasAttribute(HIDDEN_ATTR)) icon.removeAttribute(HIDDEN_ATTR); // a stray mark: show it again
+        const key = contextKey(icon);
+        if (skipped.get(icon) === key) continue;
         const elo = eloForIcon(icon);
-        if (elo !== null) swapIn(icon, elo);
+        // No Elo: remember the context, so it's looked at again only when that changes. An Elo but not laid out yet:
+        // try again next scan.
+        if (elo === null) skipped.set(icon, key);
+        else swapIn(icon, elo);
       }
     } catch { /* never throw into the page */ }
   }
@@ -230,6 +266,6 @@ export function startLevelReplace(): () => void {
     clearTimeout(timer);
     for (const icon of [...swaps.keys()]) restore(icon);
     document.querySelectorAll(`[${HIDDEN_ATTR}]`).forEach((n) => n.removeAttribute(HIDDEN_ATTR));
-    document.querySelectorAll(`[${ATTR}="${SWAP}"]`).forEach((n) => n.remove());
+    document.querySelectorAll(`[${ATTR}="${LEVEL_SWAP}"]`).forEach((n) => n.remove());
   };
 }

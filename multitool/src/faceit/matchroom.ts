@@ -3,7 +3,7 @@
 import type { FaceitClient } from './client';
 import type { MapStat } from './types';
 import { form, mapTable } from './stats';
-import { ATTR, cardFor, findNameElement, isOurNode, isOwnMutation, markOnce } from './dom';
+import { INJECTED, cardFor, findNameElement, isOurNode, isOwnMutation, markOnce } from './dom';
 import {
   mapStatsFromLifetime, parseMatch, remainingMaps, shouldPoll, teamAverage, teamSummary, vetoAdvice, type MatchInfo, type RosterPlayer,
 } from './matchroom-data';
@@ -291,7 +291,7 @@ export function startMatchRoom(matchId: string, deps: MatchRoomDeps): () => void
     clearTimeout(renderTimer);
     clearTimeout(pollTimer);
     clearTimeout(retryTimer);
-    document.querySelectorAll(`[${ATTR}]`).forEach((n) => n.remove());
+    document.querySelectorAll(INJECTED).forEach((n) => n.remove());
     for (const mark of MARKS) {
       const attr = `data-hexline-${mark}`;
       document.querySelectorAll(`[${attr}]`).forEach((n) => n.removeAttribute(attr));

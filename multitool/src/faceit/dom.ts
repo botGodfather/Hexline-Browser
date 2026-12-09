@@ -10,6 +10,11 @@ export type Route =
 export const ATTR = 'data-hexline-faceit';
 /** Our notice stack (notices.ts): ours too, but outlives a route change, so removeInjected leaves it alone. */
 export const NOTICE_ATTR = 'data-hexline-faceit-notice';
+/** ATTR value on the badges levels-replace.ts swaps in for Faceit's level icons: they have their own lifecycle (and hide
+ *  an original icon), so a page tool cleaning up its own nodes leaves them alone. */
+export const LEVEL_SWAP = 'level';
+/** Everything a page tool injected, minus the level swaps. */
+export const INJECTED = `[${ATTR}]:not([${ATTR}="${LEVEL_SWAP}"])`;
 
 function decode(s: string): string | null {
   try { return decodeURIComponent(s); } catch { return null; }
@@ -117,9 +122,9 @@ export function cardFor<T extends TreeNode>(nameEl: T, nicknames: string[]): T {
   return card;
 }
 
-/** Removes everything we injected. */
+/** Removes everything the page tools injected (not the level swaps, which levels-replace.ts restores itself). */
 export function removeInjected(root: ParentNode): void {
-  root.querySelectorAll(`[${ATTR}]`).forEach((n) => n.remove());
+  root.querySelectorAll(INJECTED).forEach((n) => n.remove());
 }
 
 /** Calls cb with the current route now and whenever the SPA moves to another path (pushState hook, popstate, and a
