@@ -40,6 +40,8 @@ export const HEXLINE_DEFAULTS = {
   "hexline.switcher.enabled": true,
   // Compact mode (HexlineChrome.sys.mjs): sidebar and top bar hidden, a floating address pill.
   "hexline.compact": false,
+  // "Are you sure you want to close Hexline?" before the whole browser quits (HexlineQuit.sys.mjs). Settings > General.
+  "hexline.quit.confirm": true,
 
   // Claude AI (Settings > Claude AI; HexlineClaude.sys.mjs). Off: no Claude panel.
   "hexline.claude.enabled": true,
@@ -79,6 +81,12 @@ export const DEFAULTS = {
   "sidebar.verticalTabs.dragToPinPromo.dismissed": true,
   // Hexline's new tab page is also the home page.
   "browser.startup.homepage": NEWTAB_URL,
+  // Hexline opens the windows and tabs from last time (with their workspaces and pins). Settings > General.
+  "browser.startup.page": 3,
+  // Quitting asks Hexline's own question (HexlineQuit.sys.mjs), never Firefox's close-tabs or Ctrl+Shift+Q warnings
+  // as well.
+  "browser.tabs.warnOnClose": false,
+  "browser.warnOnQuitShortcut": false,
   // The downloads button stays in the top bar, like the design.
   "browser.download.autohideButton": false,
   // about:addons opens on Hexline's own extensions catalog (the "discover" view), never Mozilla's add-on site.

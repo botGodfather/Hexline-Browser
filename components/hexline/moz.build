@@ -19,6 +19,7 @@ EXTRA_JS_MODULES.hexline += [
     "HexlinePanels.sys.mjs",
     "HexlinePins.sys.mjs",
     "HexlinePopovers.sys.mjs",
+    "HexlineQuit.sys.mjs",
     "HexlineSelection.sys.mjs",
     "HexlineSelectionChild.sys.mjs",
     "HexlineSelectionParent.sys.mjs",

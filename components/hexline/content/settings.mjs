@@ -9,6 +9,9 @@
 
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+// Firefox's start-up settings (the Home page's "Open previous windows and tabs"): adds browser.startup.page, which
+// Settings > General's "When Hexline starts" shares.
+import "chrome://browser/content/preferences/config/home-startup.mjs";
 
 const { AppConstants } = ChromeUtils.importESModule("resource://gre/modules/AppConstants.sys.mjs");
 
@@ -28,7 +31,21 @@ Preferences.addAll([
   { id: "hexline.forceDark.enabled", type: "bool" },
   { id: "hexline.tabSounds.enabled", type: "bool" },
   { id: "hexline.tabSounds.volume", type: "int" },
+  { id: "hexline.quit.confirm", type: "bool" },
 ]);
+
+// Settings > General > Starting and closing: browser.startup.page 3 opens the windows and tabs from last time
+// (Hexline's default), 1 the home page, which is Hexline's new tab page. Off while every window is private, as
+// Firefox's own checkbox is. And the "Are you sure you want to close Hexline?" question (HexlineQuit.sys.mjs).
+Preferences.addSetting({
+  id: "hexlineStartupPage",
+  pref: "browser.startup.page",
+  deps: ["privateBrowsingAutoStart"],
+  get: val => (val === 3 ? "3" : "1"),
+  set: val => parseInt(val, 10),
+  disabled: ({ privateBrowsingAutoStart }) => !!privateBrowsingAutoStart?.value,
+});
+Preferences.addSetting({ id: "hexlineQuitConfirm", pref: "hexline.quit.confirm" });
 
 Preferences.addSetting({
   id: "hexlineForceDark",
@@ -95,6 +112,26 @@ Preferences.addSetting({
 });
 
 SettingGroupManager.registerGroups({
+  hexlineStartup: {
+    l10nId: "hexline-startup-group",
+    headingLevel: 2,
+    items: [
+      {
+        id: "hexlineStartupPage",
+        l10nId: "hexline-startup-page",
+        control: "moz-select",
+        options: [
+          { value: "3", l10nId: "hexline-startup-page-restore" },
+          { value: "1", l10nId: "hexline-startup-page-newtab" },
+        ],
+      },
+      {
+        id: "hexlineQuitConfirm",
+        l10nId: "hexline-quit-confirm",
+        control: "moz-toggle",
+      },
+    ],
+  },
   hexlineForceDark: {
     l10nId: "hexline-force-dark-group",
     iconSrc: "chrome://global/skin/icons/eye.svg",

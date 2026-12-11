@@ -231,3 +231,15 @@ hexline-date-format-mdy =
     .label = Sunday, December 6
 hexline-date-format-ymd =
     .label = 2026-12-06
+
+hexline-startup-group =
+    .label = Starting and closing
+hexline-startup-page =
+    .label = When Hexline starts
+hexline-startup-page-restore =
+    .label = Open the windows and tabs from last time
+hexline-startup-page-newtab =
+    .label = Open a new tab
+hexline-quit-confirm =
+    .label = Ask before closing Hexline
+    .description = Asks “Are you sure you want to close Hexline?” when you close the last window or quit.
