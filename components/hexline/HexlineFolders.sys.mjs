@@ -91,11 +91,38 @@ const isGroup = el => el?.localName === "tab-group";
 // A workspace's pinned row (HexlineTabList): these stay above the folders.
 const isRow = el => el?.localName === "tab" && el.hasAttribute("hexline-pinned");
 
+// Reopen closed tab (Ctrl+Shift+T) closes the blank tab it replaces; that is no close to ask about.
+let undoingClose = 0;
+let undoWrapped = false;
+function wrapUndoCloseTab() {
+  if (undoWrapped) {
+    return;
+  }
+  undoWrapped = true;
+  try {
+    let { SessionWindowUI } = ChromeUtils.importESModule(
+      "moz-src:///browser/components/sessionstore/SessionWindowUI.sys.mjs"
+    );
+    let undoCloseTab = SessionWindowUI.undoCloseTab;
+    SessionWindowUI.undoCloseTab = function (...args) {
+      undoingClose++;
+      try {
+        return undoCloseTab.apply(this, args);
+      } finally {
+        undoingClose--;
+      }
+    };
+  } catch (e) {
+    console.error("Hexline folders: Reopen closed tab not wrapped", e);
+  }
+}
+
 export const HexlineFolders = {
   onWindowReady(window) {
     if (!window.gBrowser || window.__hexlineFolders) {
       return;
     }
+    wrapUndoCloseTab();
     window.__hexlineFolders = new WindowFolders(window);
   },
 };
@@ -445,25 +472,42 @@ class WindowFolders {
       let r = w.document.documentElement.getBoundingClientRect();
       this.dialog.openPopupAtScreen(w.mozInnerScreenX + r.width / 2 - 160, w.mozInnerScreenY + 120, false);
     }
-    this.dialog.addEventListener("popupshown", () => cancel.focus(), { once: true });
+    // Each showing has its own token: events of an earlier showing (its popuphidden can come after this one is set up)
+    // leave this one alone.
+    let token = (this.dialogToken = (this.dialogToken ?? 0) + 1);
+    this.dialogCleanup?.();
+    let onShown = () => {
+      if (token === this.dialogToken) {
+        cancel.focus();
+      }
+    };
     let onRemoved = e => {
-      if (groups.includes(e.target)) {
+      if (token === this.dialogToken && groups.includes(e.target)) {
         this.dialog.hidePopup();
       }
     };
+    let onHidden = () => {
+      if (token === this.dialogToken) {
+        cleanup();
+      }
+    };
     let wins = [...new Set(groups.map(g => g.documentGlobal))];
+    let cleanup = () => {
+      for (let win of wins) {
+        win.removeEventListener("TabGroupRemoved", onRemoved);
+      }
+      this.dialog.removeEventListener("popupshown", onShown);
+      this.dialog.removeEventListener("popuphidden", onHidden);
+      if (this.dialogCleanup === cleanup) {
+        this.dialogCleanup = null;
+      }
+    };
+    this.dialogCleanup = cleanup;
     for (let win of wins) {
       win.addEventListener("TabGroupRemoved", onRemoved);
     }
-    this.dialog.addEventListener(
-      "popuphidden",
-      () => {
-        for (let win of wins) {
-          win.removeEventListener("TabGroupRemoved", onRemoved);
-        }
-      },
-      { once: true }
-    );
+    this.dialog.addEventListener("popupshown", onShown);
+    this.dialog.addEventListener("popuphidden", onHidden);
   }
 
   // ---------- Closing the last tabs of a folder ----------
@@ -478,7 +522,7 @@ class WindowFolders {
     let g = this.gBrowser;
     let removeTab = g.removeTab;
     g.removeTab = function (tab, options = {}) {
-      let emptied = folders.asking(options) ? folders.emptiedBy([tab]) : [];
+      let emptied = folders.asking(options, [tab]) ? folders.emptiedBy([tab]) : [];
       if (emptied.length) {
         folders.confirmClose(emptied, () => {
           if (g.tabs.includes(tab) && !tab.closing) {
@@ -491,7 +535,7 @@ class WindowFolders {
     };
     let removeTabs = g.removeTabs;
     g.removeTabs = function (tabs, options = {}) {
-      let emptied = folders.asking(options) ? folders.emptiedBy(tabs) : [];
+      let emptied = folders.asking(options, tabs) ? folders.emptiedBy(tabs) : [];
       if (emptied.length) {
         folders.confirmClose(emptied, () => {
           let still = tabs.filter(t => g.tabs.includes(t) && !t.closing);
@@ -505,16 +549,34 @@ class WindowFolders {
     };
   }
 
-  asking(options) {
+  asking(options, tabs) {
     let w = this.window;
     return (
       !this.bypass &&
+      !undoingClose &&
       !options?.adoptedByTab &&
       !w.closed &&
       !Services.startup.shuttingDown &&
+      !!w.windowUtils?.isHandlingUserInput &&
       !pinsMirroring() &&
-      !!w.windowUtils?.isHandlingUserInput
+      !this.closesWindow(options, tabs)
     );
+  }
+
+  // Closing every tab closes the window (as Firefox does with browser.tabs.closeWindowWithLastTab): that is closing
+  // a window, not deleting a folder (the folder stays in the closed window, for Reopen closed window).
+  closesWindow(options, tabs) {
+    let closing = new Set((tabs ?? []).filter(t => t && !t.closing));
+    let open = this.gBrowser.tabs.filter(t => !t.closing);
+    let all = open.length > 0 && open.every(t => closing.has(t));
+    if (!all) {
+      return false;
+    }
+    try {
+      return options?.closeWindowWithLastTab ?? Services.prefs.getBoolPref("browser.tabs.closeWindowWithLastTab", true);
+    } catch {
+      return true;
+    }
   }
 
   // The folders this close would leave empty, each with how many of its tabs close.
