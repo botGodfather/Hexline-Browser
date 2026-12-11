@@ -122,7 +122,7 @@ SettingGroupManager.registerGroups({
         control: "moz-select",
         options: [
           { value: "3", l10nId: "hexline-startup-page-restore" },
-          { value: "1", l10nId: "hexline-startup-page-newtab" },
+          { value: "1", l10nId: "hexline-startup-page-home" },
         ],
       },
       {

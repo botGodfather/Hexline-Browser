@@ -16,15 +16,31 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const PREF = "hexline.quit.confirm";
-// The second notification of a quit already answered "Close Hexline" (closing the last window after Ctrl+Shift+Q,
-// say) is let through without asking again within this time.
-const APPROVED_FOR_MS = 5000;
+// Runs `fn` once the current task is done: a quit source or an answer only counts for the request it came with, so
+// one stopped later (a page's "Leave page?", another prompt) or a Windows end-session request never inherits it.
+const afterThisTask = fn => Services.tm.dispatchToMainThread(fn);
 
 const plural = (n, one, many) => `${n} ${n == 1 ? one : many}`;
 
+// Whether the next start brings this session back: Hexline set to open the windows and tabs from last time, not
+// always private, and history not cleared on close (which takes the saved session with it). Firefox migrates the old
+// privacy.clearOnShutdown.* prefs to privacy.clearOnShutdown_v2.* at start-up (Sanitizer.maybeMigratePrefs).
+export function sessionWillRestore() {
+  if (Services.prefs.getIntPref("browser.startup.page", 3) != 3 || lazy.PrivateBrowsingUtils.permanentPrivateBrowsing) {
+    return false;
+  }
+  if (!Services.prefs.getBoolPref("privacy.sanitize.sanitizeOnShutdown", false)) {
+    return true;
+  }
+  let clearsHistory = Services.prefs.getBoolPref("privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs3", false)
+    ? Services.prefs.getBoolPref("privacy.clearOnShutdown_v2.browsingHistoryAndDownloads", false)
+    : Services.prefs.getBoolPref("privacy.clearOnShutdown.history", false);
+  return !clearsHistory;
+}
+
 /**
  * The prompt's title and body for `windows` normal windows with `tabs` tabs, and `privateWindows` private ones.
- * `restores` false: the next start opens a new tab instead (Settings > General > When Hexline starts).
+ * `restores` false: nothing comes back on the next start (it opens the home page, or history is cleared on close).
  */
 export function quitPromptText(windows, tabs, privateWindows, restores = true) {
   let parts = [];
@@ -94,7 +110,9 @@ export const HexlineQuit = {
   // automation).
   _quitSource: null,
   _prompting: false,
-  _approvedAt: 0,
+  // Set when "Close Hexline" was answered, until the current task is done: a second notification of the same quit
+  // is let through without asking again.
+  _approved: false,
 
   init() {
     if (this._initialized) {
@@ -110,6 +128,8 @@ export const HexlineQuit = {
       let register = glue._registerQuitSource;
       glue._registerQuitSource = function (source) {
         HexlineQuit._quitSource = source || "unknown";
+        // canQuitApplication sends quit-application-requested right after this, in the same task.
+        afterThisTask(() => (HexlineQuit._quitSource = null));
         return register.call(this, source);
       };
     } catch (e) {
@@ -121,7 +141,7 @@ export const HexlineQuit = {
   _reset() {
     this._quitSource = null;
     this._prompting = false;
-    this._approvedAt = 0;
+    this._approved = false;
   },
 
   observe(subject, topic, data) {
@@ -135,7 +155,7 @@ export const HexlineQuit = {
     if (data == "restart" || data == "os-restart") {
       return;
     }
-    if (topic == "quit-application-requested" && !source) {
+    if (topic == "quit-application-requested" && (!source || Services.startup.shuttingDown)) {
       return;
     }
     if (!Services.prefs.getBoolPref(PREF, true) || !Services.prefs.getBoolPref("browser.warnOnQuit", true)) {
@@ -146,7 +166,7 @@ export const HexlineQuit = {
       subject.data = true;
       return;
     }
-    if (Date.now() - this._approvedAt < APPROVED_FOR_MS) {
+    if (this._approved) {
       return;
     }
     let { windows, tabs, privateWindows } = count();
@@ -157,10 +177,7 @@ export const HexlineQuit = {
     if (!win) {
       return;
     }
-    let restores =
-      Services.prefs.getIntPref("browser.startup.page", 3) == 3 &&
-      !lazy.PrivateBrowsingUtils.permanentPrivateBrowsing;
-    let { title, body } = quitPromptText(windows, tabs, privateWindows, restores);
+    let { title, body } = quitPromptText(windows, tabs, privateWindows, sessionWillRestore());
     this._prompting = true;
     let answer;
     try {
@@ -175,7 +192,8 @@ export const HexlineQuit = {
       subject.data = true;
       return;
     }
-    this._approvedAt = Date.now();
+    this._approved = true;
+    afterThisTask(() => (this._approved = false));
     if (answer.dontAsk) {
       Services.prefs.setBoolPref(PREF, false);
     }

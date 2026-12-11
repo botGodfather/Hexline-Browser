@@ -87,6 +87,8 @@ export const DEFAULTS = {
   // as well.
   "browser.tabs.warnOnClose": false,
   "browser.warnOnQuitShortcut": false,
+  // Sync never brings Firefox's close-tabs warning back from another Firefox (the Ctrl+Shift+Q one isn't synced).
+  "services.sync.prefs.sync.browser.tabs.warnOnClose": false,
   // The downloads button stays in the top bar, like the design.
   "browser.download.autohideButton": false,
   // about:addons opens on Hexline's own extensions catalog (the "discover" view), never Mozilla's add-on site.
