@@ -179,7 +179,16 @@ class WindowPanels {
   build() {
     let doc = this.document;
     let browserBox = doc.getElementById("browser");
-    this.rail = html(doc, "nav", { id: "hexline-rail", "aria-label": "Web panels" });
+    this.rail = html(doc, "nav", {
+      id: "hexline-rail",
+      "aria-label": "Web panels",
+      // Right-click on the bar itself (not a panel button): just "Hide this bar".
+      oncontextmenu: e => {
+        if (!e.target.closest?.(".hexline-rail-button")) {
+          this.openRailMenu(e, null);
+        }
+      },
+    });
     this.railList = html(doc, "div", { class: "hexline-rail-list" });
     this.rail.append(
       this.railList,
@@ -282,16 +291,39 @@ class WindowPanels {
           "aria-label": panel.name,
           "aria-pressed": String(panel.id === this.openId),
           onclick: () => this.toggle(panel.id),
-          oncontextmenu: e => {
-            e.preventDefault();
-            this.remove(panel.id);
-          },
+          oncontextmenu: e => this.openRailMenu(e, panel),
         },
         html(doc, "span", { class: "hexline-rail-mark" }),
         panelIcon(doc, panel, 20)
       );
       this.railList.append(button);
     }
+  }
+
+  // The bar's right-click menu: for a panel button "Remove <name>" first, then (for the bar too) "Hide this bar".
+  // The bar comes back from the main menu (Side bar) or Settings.
+  openRailMenu(e, panel) {
+    e.preventDefault();
+    e.stopPropagation();
+    let doc = this.document;
+    if (!this.railMenu) {
+      this.railMenu = doc.createXULElement("menupopup");
+      this.railMenu.id = "hexline-rail-menu";
+      doc.getElementById("mainPopupSet").append(this.railMenu);
+    }
+    let menu = this.railMenu;
+    menu.textContent = "";
+    let item = (label, action) => {
+      let mi = doc.createXULElement("menuitem");
+      mi.setAttribute("label", label);
+      mi.addEventListener("command", action);
+      return mi;
+    };
+    if (panel) {
+      menu.append(item(`Remove ${panel.name}…`, () => this.remove(panel.id)), doc.createXULElement("menuseparator"));
+    }
+    menu.append(item("Hide this bar", () => Services.prefs.setBoolPref(SHOW_PREF, false)));
+    menu.openPopupAtScreen(e.screenX, e.screenY, true);
   }
 
   toggle(id) {

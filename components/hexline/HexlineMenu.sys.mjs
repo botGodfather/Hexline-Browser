@@ -36,7 +36,12 @@ export const ICONS = {
   cmd: "M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z",
   pip: "M3 5h18v14H3zM12 12h7v5h-7z",
   page: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5",
+  side: "M4 5h16v14H4zM9 5v14",
+  check: "M5 12l5 5 9-10",
 };
+
+// The web panel rail ("side bar with quick buttons"); its own right-click menu hides it, this menu brings it back.
+const SIDE_BAR_PREF = "hexline.webPanels.show";
 
 function svg(document, d, size) {
   let el = document.createElementNS(SVG, "svg");
@@ -171,6 +176,21 @@ class WindowMenu {
     return html(this.document, "div", { class: "hexline-sep", role: "separator" });
   }
 
+  // An on/off item: a tick at the end while it is on.
+  check(icon, label, checked, action) {
+    let doc = this.document;
+    let tick = svg(doc, ICONS.check, 14);
+    tick.classList.add("hexline-mi-check");
+    return html(
+      doc,
+      "button",
+      { class: "hexline-mi", role: "menuitemcheckbox", "aria-checked": String(checked), onclick: action },
+      svg(doc, icon, 15),
+      html(doc, "span", { class: "hexline-mi-label" }, label),
+      tick
+    );
+  }
+
   account() {
     let doc = this.document;
     let w = this.window;
@@ -251,6 +271,9 @@ class WindowMenu {
       this.item(ICONS.mask, "New private window", "CTRL SHIFT N", () => this.command("Tools:PrivateBrowsing")),
       this.sep(),
       this.zoomRow(),
+      this.check(ICONS.side, "Side bar", Services.prefs.getBoolPref(SIDE_BAR_PREF, true), () =>
+        this.run(() => Services.prefs.setBoolPref(SIDE_BAR_PREF, !Services.prefs.getBoolPref(SIDE_BAR_PREF, true)))
+      ),
       this.sep(),
       this.item(ICONS.book, "Bookmarks", "CTRL SHIFT B", () => this.library("bookmarks")),
       this.item(ICONS.clock, "History", "CTRL H", () => this.library("history")),

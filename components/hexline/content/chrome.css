@@ -981,6 +981,15 @@
   flex: 1;
 }
 
+/* On/off items in the main menu (Side bar): a violet tick while on. */
+:root[hexline] .hexline-mi > .hexline-ic.hexline-mi-check {
+  color: var(--hx-accent-text);
+}
+
+:root[hexline] .hexline-mi[aria-checked="false"] > .hexline-mi-check {
+  visibility: hidden;
+}
+
 :root[hexline] .hexline-ws-row {
   height: 40px;
   border-radius: 8px;

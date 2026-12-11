@@ -28,8 +28,8 @@ hexline-workspaces-shortcuts =
     .label = Ctrl+Shift+1 to Ctrl+Shift+9 switch workspaces
     .description = Ctrl+1 to Ctrl+9 go to tab 1 to 9, as in Opera.
 hexline-web-panels-toggle =
-    .label = Show the web panel rail
-    .description = Right-click a panel to remove it; the + button adds the site you are on.
+    .label = Show the side bar with quick buttons
+    .description = The bar of web panels at the far left. Right-click a panel to remove it, or the bar to hide it; the + button adds the site you are on. Main menu > Side bar brings it back.
 
 ## Hexline Browser: Claude AI (browser/components/hexline/content/claude-settings.mjs)
 
