@@ -98,6 +98,18 @@
   background: transparent !important;
   width: 4px !important;
   margin-inline-start: -4px !important;
+  cursor: col-resize !important;
+}
+
+/* Dragging the edge resizes the sidebar (HexlineChrome setUpSidebarWidth): a 2px violet line shows where to grab. */
+:root[hexline] #sidebar-launcher-splitter:hover,
+:root[hexline][hexline-resizing] #sidebar-launcher-splitter {
+  background: linear-gradient(to right, transparent 1px, var(--hx-accent) 1px, var(--hx-accent) 3px, transparent 3px) !important;
+}
+
+:root[hexline][hexline-resizing],
+:root[hexline][hexline-resizing] * {
+  cursor: col-resize !important;
 }
 
 /* ---------- Top bar (nav-bar): sidebar header on the left, window title and tools over the page ---------- */
@@ -380,7 +392,8 @@
 /* ---------- Sidebar (tabs) ---------- */
 
 :root[hexline] sidebar-main {
-  /* Firefox sizes the sidebar's inner column from the pinned-tab grid (242px); the design's is the full 252. */
+  /* Firefox sizes the sidebar's inner column from the pinned-tab grid (242px); the design's is the full width
+   * (252 unless dragged: --hx-side-w, set from hexline.sidebar.width by HexlineChrome). */
   --sidebar-expanded-launcher-width: var(--hx-side-w);
   width: var(--hx-side-w) !important;
   min-width: var(--hx-side-w) !important;

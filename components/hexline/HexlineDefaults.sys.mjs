@@ -40,6 +40,8 @@ export const HEXLINE_DEFAULTS = {
   "hexline.switcher.enabled": true,
   // Compact mode (HexlineChrome.sys.mjs): sidebar and top bar hidden, a floating address pill.
   "hexline.compact": false,
+  // Width of the tab sidebar in px (HexlineChrome.sys.mjs), 200-480: drag its edge; double-click the edge for 252.
+  "hexline.sidebar.width": 252,
   // "Are you sure you want to close Hexline?" before the whole browser quits (HexlineQuit.sys.mjs). Settings > General.
   "hexline.quit.confirm": true,
 

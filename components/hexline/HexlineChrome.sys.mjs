@@ -36,6 +36,17 @@ export const ICONS = {
 };
 
 const COMPACT_PREF = "hexline.compact";
+// The tab sidebar's width (design: 252px), set by dragging its edge. Everything sized from --hx-side-w follows.
+const WIDTH_PREF = "hexline.sidebar.width";
+export const SIDEBAR_WIDTH = { min: 200, max: 480, default: 252 };
+
+export function clampSidebarWidth(px) {
+  let n = Math.round(Number(px));
+  if (!Number.isFinite(n)) {
+    return SIDEBAR_WIDTH.default;
+  }
+  return Math.min(SIDEBAR_WIDTH.max, Math.max(SIDEBAR_WIDTH.min, n));
+}
 const LIBRARY_URL = "chrome://browser/content/hexline/library.html";
 
 // Firefox's sidebar launcher draws its own tool buttons (bookmarks, history, ...) inside its shadow root; the
@@ -104,6 +115,7 @@ export const HexlineChrome = {
       this.addSidebarBottom(window);
       this.styleSidebarLauncher(window);
       this.setUpCompactMode(window);
+      this.setUpSidebarWidth(window);
       this.usePrivateNewTab(window);
       this.moveNotificationBars(window);
     } catch (e) {
@@ -307,6 +319,72 @@ export const HexlineChrome = {
     apply();
     Services.prefs.addObserver(COMPACT_PREF, apply);
     window.addEventListener("unload", () => Services.prefs.removeObserver(COMPACT_PREF, apply), { once: true });
+  },
+
+  // Dragging the sidebar's edge (Firefox's launcher splitter) sets its width. Firefox's own drag would set a width on
+  // the launcher that chrome.css overrides (the top bar is laid out from the same width), so Hexline drives it
+  // instead: --hx-side-w on the window, from hexline.sidebar.width, live while dragging and saved on release for every
+  // window. The pointer is captured so the drag keeps going over the page. Double-click resets it. Not in compact mode.
+  setUpSidebarWidth(window) {
+    let doc = window.document;
+    let root = doc.documentElement;
+    let apply = (px = Services.prefs.getIntPref(WIDTH_PREF, SIDEBAR_WIDTH.default)) =>
+      root.style.setProperty("--hx-side-w", `${clampSidebarWidth(px)}px`);
+    apply();
+    let observer = () => apply();
+    Services.prefs.addObserver(WIDTH_PREF, observer);
+    window.addEventListener("unload", () => Services.prefs.removeObserver(WIDTH_PREF, observer), { once: true });
+    let isSplitter = e => e.target?.id === "sidebar-launcher-splitter";
+    window.addEventListener(
+      "pointerdown",
+      e => {
+        if (!isSplitter(e) || e.button !== 0 || root.hasAttribute("hexline-compact")) {
+          return;
+        }
+        // Instead of Firefox's splitter drag (preventing pointerdown also holds back its mousedown).
+        e.preventDefault();
+        e.stopPropagation();
+        let splitter = e.target;
+        let side = doc.querySelector("sidebar-main");
+        let start = side?.getBoundingClientRect().width || SIDEBAR_WIDTH.default;
+        let x0 = e.screenX;
+        let sign = window.getComputedStyle(root).direction === "rtl" ? -1 : 1;
+        let width = clampSidebarWidth(start);
+        let move = ev => {
+          width = clampSidebarWidth(start + sign * (ev.screenX - x0));
+          apply(width);
+        };
+        let done = ev => {
+          move(ev);
+          splitter.removeEventListener("pointermove", move);
+          splitter.removeEventListener("pointerup", done);
+          splitter.removeEventListener("pointercancel", done);
+          root.removeAttribute("hexline-resizing");
+          if (width !== Services.prefs.getIntPref(WIDTH_PREF, SIDEBAR_WIDTH.default)) {
+            Services.prefs.setIntPref(WIDTH_PREF, width);
+          }
+        };
+        try {
+          splitter.setPointerCapture(e.pointerId);
+        } catch {}
+        splitter.addEventListener("pointermove", move);
+        splitter.addEventListener("pointerup", done);
+        splitter.addEventListener("pointercancel", done);
+        root.setAttribute("hexline-resizing", "true");
+      },
+      true
+    );
+    window.addEventListener(
+      "dblclick",
+      e => {
+        if (isSplitter(e) && !root.hasAttribute("hexline-compact")) {
+          e.preventDefault();
+          e.stopPropagation();
+          Services.prefs.setIntPref(WIDTH_PREF, SIDEBAR_WIDTH.default);
+        }
+      },
+      true
+    );
   },
 
   // Firefox's window-wide notification bars ("Open previous tabs?" and the like) live in a toolbar under the top bar,
