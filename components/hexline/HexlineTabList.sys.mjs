@@ -4,7 +4,7 @@
 
 // The design's tab list (HBWindow, "Tab sidebar"): Essentials are Firefox's pinned tabs (the grid); "pinned" tabs
 // are a workspace's own pinned rows at the top of its list, with a pin at the end. Under them a hairline with
-// "Clear", which closes the workspace's other tabs. Tab groups show how many tabs they hold.
+// "Clear", which closes the workspace's other tabs (not folders). Folders (tab groups) show how many tabs they hold.
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -142,7 +142,7 @@ class WindowTabList {
   // "Clear": close this workspace's tabs that aren't Essentials or pinned rows.
   clear() {
     let g = this.window.gBrowser;
-    let tabs = g.visibleTabs.filter(t => !t.pinned && !this.isPinned(t) && !t.closing);
+    let tabs = g.visibleTabs.filter(t => !t.pinned && !this.isPinned(t) && !t.group && !t.closing);
     if (tabs.length) {
       g.removeTabs(tabs);
     }

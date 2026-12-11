@@ -4,8 +4,8 @@
 
 // Hexline workspaces (Hexline Browser design canvas: sidebar workspace header, the workspace switcher, the bottom
 // bar). Each window shows one workspace at a time: its tabs are shown, every other workspace's tabs are hidden.
-// Pinned tabs (the essentials grid) belong to every workspace. A tab's workspace is kept in session store, so it
-// survives restarts. Ctrl+1..9 switch workspaces, as in the design.
+// Pinned tabs (the essentials grid) and folders (tab groups, HexlineFolders) belong to every workspace; a tab taken out
+// of a folder joins the current one. A tab's workspace is kept in session store, so it survives restarts. Ctrl+1..9 switch workspaces, as in the design.
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -163,14 +163,26 @@ class WindowWorkspaces {
     this.onTabSelect = () => {
       let tab = this.gBrowser.selectedTab;
       let ws = this.tabWorkspace(tab);
-      if (!tab.pinned && ws && ws !== this.current) {
+      if (!tab.pinned && !tab.group && ws && ws !== this.current) {
         // A tab from another workspace was selected (from the tab list, a link, session restore): go there.
         this.switchTo(ws, { keepSelection: true });
       }
       this.lastSelected.set(this.current, tab);
     };
     this.onSSTabRestoring = () => this.apply();
+    // Into a folder: shown everywhere. Out of one: it belongs to the workspace you are in.
+    this.onGrouped = () => this.apply();
+    // TabUngrouped is fired at the folder (which may already be gone from the tab list) with the tab as its detail.
+    this.onUngrouped = e => {
+      let tab = e.detail;
+      if (tab?.localName === "tab" && !tab.pinned && !tab.closing) {
+        this.setTabWorkspace(tab, this.current);
+        this.apply();
+      }
+    };
     let tc = this.gBrowser.tabContainer;
+    tc.addEventListener("TabGrouped", this.onGrouped);
+    window.addEventListener("TabUngrouped", this.onUngrouped);
     tc.addEventListener("TabOpen", this.onTabOpen);
     tc.addEventListener("TabSelect", this.onTabSelect);
     tc.addEventListener("SSTabRestoring", this.onSSTabRestoring);
@@ -188,6 +200,8 @@ class WindowWorkspaces {
     window.addEventListener(
       "unload",
       () => {
+        tc.removeEventListener("TabGrouped", this.onGrouped);
+        window.removeEventListener("TabUngrouped", this.onUngrouped);
         tc.removeEventListener("TabOpen", this.onTabOpen);
         tc.removeEventListener("TabSelect", this.onTabSelect);
         tc.removeEventListener("SSTabRestoring", this.onSSTabRestoring);
@@ -231,7 +245,7 @@ class WindowWorkspaces {
   }
 
   tabsIn(id) {
-    return this.gBrowser.tabs.filter(t => !t.pinned && !t.closing && this.tabWorkspace(t) === id);
+    return this.gBrowser.tabs.filter(t => !t.pinned && !t.group && !t.closing && this.tabWorkspace(t) === id);
   }
 
   // Show the current workspace's tabs, hide the rest.
@@ -239,6 +253,12 @@ class WindowWorkspaces {
     let known = new Set(HexlineWorkspaces.list().map(w => w.id));
     for (let tab of this.gBrowser.tabs) {
       if (tab.pinned) {
+        continue;
+      }
+      if (tab.group) {
+        if (tab.hidden) {
+          this.gBrowser.showTab(tab);
+        }
         continue;
       }
       let ws = this.tabWorkspace(tab);

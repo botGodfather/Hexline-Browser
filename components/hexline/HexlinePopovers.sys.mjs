@@ -257,7 +257,7 @@ class TabMenu {
       next && !tab.splitview && !next.splitview
         ? this.item(ICONS.split, "Split with next tab", "", () => this.run(() => g.addTabSplitView([tab, next])))
         : null,
-      !tab.pinned ? this.item(ICONS.folder, "Add to group", "", () => this.renderGroups(), { sub: true }) : null,
+      !tab.pinned ? this.item(ICONS.folder, tab.group ? "Folder" : "Add to folder", "", () => this.renderGroups(), { sub: true }) : null,
       w.__hexlineWorkspaces && !tab.pinned ? this.item(null, "Move to workspace", "", () => this.renderWorkspaces(), { sub: true }) : null,
       web
         ? this.item(ICONS.link, "Copy link", "", () =>
@@ -276,18 +276,23 @@ class TabMenu {
     let g = this.window.gBrowser;
     let tab = this.tab;
     this.body.textContent = "";
+    // A new folder opens Firefox's create panel with the name field focused (a user-triggered group does).
+    let user = g.TabMetrics.userTriggeredContext();
     this.body.append(
-      this.back("Add to group"),
-      this.sep(),
-      this.item(ICONS.plus, "New group", "", () => this.run(() => g.addTabGroup([tab], { showCreateUI: true })))
+      ...[
+        this.back(tab.group ? "Folder" : "Add to folder"),
+        this.sep(),
+        this.item(ICONS.plus, "New folder", "", () => this.run(() => g.addTabGroup([tab], { metricsContext: user }))),
+        tab.group ? this.item(ICONS.x, "Remove from folder", "", () => this.run(() => g.ungroupTab(tab))) : null,
+      ].filter(Boolean)
     );
     for (let group of g.tabGroups) {
       if (group === tab.group) {
         continue;
       }
       let dot = html(this.document, "span", { class: "hexline-group-dot" });
-      dot.style.background = `var(--tab-group-color-${group.color}, ${group.color})`;
-      let row = this.item(null, group.label || "Unnamed group", "", () => this.run(() => g.moveTabToExistingGroup(tab, group)));
+      dot.style.background = `var(--tab-group-${group.color}, ${group.color})`;
+      let row = this.item(null, group.label || "Folder", "", () => this.run(() => g.moveTabToExistingGroup(tab, group)));
       row.firstChild.replaceWith(dot);
       this.body.append(row);
     }

@@ -19,3 +19,10 @@ urlbar-placeholder-with-name =
 ## Hexline Browser: the full-screen notice, short (the Esc key is shown as a key next to it).
 
 fullscreen-exit-button = Exit full screen
+
+## Hexline Browser: tab groups are "folders" in Hexline.
+
+urlbar-result-action-tab-group-unnamed = Folder
+toolbar-button-tab-groups =
+  .label = Folders
+  .tooltiptext = Show your folders

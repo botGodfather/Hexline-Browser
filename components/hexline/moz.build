@@ -11,6 +11,7 @@ EXTRA_JS_MODULES.hexline += [
     "HexlineClaudeChat.sys.mjs",
     "HexlineDefaults.sys.mjs",
     "HexlineExtensions.sys.mjs",
+    "HexlineFolders.sys.mjs",
     "HexlineFormat.sys.mjs",
     "HexlineGlance.sys.mjs",
     "HexlineIcons.sys.mjs",

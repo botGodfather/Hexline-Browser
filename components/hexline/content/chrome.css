@@ -509,10 +509,6 @@
   gap: 10px;
 }
 
-:root[hexline] #tabbrowser-arrowscrollbox tab-group .tabbrowser-tab:not([pinned]) .tab-content {
-  padding-inline-start: 24px !important;
-}
-
 :root[hexline] .tabbrowser-tab .tab-icon-image {
   width: 16px !important;
   height: 16px !important;
@@ -558,29 +554,45 @@
   fill: var(--hx-text) !important;
 }
 
-/* Grouped tabs: a 2px bar in the group colour at x 13. */
-:root[hexline] tab-group .tabbrowser-tab .tab-content::before {
+/* Folders (tab groups) line up with every other tab: no indent for the folder row or the tabs in it (Firefox indents
+ * both in the vertical tab list). The folder's colour is a 2px bar inside the row's own 10px start padding, on the
+ * folder row and each of its tabs, so nothing moves. */
+:root[hexline] #tabbrowser-tabs[orient="vertical"] tab-group > :is(.tab-group-label-container, .tabbrowser-tab) {
+  margin-inline-start: 0 !important;
+}
+
+:root[hexline] tab-group .tabbrowser-tab .tab-content::before,
+:root[hexline] tab-group > .tab-group-label-container::before {
   content: "";
   position: absolute;
-  inset-inline-start: 13px;
-  top: 4px;
-  bottom: 4px;
+  inset-inline-start: 3px;
+  top: 6px;
+  bottom: 6px;
   width: 2px;
   border-radius: 2px;
   background: var(--tab-group-color);
-  opacity: 0.6;
+  opacity: 0.8;
+}
+
+:root[hexline] tab-group .tabbrowser-tab .tab-content {
+  position: relative;
 }
 
 :root[hexline] tab-group .tab-group-line {
   display: none !important;
 }
 
-/* Group header: chevron, 8px colour square, name, count. */
+/* Folder row: the chevron where a tab's icon is, the name where a tab's title is, the count at the end. */
 :root[hexline] tab-group > .tab-group-label-container {
   height: 30px !important;
   margin-top: 4px !important;
   margin-inline: 0 !important;
-  padding: 0 8px !important;
+  padding: 0 4px 0 8px !important;
+}
+
+:root[hexline] tab-group > .tab-group-label-container > .tab-group-label-hover-highlight {
+  padding-inline: 2px 0 !important;
+  margin: 0 !important;
 }
 
 :root[hexline] tab-group .tab-group-label {
@@ -599,7 +611,7 @@
 :root[hexline] tab-group .tab-group-label::before {
   content: "";
   position: absolute;
-  inset-inline-start: 0;
+  inset-inline-start: 2px;
   top: 50%;
   width: 12px;
   height: 12px;
@@ -611,20 +623,9 @@
   transform: rotate(-90deg);
 }
 
-:root[hexline] tab-group .tab-group-label::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: 16px;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  margin-top: -4px;
-  border-radius: 3px;
-  background: var(--tab-group-color);
-}
-
 :root[hexline] tab-group .tab-group-label {
-  padding-inline-start: 32px !important;
+  /* 16px icon slot + the 10px gap tabs have before their title. */
+  padding-inline-start: 26px !important;
 }
 
 /* New tab stays at the bottom of the list, after the last tab (dragging tabs never runs into it). */
@@ -2336,8 +2337,81 @@
 
 /* ---------- Dialogs (workspace, add web panel): design canvas "New workspace dialog" / "Add web panel dialog" ---------- */
 
-:root[hexline] :is(#hexline-ws-editor, #hexline-panel-dialog) {
+:root[hexline] :is(#hexline-ws-editor, #hexline-panel-dialog, #hexline-folder-delete) {
   --panel-padding: 16px !important;
+}
+
+/* Delete folder confirmation (HexlineFolders): colour and count, the first tabs, then the three answers stacked. */
+:root[hexline] .hexline-folder-dialog .hexline-dialog-title {
+  overflow-wrap: anywhere;
+}
+
+:root[hexline] .hexline-folder-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+:root[hexline] .hexline-folder-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--hx-text-3);
+}
+
+:root[hexline] .hexline-folder-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+:root[hexline] .hexline-folder-tabs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+:root[hexline] .hexline-folder-tabs > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--hx-text-3);
+}
+
+:root[hexline] .hexline-folder-tab-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+:root[hexline] .hexline-folder-tab-icon.blank {
+  background: var(--hx-line-2);
+}
+
+:root[hexline] .hexline-folder-tab-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[hexline] .hexline-folder-more {
+  margin: 0;
+  font-size: 12px;
+  color: var(--hx-muted);
+}
+
+:root[hexline] .hexline-dialog-buttons.stacked {
+  flex-direction: column;
+  align-items: stretch;
 }
 
 :root[hexline] .hexline-dialog {
@@ -3837,7 +3911,24 @@
   cursor: pointer;
 }
 
-/* Group header: "3 tabs" at the end, in mono. */
+/* The folder section ends with a hairline, drawn on the first ordinary tab after it (HexlineFolders). */
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab[hexline-after-folders] {
+  position: relative;
+  margin-top: 13px !important;
+  overflow: visible !important;
+}
+
+:root[hexline] #tabbrowser-arrowscrollbox .tabbrowser-tab[hexline-after-folders]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 10px 4px;
+  top: -7px;
+  height: 1px;
+  background: var(--hx-line-2);
+  pointer-events: none;
+}
+
+/* Folder row: "3 tabs" at the end, in mono. */
 :root[hexline] tab-group > .tab-group-label-container {
   flex-direction: row !important;
   align-items: center !important;
