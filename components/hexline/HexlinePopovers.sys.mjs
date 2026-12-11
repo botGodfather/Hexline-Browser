@@ -253,7 +253,8 @@ class TabMenu {
       ),
       this.item(muted ? ICONS.vol : ICONS.mute, muted ? "Unmute tab" : "Mute tab", "CTRL M", () => this.run(() => tab.toggleMuteAudio())),
       this.sep(),
-      next && !tab.pinned && !next.pinned && !tab.splitview
+      // Pins can be split too (HexlinePins keeps them pinned everywhere else and pins them again afterwards).
+      next && !tab.splitview && !next.splitview
         ? this.item(ICONS.split, "Split with next tab", "", () => this.run(() => g.addTabSplitView([tab, next])))
         : null,
       !tab.pinned ? this.item(ICONS.folder, "Add to group", "", () => this.renderGroups(), { sub: true }) : null,

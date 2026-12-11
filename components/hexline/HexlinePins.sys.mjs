@@ -9,6 +9,10 @@
 // Private windows have no pins and never touch the list. On first run the list is seeded from the pinned tabs of
 // the most recently used window; after that the list wins over whatever session restore brings back. Closing a pin
 // (close button, Ctrl+W, middle click) only unloads it in that window, back at its pinned URL; only Unpin removes it.
+// A pin can go into a split view (Hexline's split button, "Split with next tab"): Firefox only splits unpinned tabs,
+// so it is unpinned for the split, but it stays in the list (other windows keep it) and remembers it was a pin (tab
+// value hexlineSplitPin, kept by session store). While it is in the split it stands in for the pin in its window;
+// when the split is undone (or the tab is closed) it is a pin again, in its place in the list.
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -20,6 +24,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const PREF = "hexline.pins";
 const TAB_KEY = "hexlinePinUrl";
+const SPLIT_KEY = "hexlineSplitPin";
 const LOCAL_ICON = /^(chrome|about|resource|data):/;
 const CHROME_ICON = /^(page-icon|cached-favicon):/;
 
@@ -95,6 +100,27 @@ function setPinUrl(tab, url) {
 function clearPinUrl(tab) {
   try {
     lazy.SessionStore.deleteCustomTabValue(tab, TAB_KEY);
+  } catch {}
+}
+
+// The pin a tab in a split view was, or "".
+function splitPinUrl(tab) {
+  try {
+    return lazy.SessionStore.getCustomTabValue(tab, SPLIT_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function setSplitPin(tab, url) {
+  try {
+    lazy.SessionStore.setCustomTabValue(tab, SPLIT_KEY, url);
+  } catch {}
+}
+
+function clearSplitPin(tab) {
+  try {
+    lazy.SessionStore.deleteCustomTabValue(tab, SPLIT_KEY);
   } catch {}
 }
 
@@ -212,6 +238,7 @@ export const HexlinePins = {
     tc.addEventListener("TabClose", onClose);
     this.keepPinsOnClose(window, () => restoring);
     this.adoptPins(window, ignore);
+    this.splitPins(window, ignore);
     window.addEventListener("SSWindowRestoring", onRestoring);
     window.addEventListener("SSWindowRestored", onRestored);
     window.addEventListener(
@@ -298,10 +325,29 @@ export const HexlinePins = {
       return;
     }
     let { gBrowser } = window;
-    let list = this.list();
+    let all = this.list();
     let wasMirroring = this.isMirroring;
     this.isMirroring = true;
     try {
+      // Pins in a split view stand in for themselves here (no copy is made); out of the split, they are pins again.
+      let held = new Set();
+      for (let tab of gBrowser.tabs) {
+        let url = splitPinUrl(tab);
+        if (!url || tab.closing) {
+          continue;
+        }
+        if (tab.pinned || !all.some(p => p.url === url)) {
+          // Pinned again already, or unpinned everywhere meanwhile (then it stays an ordinary tab).
+          clearSplitPin(tab);
+        } else if (tab.splitview) {
+          held.add(url);
+        } else {
+          setPinUrl(tab, url);
+          gBrowser.pinTab(tab);
+          clearSplitPin(tab);
+        }
+      }
+      let list = all.filter(p => !held.has(p.url));
       let pins = pinnedTabs(window);
       let free = pins.slice();
       // For each pin: a loaded tab wins over an unloaded copy, then a tab dropped here from another window wins over
@@ -327,7 +373,12 @@ export const HexlinePins = {
       for (let tab of free) {
         let url = pinUrl(tab);
         // Unpinned everywhere, or a second unloaded copy of a pin this window already has: nothing in it to keep.
-        if ((removed.has(url) || matched.has(url)) && !tab.linkedPanel && !tab.selected && gBrowser.tabs.length > 1) {
+        if (
+          (removed.has(url) || matched.has(url) || held.has(url)) &&
+          !tab.linkedPanel &&
+          !tab.selected &&
+          gBrowser.tabs.length > 1
+        ) {
           gBrowser.removeTab(tab, { animate: false, skipPermitUnload: true });
           continue;
         }
@@ -379,8 +430,25 @@ export const HexlinePins = {
       !Services.startup.shuttingDown &&
       seeded() &&
       this.list().some(p => p.url === pinUrl(tab));
+    // A pin in a split view: closing it ends the split and it is a pin again, unloaded.
+    let inSplit = tab =>
+      tab &&
+      !tab.pinned &&
+      !tab.closing &&
+      tab.splitview &&
+      !this.isMirroring &&
+      !isRestoring() &&
+      !window.closed &&
+      windows.has(window) &&
+      !Services.startup.shuttingDown &&
+      seeded() &&
+      this.list().some(p => p.url === splitPinUrl(tab));
     let removeTab = gBrowser.removeTab;
     gBrowser.removeTab = function (tab, options = {}) {
+      if (inSplit(tab)) {
+        tab.splitview.unsplitTabs();
+        HexlinePins.reconcile(window);
+      }
       if (keeps(tab)) {
         HexlinePins.unloadPin(window, tab, options);
         return undefined;
@@ -467,6 +535,103 @@ export const HexlinePins = {
     };
   },
 
+  // Split view on pins. Firefox only splits unpinned tabs, so the pins going into a split are unpinned first, as
+  // mirroring (onUnpinned would take them out of the list everywhere), remembering the pin they were. Hexline's split
+  // button (BrowserCommands.addTabSplitView) and "Split with next tab" (gBrowser.addTabSplitView) both come here.
+  // Undoing the split (Separate, closing the other tab, the split button again) is seen as SplitViewRemoved: the
+  // window is reconciled, which pins them again in their places.
+  splitPins(window, ignore) {
+    let { gBrowser } = window;
+    let unpinForSplit = tabs => {
+      if (ignore()) {
+        return [];
+      }
+      let list = this.list();
+      let pins = (tabs ?? []).filter(t => t?.pinned && !t.closing && list.some(p => p.url === pinUrl(t)));
+      if (!pins.length) {
+        return [];
+      }
+      let wasMirroring = this.isMirroring;
+      this.isMirroring = true;
+      // Firefox puts an unpinned tab first in the tab list, where the tab list (HexlineTabList) would take it for one
+      // of the workspace's pinned rows. It goes to the top of the ordinary tabs instead (after the pinned rows and
+      // folders), where the split is made.
+      let tabList = window.__hexlineTabList;
+      let wasMoving = tabList?._moving;
+      if (tabList) {
+        tabList._moving = true;
+      }
+      try {
+        for (let tab of pins) {
+          let url = pinUrl(tab);
+          setPinUrl(tab, url);
+          setSplitPin(tab, url);
+          gBrowser.unpinTab(tab);
+          let first = gBrowser.tabs.find(
+            t => !t.pinned && !t.closing && t !== tab && !pins.includes(t) && !t.group && !t.hasAttribute("hexline-pinned")
+          );
+          if (first) {
+            gBrowser.moveTabBefore(tab, first.splitview ?? first);
+          } else {
+            let last = gBrowser.tabs.at(-1);
+            if (last !== tab) {
+              gBrowser.moveTabAfter(tab, last.group ?? last.splitview ?? last);
+            }
+          }
+        }
+      } finally {
+        this.isMirroring = wasMirroring;
+        if (tabList) {
+          tabList._moving = wasMoving;
+        }
+      }
+      joinWorkspace(window, pins);
+      return pins;
+    };
+    let addTabSplitView = gBrowser.addTabSplitView;
+    gBrowser.addTabSplitView = function (tabs, options = {}) {
+      let unpinned = unpinForSplit(tabs);
+      if (unpinned.length && options.insertBefore?.pinned) {
+        options = { ...options, insertBefore: null };
+      }
+      let split = null;
+      try {
+        split = addTabSplitView.call(this, tabs, options);
+      } finally {
+        // Not split after all: they are pins again.
+        if (unpinned.length && !split) {
+          HexlinePins.reconcile(window);
+        }
+      }
+      return split;
+    };
+    let commands = window.BrowserCommands;
+    let addSplit = commands.addTabSplitView;
+    commands.addTabSplitView = function (...args) {
+      let tab = gBrowser.selectedTab;
+      let unpinned = tab && !tab.hidden && !tab.splitview ? unpinForSplit([tab]) : [];
+      try {
+        return addSplit.apply(this, args);
+      } finally {
+        if (unpinned.length && !tab.splitview) {
+          HexlinePins.reconcile(window);
+        }
+      }
+    };
+    let onSplitRemoved = () =>
+      window.setTimeout(() => {
+        if (!window.closed && windows.has(window) && !ignore() && gBrowser.tabs.some(t => splitPinUrl(t))) {
+          HexlinePins.reconcile(window);
+        }
+      }, 0);
+    gBrowser.tabContainer.addEventListener("SplitViewRemoved", onSplitRemoved);
+    window.addEventListener(
+      "unload",
+      () => gBrowser.tabContainer.removeEventListener("SplitViewRemoved", onSplitRemoved),
+      { once: true }
+    );
+  },
+
   // Unloads a pin and puts it back at its pinned URL, where it stays.
   unloadPin(window, tab, { skipPermitUnload = false } = {}) {
     let { gBrowser } = window;
@@ -525,19 +690,21 @@ export const HexlinePins = {
     }
   },
 
-  // Where a pinned tab sits among this window's pins that are in the list.
+  // Where a pinned tab goes in the list: just after the last listed pin before it in this window. (Pins in a split
+  // view are not pinned tabs here; this keeps their places in the list.)
   positionIn(window, tab, list) {
     let urls = new Set(list.map(p => p.url));
-    let pos = 0;
+    let before = null;
     for (let t of pinnedTabs(window)) {
       if (t === tab) {
         break;
       }
-      if (urls.has(pinUrl(t))) {
-        pos++;
+      let url = pinUrl(t);
+      if (urls.has(url)) {
+        before = url;
       }
     }
-    return pos;
+    return before ? list.findIndex(p => p.url === before) + 1 : 0;
   },
 
   onPinned(window, tab) {
