@@ -87,6 +87,42 @@ function html(document, tag, attrs = {}, ...children) {
   return el;
 }
 
+// Folder icons, in Hexline's stroked style (24 grid, 1.75 stroke, round ends): closed, open, and closed with a plus.
+export const FOLDER_ICONS = {
+  closed: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  open: "M3 17V7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1M3 17l2.2-6a1.5 1.5 0 0 1 1.4-1H20a1 1 0 0 1 1 1.3l-1.8 6.2a2 2 0 0 1-1.9 1.5H5a2 2 0 0 1-2-2z",
+  add: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 10v6M9 13h6",
+};
+
+// A 16px folder icon (span.hexline-folder-icon). kinds: which icons it holds (the folder row has closed and open; CSS
+// shows the one that fits). color: a CSS colour for it, else it takes the current colour.
+export function folderIcon(document, { kinds = ["closed"], color = null } = {}) {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  let span = document.createElementNS(XHTML, "span");
+  span.className = "hexline-folder-icon";
+  span.setAttribute("aria-hidden", "true");
+  if (color) {
+    span.style.color = color;
+  }
+  for (let kind of kinds) {
+    let svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "16");
+    svg.setAttribute("height", "16");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.75");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.dataset.kind = kind;
+    let path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", FOLDER_ICONS[kind]);
+    svg.append(path);
+    span.append(svg);
+  }
+  return span;
+}
+
 const isGroup = el => el?.localName === "tab-group";
 // A workspace's pinned row (HexlineTabList): these stay above the folders.
 const isRow = el => el?.localName === "tab" && el.hasAttribute("hexline-pinned");
@@ -118,6 +154,8 @@ function wrapUndoCloseTab() {
 }
 
 export const HexlineFolders = {
+  folderIcon,
+
   onWindowReady(window) {
     if (!window.gBrowser || window.__hexlineFolders) {
       return;
@@ -195,6 +233,7 @@ class WindowFolders {
       if (!this.window.closed) {
         this.arrange();
         this.markEnd();
+        this.addIcons();
       }
     }, 0);
   }
@@ -224,6 +263,16 @@ class WindowFolders {
       console.error("Hexline folders: arranging failed", e);
     } finally {
       this.arranging = false;
+    }
+  }
+
+  // Each folder row gets its folder icon (open or closed, in the folder's colour; chrome.css) where tabs have theirs.
+  addIcons() {
+    for (let group of this.gBrowser.tabGroups) {
+      let row = group.querySelector(".tab-group-label-container");
+      if (row && !row.querySelector(":scope > .hexline-folder-icon")) {
+        row.prepend(folderIcon(this.document, { kinds: ["closed", "open"] }));
+      }
     }
   }
 
@@ -285,6 +334,7 @@ class WindowFolders {
     let cancel = html(doc, "button", { class: "hexline-btn", onclick: close }, text.cancelLabel);
     this.showDialog({
       groups: [group],
+      icon: this.swatch(group),
       title: text.title,
       details: [...this.folderDetails(group, text), html(doc, "p", { class: "hexline-dialog-note" }, text.note)],
       buttons: [
@@ -360,6 +410,7 @@ class WindowFolders {
     }
     this.showDialog({
       groups: emptied.map(e => e.group),
+      icon: emptied.length === 1 ? this.swatch(emptied[0].group) : null,
       title: text.title,
       details: [
         ...details,
@@ -392,10 +443,9 @@ class WindowFolders {
     });
   }
 
+  // The folder's icon in its colour.
   swatch(group) {
-    let swatch = html(this.document, "span", { class: "hexline-folder-swatch", "aria-hidden": "true" });
-    swatch.style.background = `var(--tab-group-${group.color}, ${group.color})`;
-    return swatch;
+    return folderIcon(this.document, { color: `var(--tab-group-${group.color}, ${group.color})` });
   }
 
   // One folder's colour and tab count, its first tabs (with their icons), and "and 2 more".
@@ -415,7 +465,7 @@ class WindowFolders {
       );
     });
     return [
-      html(doc, "div", { class: "hexline-folder-meta" }, this.swatch(group), html(doc, "span", {}, text.count)),
+      html(doc, "div", { class: "hexline-folder-meta" }, html(doc, "span", {}, text.count)),
       html(doc, "ul", { class: "hexline-folder-tabs" }, ...items),
       text.more ? html(doc, "p", { class: "hexline-folder-more" }, text.more) : null,
     ].filter(Boolean);
@@ -452,7 +502,7 @@ class WindowFolders {
 
   // Fills and opens the folder dialog beside the (first) folder's row. It closes, as Cancel, if one of the folders
   // goes away meanwhile.
-  showDialog({ groups, title, details, buttons, cancel }) {
+  showDialog({ groups, icon = null, title, details, buttons, cancel }) {
     let doc = this.document;
     let w = this.window;
     this.ensureDialog();
@@ -461,7 +511,7 @@ class WindowFolders {
     }
     this.dialogBody.textContent = "";
     this.dialogBody.append(
-      html(doc, "div", { class: "hexline-dialog-head" }, html(doc, "span", { class: "hexline-dialog-title", id: "hexline-folder-delete-title" }, title)),
+      html(doc, "div", { class: "hexline-dialog-head" }, icon, html(doc, "span", { class: "hexline-dialog-title", id: "hexline-folder-delete-title" }, title)),
       html(doc, "div", { id: "hexline-folder-delete-details", class: "hexline-folder-details" }, ...details),
       html(doc, "div", { class: "hexline-dialog-buttons stacked" }, ...buttons)
     );

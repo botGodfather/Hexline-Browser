@@ -12,6 +12,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   CustomizableUI: "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   Downloads: "resource://gre/modules/Downloads.sys.mjs",
   ExtensionParent: "resource://gre/modules/ExtensionParent.sys.mjs",
+  HexlineFolders: "resource:///modules/hexline/HexlineFolders.sys.mjs",
   HexlineWorkspaces: "resource:///modules/hexline/HexlineWorkspaces.sys.mjs",
   SessionStore: "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
 });
@@ -279,11 +280,13 @@ class TabMenu {
     this.body.textContent = "";
     // A new folder opens Firefox's create panel with the name field focused (a user-triggered group does).
     let user = g.TabMetrics.userTriggeredContext();
+    let newFolder = this.item(null, "New folder", "", () => this.run(() => g.addTabGroup([tab], { metricsContext: user })));
+    newFolder.firstChild.replaceWith(lazy.HexlineFolders.folderIcon(this.document, { kinds: ["add"] }));
     this.body.append(
       ...[
         this.back(tab.group ? "Folder" : "Add to folder"),
         this.sep(),
-        this.item(ICONS.plus, "New folder", "", () => this.run(() => g.addTabGroup([tab], { metricsContext: user }))),
+        newFolder,
         tab.group ? this.item(ICONS.x, "Remove from folder", "", () => this.run(() => g.ungroupTab(tab))) : null,
       ].filter(Boolean)
     );
@@ -291,10 +294,10 @@ class TabMenu {
       if (group === tab.group) {
         continue;
       }
-      let dot = html(this.document, "span", { class: "hexline-group-dot" });
-      dot.style.background = `var(--tab-group-${group.color}, ${group.color})`;
+      // Each folder with its folder icon, in its colour.
+      let icon = lazy.HexlineFolders.folderIcon(this.document, { color: `var(--tab-group-${group.color}, ${group.color})` });
       let row = this.item(null, group.label || "Folder", "", () => this.run(() => g.moveTabToExistingGroup(tab, group)));
-      row.firstChild.replaceWith(dot);
+      row.firstChild.replaceWith(icon);
       this.body.append(row);
     }
   }
