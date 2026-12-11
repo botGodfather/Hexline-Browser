@@ -335,8 +335,15 @@ export const HexlineChrome = {
         return SIDEBAR_WIDTH.default;
       }
     };
-    // The width used: the chosen one, but never more than 40% of a small window (the pref keeps the choice).
-    let fit = px => Math.min(clampSidebarWidth(px), Math.max(SIDEBAR_WIDTH.min, Math.floor(window.innerWidth * 0.4)));
+    // The width used: the chosen one, but the sidebar and Firefox's panel beside it (bookmarks, history; #sidebar-box)
+    // never take more than 40% of a small window (the pref keeps the choice).
+    let panelBox = doc.getElementById("sidebar-box");
+    let panelWidth = () => (panelBox && !panelBox.hidden ? panelBox.getBoundingClientRect().width : 0);
+    let fit = px =>
+      Math.min(
+        clampSidebarWidth(px),
+        Math.max(SIDEBAR_WIDTH.min, Math.floor(window.innerWidth * 0.4 - panelWidth()))
+      );
     let current = saved();
     let apply = (px = saved()) => {
       current = clampSidebarWidth(px);
@@ -347,11 +354,15 @@ export const HexlineChrome = {
     Services.prefs.addObserver(WIDTH_PREF, observer);
     let onResize = () => apply(current);
     window.addEventListener("resize", onResize);
+    // The panel opening, closing or being resized changes the room left.
+    let panelObserver = panelBox ? new window.ResizeObserver(() => apply(current)) : null;
+    panelObserver?.observe(panelBox);
     window.addEventListener(
       "unload",
       () => {
         Services.prefs.removeObserver(WIDTH_PREF, observer);
         window.removeEventListener("resize", onResize);
+        panelObserver?.disconnect();
       },
       { once: true }
     );
