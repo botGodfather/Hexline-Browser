@@ -201,10 +201,14 @@ export const HexlinePins = {
     let onMove = e => !ignore() && e.target.pinned && this.onMoved(window, e.target);
     // A pin can leave this window without gBrowser.removeTab: dragged to another window or "Move to New Window"
     // (adoptTab swaps it into the other window and closes it here). The list still has it, so it comes back here.
+    // A pin in a split view leaves the same ways (dragging the split out, "Move to new window"); the new window takes
+    // the split with its hexlineSplitPin, and this window gets its pin back.
     let onClose = e => {
       let tab = e.target;
+      let adoptedBy = e.detail?.adoptedBy;
+      let splitUrls = [splitPinUrl(tab), adoptedBy && splitPinUrl(adoptedBy)].filter(Boolean);
       if (
-        !tab.pinned ||
+        (!tab.pinned && !splitUrls.length) ||
         this.isMirroring ||
         restoring ||
         !ready ||
@@ -215,7 +219,7 @@ export const HexlinePins = {
         return;
       }
       // SessionStore may already have moved the pin URL to the adopting tab.
-      let urls = [pinUrl(tab), e.detail?.adoptedBy && storedPinUrl(e.detail.adoptedBy)];
+      let urls = [tab.pinned && pinUrl(tab), adoptedBy && storedPinUrl(adoptedBy), ...splitUrls];
       let list = this.list();
       if (urls.some(url => url && list.some(p => p.url === url))) {
         window.setTimeout(() => {
@@ -336,9 +340,12 @@ export const HexlinePins = {
         if (!url || tab.closing) {
           continue;
         }
-        if (tab.pinned || !all.some(p => p.url === url)) {
-          // Pinned again already, or unpinned everywhere meanwhile (then it stays an ordinary tab).
+        if (tab.pinned) {
           clearSplitPin(tab);
+        } else if (!all.some(p => p.url === url)) {
+          // Unpinned everywhere meanwhile: it stays an ordinary tab, and is no pin any more.
+          clearSplitPin(tab);
+          clearPinUrl(tab);
         } else if (tab.splitview) {
           held.add(url);
         } else {
@@ -591,9 +598,6 @@ export const HexlinePins = {
     let addTabSplitView = gBrowser.addTabSplitView;
     gBrowser.addTabSplitView = function (tabs, options = {}) {
       let unpinned = unpinForSplit(tabs);
-      if (unpinned.length && options.insertBefore?.pinned) {
-        options = { ...options, insertBefore: null };
-      }
       let split = null;
       try {
         split = addTabSplitView.call(this, tabs, options);
