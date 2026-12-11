@@ -391,6 +391,15 @@
 
 /* ---------- Sidebar (tabs) ---------- */
 
+/* The sidebar's container is as wide as the sidebar, so the page beside it moves with every width. Firefox fixes the
+ * container at a width of its own (style.width from its stored launcher width, set again after its splitter drags);
+ * that width would leave a wider sidebar running under the page. */
+:root[hexline] #sidebar-container {
+  width: var(--hx-side-w) !important;
+  min-width: var(--hx-side-w) !important;
+  max-width: var(--hx-side-w) !important;
+}
+
 :root[hexline] sidebar-main {
   /* Firefox sizes the sidebar's inner column from the pinned-tab grid (242px); the design's is the full width
    * (252 unless dragged: --hx-side-w, set from hexline.sidebar.width by HexlineChrome). */
