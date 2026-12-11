@@ -92,7 +92,7 @@ function Invoke-HexlinePipeline {
             if (-not $notes) { $notes = @("Hexline Browser $($repoVersion.firefox) rev $($repoVersion.rev).") }
         }
 
-        $null = Invoke-HexlineRelease -RepoRoot $RepoRoot -Notes $notes -LockFile $LockFile -DryRun:$DryRun
+        $null = Invoke-HexlineRelease -RepoRoot $RepoRoot -Notes $notes -LockFile $LockFile -DryRun:$DryRun -VersionBumpCommitted:$bumpCommitted
         if ($bumpCommitted) { Push-RepoChanges -RepoRoot $RepoRoot }
         $action
     } catch {

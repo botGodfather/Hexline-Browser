@@ -27,9 +27,20 @@ function Exit-ReleaseLock {
     if ($script:LockDepth -eq 0) { $script:LockStream.Dispose(); $script:LockStream = $null }
 }
 
+# True when HEAD is exactly one commit on top of $Remote and that commit changes nothing but version.json.
+function Test-OnlyVersionBumpAhead {
+    param([Parameter(Mandatory)][string]$RepoRoot, [Parameter(Mandatory)][string]$Remote)
+    $parent = & git -C $RepoRoot rev-parse 'HEAD~1' 2>$null
+    if ($LASTEXITCODE -or -not $parent -or "$parent".Trim() -ne $Remote) { return $false }
+    $files = @(& git -C $RepoRoot diff --name-only $Remote HEAD)
+    return ($files.Count -eq 1 -and $files[0] -eq 'version.json')
+}
+
 # Releases are public and must match a public commit: only from a clean main that equals origin/main.
+# -AllowVersionBump: the nightly pipeline commits the version.json bump for a new Firefox before building and pushes it
+# only after a good release, so main may then be exactly that one bump commit ahead of origin/main.
 function Assert-ReleasableRepo {
-    param([Parameter(Mandatory)][string]$RepoRoot)
+    param([Parameter(Mandatory)][string]$RepoRoot, [switch]$AllowVersionBump)
     $ErrorActionPreference = 'Continue'
     $branch = (& git -C $RepoRoot rev-parse --abbrev-ref HEAD).Trim()
     if ($branch -ne 'main') { throw "Releases are built from main only (the repo is on '$branch')." }
@@ -39,7 +50,9 @@ function Assert-ReleasableRepo {
         & git -C $RepoRoot fetch -q origin main 2>&1 | Out-Null
         if ($LASTEXITCODE) { throw 'git fetch origin main failed.' }
         $head = (& git -C $RepoRoot rev-parse HEAD).Trim(); $remote = (& git -C $RepoRoot rev-parse origin/main).Trim()
-        if ($head -ne $remote) { throw "main ($head) is not the same as origin/main ($remote); push or pull first." }
+        if ($head -ne $remote -and -not ($AllowVersionBump -and (Test-OnlyVersionBumpAhead -RepoRoot $RepoRoot -Remote $remote))) {
+            throw "main ($head) is not the same as origin/main ($remote); push or pull first."
+        }
     }
 }
 
@@ -93,11 +106,13 @@ function Invoke-HexlineRelease {
         [Parameter(Mandatory)][string[]]$Notes,
         [string]$KeysDir = (Join-Path $env:LOCALAPPDATA 'Hexline\browser-keys'),
         [string]$LockFile = 'C:\hb\release.lock',
-        [switch]$DryRun
+        [switch]$DryRun,
+        # Set by the nightly pipeline when it has just committed (not yet pushed) the version.json bump.
+        [switch]$VersionBumpCommitted
     )
     if (-not (Enter-ReleaseLock -LockFile $LockFile)) { throw 'Another Hexline Browser build is running (release lock held).' }
     try {
-        if (-not $DryRun) { Assert-ReleasableRepo -RepoRoot $RepoRoot }
+        if (-not $DryRun) { Assert-ReleasableRepo -RepoRoot $RepoRoot -AllowVersionBump:$VersionBumpCommitted }
         Invoke-ReleaseSteps -RepoRoot $RepoRoot -Notes $Notes -KeysDir $KeysDir -DryRun:$DryRun
     } finally { Exit-ReleaseLock }
 }
