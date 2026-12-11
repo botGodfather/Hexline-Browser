@@ -5,5 +5,6 @@ category browser-before-ui-startup resource:///modules/hexline/HexlineNewTab.sys
 category browser-before-ui-startup resource:///modules/hexline/HexlineSelection.sys.mjs HexlineSelection.init
 category browser-before-ui-startup resource:///modules/hexline/HexlineQuit.sys.mjs HexlineQuit.init
 category browser-window-before-initial-xul-layout resource:///modules/hexline/HexlineChrome.sys.mjs HexlineChrome.beforeLayout
+category browser-window-before-initial-xul-layout resource:///modules/hexline/HexlineTabSounds.sys.mjs HexlineTabSounds.beforeLayout
 category browser-window-delayed-startup resource:///modules/hexline/HexlineChrome.sys.mjs HexlineChrome.onWindowReady
 category browser-window-delayed-startup resource:///modules/hexline/HexlineTabSounds.sys.mjs HexlineTabSounds.onWindowReady

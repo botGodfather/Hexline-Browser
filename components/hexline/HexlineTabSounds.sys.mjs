@@ -32,12 +32,28 @@ export const SOUNDS = {
 const STARTUP_QUIET_MS = 3000;
 const MIN_GAP_MS = 120;
 
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  SessionStore: "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
+});
+
+// Windows opened while the session is still being restored at start-up are not "new" windows.
+let sessionRestored = false;
+try {
+  lazy.SessionStore.promiseAllWindowsRestored.then(() => (sessionRestored = true));
+} catch {}
+
 class WindowTabSounds {
   constructor(window) {
     this.window = window;
     this.readyAt = Date.now();
     this.lastPlayed = 0;
     this.context = null;
+    // A fresh window (Ctrl+N, New window, New private window) sounds like a new tab. Its first tab opens before this
+    // runs, and pins mirrored into it fall in the quiet period, so it gets this one chime instead.
+    if (window.__hexlineFreshWindow && sessionRestored) {
+      this.play("open", { force: true });
+    }
     let tabContainer = window.gBrowser.tabContainer;
     this.onOpen = e => {
       // A tab dragged in from another window is not a new tab.
@@ -64,15 +80,16 @@ class WindowTabSounds {
     );
   }
 
-  play(kind) {
+  play(kind, { force = false } = {}) {
     if (!Services.prefs.getBoolPref(ENABLED_PREF, true)) {
       return;
     }
     let now = Date.now();
-    if (now - this.readyAt < STARTUP_QUIET_MS || now - this.lastPlayed < MIN_GAP_MS) {
+    if (!force && (now - this.readyAt < STARTUP_QUIET_MS || now - this.lastPlayed < MIN_GAP_MS)) {
       return;
     }
     this.lastPlayed = now;
+    HexlineTabSounds.played.push(kind);
     let volume = Math.min(100, Math.max(0, Services.prefs.getIntPref(VOLUME_PREF, 40))) / 100;
     if (!volume) {
       return;
@@ -123,6 +140,22 @@ export function playSound(context, sound, volume) {
 }
 
 export const HexlineTabSounds = {
+  // Sounds played this session, newest last (for tests; a short list of words, nothing about pages).
+  played: [],
+
+  // Called before the window's layout, while Firefox still knows whether a tab is being dragged into it (tab tear-off
+  // or "Move to New Window"); it forgets that once the tab is adopted, before onWindowReady.
+  beforeLayout(window) {
+    let adopting = false;
+    try {
+      adopting = !!window.gBrowserInit?.getTabToAdopt?.();
+    } catch {
+      let arg = window.arguments?.[0];
+      adopting = !!(arg && window.XULElement.isInstance(arg));
+    }
+    window.__hexlineFreshWindow = !adopting;
+  },
+
   onWindowReady(window) {
     if (window.gBrowser && !window.__hexlineTabSounds) {
       window.__hexlineTabSounds = new WindowTabSounds(window);
