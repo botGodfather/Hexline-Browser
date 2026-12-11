@@ -323,7 +323,12 @@ class WindowPanels {
       menu.append(item(`Remove ${panel.name}…`, () => this.remove(panel.id)), doc.createXULElement("menuseparator"));
     }
     menu.append(item("Hide this bar", () => Services.prefs.setBoolPref(SHOW_PREF, false)));
-    menu.openPopupAtScreen(e.screenX, e.screenY, true);
+    // From the keyboard (context menu key, Shift+F10) there is no pointer position: open beside the button or bar.
+    if (!e.screenX && !e.screenY) {
+      menu.openPopup(e.target?.closest?.(".hexline-rail-button") ?? this.rail, "end_before", 4, 0, true);
+    } else {
+      menu.openPopupAtScreen(e.screenX, e.screenY, true);
+    }
   }
 
   toggle(id) {
