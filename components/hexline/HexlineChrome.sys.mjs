@@ -328,12 +328,33 @@ export const HexlineChrome = {
   setUpSidebarWidth(window) {
     let doc = window.document;
     let root = doc.documentElement;
-    let apply = (px = Services.prefs.getIntPref(WIDTH_PREF, SIDEBAR_WIDTH.default)) =>
-      root.style.setProperty("--hx-side-w", `${clampSidebarWidth(px)}px`);
+    let saved = () => {
+      try {
+        return clampSidebarWidth(Services.prefs.getIntPref(WIDTH_PREF, SIDEBAR_WIDTH.default));
+      } catch {
+        return SIDEBAR_WIDTH.default;
+      }
+    };
+    // The width used: the chosen one, but never more than 40% of a small window (the pref keeps the choice).
+    let fit = px => Math.min(clampSidebarWidth(px), Math.max(SIDEBAR_WIDTH.min, Math.floor(window.innerWidth * 0.4)));
+    let current = saved();
+    let apply = (px = saved()) => {
+      current = clampSidebarWidth(px);
+      root.style.setProperty("--hx-side-w", `${fit(current)}px`);
+    };
     apply();
     let observer = () => apply();
     Services.prefs.addObserver(WIDTH_PREF, observer);
-    window.addEventListener("unload", () => Services.prefs.removeObserver(WIDTH_PREF, observer), { once: true });
+    let onResize = () => apply(current);
+    window.addEventListener("resize", onResize);
+    window.addEventListener(
+      "unload",
+      () => {
+        Services.prefs.removeObserver(WIDTH_PREF, observer);
+        window.removeEventListener("resize", onResize);
+      },
+      { once: true }
+    );
     let isSplitter = e => e.target?.id === "sidebar-launcher-splitter";
     window.addEventListener(
       "pointerdown",
@@ -348,17 +369,28 @@ export const HexlineChrome = {
         let side = doc.querySelector("sidebar-main");
         let start = side?.getBoundingClientRect().width || SIDEBAR_WIDTH.default;
         let x0 = e.screenX;
-        let sign = window.getComputedStyle(root).direction === "rtl" ? -1 : 1;
+        // The edge is on the sidebar's far side: dragging away from the sidebar widens it, whichever side it is on.
+        let sideBox = side?.getBoundingClientRect();
+        let edge = splitter.getBoundingClientRect();
+        let sign = sideBox && edge.left + edge.width / 2 < sideBox.left + sideBox.width / 2 ? -1 : 1;
         let width = clampSidebarWidth(start);
         let move = ev => {
           width = clampSidebarWidth(start + sign * (ev.screenX - x0));
           apply(width);
         };
+        let ended = false;
         let done = ev => {
-          move(ev);
+          if (ended) {
+            return;
+          }
+          ended = true;
+          if (ev.type === "pointerup") {
+            move(ev);
+          }
           splitter.removeEventListener("pointermove", move);
           splitter.removeEventListener("pointerup", done);
           splitter.removeEventListener("pointercancel", done);
+          splitter.removeEventListener("lostpointercapture", done);
           root.removeAttribute("hexline-resizing");
           if (width !== Services.prefs.getIntPref(WIDTH_PREF, SIDEBAR_WIDTH.default)) {
             Services.prefs.setIntPref(WIDTH_PREF, width);
@@ -370,6 +402,7 @@ export const HexlineChrome = {
         splitter.addEventListener("pointermove", move);
         splitter.addEventListener("pointerup", done);
         splitter.addEventListener("pointercancel", done);
+        splitter.addEventListener("lostpointercapture", done);
         root.setAttribute("hexline-resizing", "true");
       },
       true
