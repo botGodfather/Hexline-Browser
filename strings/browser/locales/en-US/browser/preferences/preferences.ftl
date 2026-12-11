@@ -243,3 +243,11 @@ hexline-startup-page-home =
 hexline-quit-confirm =
     .label = Ask before closing Hexline
     .description = Asks “Are you sure you want to close Hexline?” when you close the last window or quit.
+
+## Hexline Browser: tab groups are "folders" in Hexline (Firefox's own settings that mention them).
+
+settings-tabs-drag-to-create-tab-groups =
+    .label = Drag tabs together to create folders
+preferences-ai-controls-tab-group-suggestions-control =
+    .label = Folder suggestions
+    .description = Get suggestions to name and organize your tabs.

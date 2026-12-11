@@ -258,7 +258,8 @@ class TabMenu {
         ? this.item(ICONS.split, "Split with next tab", "", () => this.run(() => g.addTabSplitView([tab, next])))
         : null,
       !tab.pinned ? this.item(ICONS.folder, tab.group ? "Folder" : "Add to folder", "", () => this.renderGroups(), { sub: true }) : null,
-      w.__hexlineWorkspaces && !tab.pinned ? this.item(null, "Move to workspace", "", () => this.renderWorkspaces(), { sub: true }) : null,
+      // A folder's tabs are in every workspace.
+      w.__hexlineWorkspaces && !tab.pinned && !tab.group ? this.item(null, "Move to workspace", "", () => this.renderWorkspaces(), { sub: true }) : null,
       web
         ? this.item(ICONS.link, "Copy link", "", () =>
             this.run(() => Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(url))

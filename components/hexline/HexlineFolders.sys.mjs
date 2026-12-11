@@ -160,7 +160,8 @@ class WindowFolders {
     }
   }
 
-  // The hairline under the folder section is drawn on top of the first ordinary tab shown after it (chrome.css).
+  // The hairline under the folder section is drawn on top of the first ordinary item shown after it (chrome.css): a
+  // tab, or a whole split view.
   markEnd() {
     let items = this.topLevel();
     let last = items.findLastIndex(isGroup);
@@ -169,13 +170,13 @@ class WindowFolders {
       for (let el of items.slice(last + 1)) {
         let tab = el.localName === "tab" ? el : el.tabs?.[0];
         if (tab && !tab.hidden && !isRow(tab)) {
-          next = tab;
+          next = el;
           break;
         }
       }
     }
-    for (let tab of this.gBrowser.tabs) {
-      tab.toggleAttribute("hexline-after-folders", tab === next);
+    for (let el of [...this.gBrowser.tabs, ...(this.gBrowser.splitViews ?? [])]) {
+      el.toggleAttribute("hexline-after-folders", el === next);
     }
   }
 
@@ -232,6 +233,9 @@ class WindowFolders {
         }
       });
     }
+    if (!group.isConnected) {
+      return;
+    }
     let tabs = group.tabs;
     let text = folderDeleteText(group.label, tabs.map(t => t.label));
     let metrics = this.gBrowser.TabMetrics?.userTriggeredContext();
@@ -274,7 +278,9 @@ class WindowFolders {
             class: "hexline-btn danger",
             onclick: () => {
               close();
-              group.documentGlobal.gBrowser.removeTabGroup(group, { metricsContext: metrics });
+              if (group.isConnected) {
+                group.documentGlobal.gBrowser.removeTabGroup(group, { metricsContext: metrics });
+              }
             },
           },
           text.deleteLabel
@@ -286,7 +292,9 @@ class WindowFolders {
             class: "hexline-btn",
             onclick: () => {
               close();
-              group.ungroupTabs(metrics);
+              if (group.isConnected) {
+                group.ungroupTabs(metrics);
+              }
             },
           },
           text.keepLabel
@@ -302,5 +310,17 @@ class WindowFolders {
       this.dialog.openPopupAtScreen(w.mozInnerScreenX + r.width / 2 - 160, w.mozInnerScreenY + 120, false);
     }
     this.dialog.addEventListener("popupshown", () => cancel.focus(), { once: true });
+    // The folder goes away meanwhile (closed, deleted elsewhere): so does the question.
+    let onRemoved = e => {
+      if (e.target === group) {
+        close();
+      }
+    };
+    group.documentGlobal.addEventListener("TabGroupRemoved", onRemoved);
+    this.dialog.addEventListener(
+      "popuphidden",
+      () => group.documentGlobal.removeEventListener("TabGroupRemoved", onRemoved),
+      { once: true }
+    );
   }
 }
