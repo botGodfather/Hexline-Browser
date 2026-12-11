@@ -2408,6 +2408,21 @@
   white-space: nowrap;
 }
 
+:root[hexline] .hexline-folder-tab-count {
+  margin-inline-start: auto;
+  padding-inline-start: 8px;
+  font: 10px var(--hx-mono);
+  color: var(--hx-faint);
+  white-space: nowrap;
+}
+
+:root[hexline] .hexline-folder-close-line {
+  margin: 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--hx-text-3);
+}
+
 :root[hexline] .hexline-folder-more {
   margin: 0;
   font-size: 12px;
