@@ -127,8 +127,13 @@ export function removeInjected(root: ParentNode): void {
   root.querySelectorAll(INJECTED).forEach((n) => n.remove());
 }
 
-/** Calls cb with the current route now and whenever the SPA moves to another path (pushState hook, popstate, and a
- *  MutationObserver on body as a backstop). Returns a function that stops watching. */
+/** How often to compare the address with the last one seen, for route changes nothing else catches. */
+const ROUTE_POLL_MS = 300;
+
+/** Calls cb with the current route now and whenever the SPA moves to another path (popstate, a MutationObserver on
+ *  body, and a short address poll). It never touches the page's own history functions: a content-script wrapper on
+ *  history.pushState throws "Permission denied" when the page calls it, which breaks Faceit's own navigation.
+ *  Returns a function that stops watching. */
 export function onRoute(cb: (route: Route) => void): () => void {
   let last = '';
   let active = true;
@@ -139,57 +144,15 @@ export function onRoute(cb: (route: Route) => void): () => void {
     last = path;
     cb(parseRoute(path));
   };
-  const unhook = hookHistory(() => setTimeout(check, 0));
   window.addEventListener('popstate', check);
   const mo = new MutationObserver(check);
   mo.observe(document.body ?? document.documentElement, { childList: true, subtree: true });
+  const poll = setInterval(check, ROUTE_POLL_MS);
   check();
   return () => {
     active = false;
-    unhook();
+    clearInterval(poll);
     window.removeEventListener('popstate', check);
     mo.disconnect();
-  };
-}
-
-/** Wraps the page's own history.pushState/replaceState (content scripts see the page through Xrays, so we patch
- *  window.wrappedJSObject with exportFunction). Does nothing if that isn't available. Unhooking makes our wrappers
- *  inert (they just call through) and removes them only while they are still the page's current functions, so a
- *  wrapper someone added on top of ours is never clobbered. */
-function hookHistory(notify: () => void): () => void {
-  const w = window as unknown as {
-    wrappedJSObject?: { history?: Record<string, unknown> };
-  };
-  const g = globalThis as unknown as {
-    exportFunction?: (fn: Function, target: object, opts: { defineAs: string }) => unknown;
-  };
-  const pageHistory = w.wrappedJSObject?.history;
-  if (!pageHistory || typeof g.exportFunction !== 'function') return () => {};
-  let active = true;
-  const installed: { name: string; orig: unknown; mine: unknown; hadOwn: boolean }[] = [];
-  try {
-    for (const name of ['pushState', 'replaceState']) {
-      const orig = pageHistory[name] as (...a: unknown[]) => unknown;
-      if (typeof orig !== 'function') continue;
-      const hadOwn = Object.prototype.hasOwnProperty.call(pageHistory, name);
-      const mine = g.exportFunction(function (this: unknown, ...args: unknown[]) {
-        const r = orig.apply(this, args);
-        if (active) notify();
-        return r;
-      }, pageHistory, { defineAs: name });
-      installed.push({ name, orig, mine, hadOwn });
-    }
-  } catch {
-    // The popstate listener and the MutationObserver still catch route changes.
-  }
-  return () => {
-    active = false;
-    for (const { name, orig, mine, hadOwn } of installed) {
-      try {
-        if (pageHistory[name] !== mine) continue; // someone wrapped ours: leave it, it's inert now
-        if (hadOwn) pageHistory[name] = orig;
-        else delete pageHistory[name];
-      } catch { /* page navigated away */ }
-    }
   };
 }
