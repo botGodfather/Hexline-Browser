@@ -1,6 +1,6 @@
 /* Hexline MultiTool on faceit.com: the room table, player boxes, map vote card, profile card, floating panel and notices.
    Every selector is prefixed .hx-fc- so nothing touches Faceit's own styles. Tokens: Hexline design §0. */
-.hx-fc-room, .hx-fc-box, .hx-fc-float, .hx-fc-veto, .hx-fc-profile, .hx-fc-notices {
+.hx-fc-room, .hx-fc-box, .hx-fc-float, .hx-fc-veto, .hx-fc-profile, .hx-fc-pc-inline, .hx-fc-notices {
   --hx-text: #f2f2f4; --hx-strong: #c8c8ce; --hx-muted: #8a8a95; --hx-faint: #6b6b76;
   --hx-accent: #6d4aff; --hx-green: #4fd18b; --hx-red: #ff6b6b; --hx-amber: #f2b546;
   --hx-surface: #111114; --hx-ring: #1e1e23; --hx-line: #1a1a1e; --hx-button: #26262c; --hx-loss: #3a3a42;
@@ -147,7 +147,14 @@
 /* Profile (§2.4): card (360px) beside the match list and last-30 grid; they wrap below it when there is no room. */
 .hx-fc-profile { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 24px; width: 100%; margin: 12px 0; }
 .hx-fc-profile * { box-sizing: border-box; }
-.hx-fc-float-profile { width: 900px; }
+/* Faceit's player card (fixed 5:7 box, contents centred, overflow cut off) grows to hold our card under the name. */
+[data-hexline-faceit-grow] { aspect-ratio: auto !important; height: auto !important; max-height: none !important; }
+[data-hexline-faceit-grow] > .hx-fc-profile { flex: none; }
+/* Our Elo in Faceit's Season box: Faceit's own Elo number (and level icon, unless a challenger rank) hidden. */
+[data-hexline-faceit-hide] { display: none !important; }
+[data-hexline-faceit-elo-host] { flex: 1 1 auto; min-width: 0; align-items: center; }
+.hx-fc-pc-inline { display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; min-width: 0; max-width: 440px; }
+.hx-fc-pc-inline * { box-sizing: border-box; }
 .hx-fc-float-body .hx-fc-profile { margin: 0; }
 .hx-fc-pc { flex: 0 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 20px; }
 .hx-fc-pc-head { display: flex; align-items: center; gap: 16px; }
@@ -163,30 +170,16 @@
 .hx-fc-pc-delta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .hx-fc-pc-delta .hx-fc-eyebrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hx-fc-pc-delta-val { font-size: 14px; }
-.hx-fc-pf-side { flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
 .hx-fc-right { text-align: right; }
-/* Match list */
-.hx-fc-ml { display: flex; flex-direction: column; }
-.hx-fc-ml[hidden] { display: none; }
-.hx-fc-ml-cols, .hx-fc-ml-row { display: grid; grid-template-columns: 8px minmax(60px, 110px) 70px minmax(0, 1fr) 60px 60px 70px;
-  gap: 14px; }
-.hx-fc-ml-cols { padding-bottom: 8px; }
-.hx-fc-ml-row { align-items: center; min-height: 46px; border-top: 1px solid var(--hx-line); font-size: 13px; }
-.hx-fc-ml-res { width: 4px; height: 20px; border-radius: 2px; }
-.hx-fc-ml-win { background: var(--hx-green); }
-.hx-fc-ml-loss { background: var(--hx-loss); }
-.hx-fc-ml-num { font-size: 12px; color: var(--hx-strong); }
-.hx-fc-ml-when { font-size: 12px; color: var(--hx-faint); }
-.hx-fc-ml-row .hx-fc-delta { margin-left: 0; }
 /* Last 30 */
 .hx-fc-l30 { display: flex; flex-direction: column; }
-.hx-fc-l30-head { display: flex; align-items: baseline; gap: 10px; padding-bottom: 10px; }
+.hx-fc-l30-head { display: flex; align-items: baseline; gap: 10px; padding-bottom: 6px; white-space: nowrap; }
 .hx-fc-l30-title { font-size: 16px; }
 .hx-fc-l30-wl { font-size: 11px; color: var(--hx-muted); }
-.hx-fc-l30-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; }
-.hx-fc-l30-cell { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-top: 1px solid var(--hx-line); min-width: 0; }
+.hx-fc-l30-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; }
+.hx-fc-l30-cell { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--hx-line); min-width: 0; }
 .hx-fc-l30-cell .hx-fc-eyebrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hx-fc-l30-val { font-size: 20px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hx-fc-l30-val { font-size: 17px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hx-fc-l30-empty { padding: 12px 0; border-top: 1px solid var(--hx-line); font-size: 13px; }
 /* Elo chip: the match list and Faceit's own history rows (outside the token scope, so literal colours). */
 .hx-fc-delta { display: inline-flex; align-items: center; height: 22px; margin-left: 6px; padding: 0 7px; border-radius: 5px;

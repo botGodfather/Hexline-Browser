@@ -132,6 +132,8 @@ export interface ProfileStats {
   winRate: number | null;
   /** Mean K/R, two decimals. */
   kr: number | null;
+  /** Mean kills per match, one decimal. */
+  avgKills: number | null;
   /** 1v1 + 1v2 clutches won of those faced, summed. */
   clutch: { won: number; total: number } | null;
   /** Entry duels won of those taken, whole %. */
@@ -158,6 +160,7 @@ function ratio(recent: RecentMatch[], a: (r: RecentMatch) => number | null, b: (
 export function profileStats(recent: RecentMatch[]): ProfileStats {
   const f = form(recent);
   const wins = recent.filter((r) => r.win).length;
+  const kills = recent.map((r) => r.kills).filter((n): n is number => n !== null && Number.isFinite(n));
   const krs = recent.map((r) => r.kr).filter((n): n is number => n !== null && Number.isFinite(n));
   const clutchRows = recent.filter((r) => r.clutchCount !== null && Number.isFinite(r.clutchCount));
   const entry = ratio(recent, (r) => r.entryWins, (r) => r.entryCount);
@@ -165,6 +168,7 @@ export function profileStats(recent: RecentMatch[]): ProfileStats {
   return {
     matches: recent.length, wins, losses: recent.length - wins, kd: f.kd, adr: f.adr, hs: hsMean(recent), winRate: f.winRate,
     kr: krs.length === 0 ? null : Math.round((krs.reduce((s, n) => s + n, 0) / krs.length) * 100) / 100,
+    avgKills: kills.length === 0 ? null : Math.round((kills.reduce((s, n) => s + n, 0) / kills.length) * 10) / 10,
     clutch: clutchRows.length === 0 ? null : {
       won: clutchRows.reduce((s, r) => s + (r.clutchWins ?? 0), 0), total: clutchRows.reduce((s, r) => s + r.clutchCount!, 0),
     },
