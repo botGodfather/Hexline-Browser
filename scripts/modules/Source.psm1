@@ -130,7 +130,8 @@ function Get-FirefoxSource {
     if (Test-Path $partial) { Remove-Item -Recurse -Force $partial }
     if (Test-Path $target) { Remove-Item -Recurse -Force $target }
     New-Item -ItemType Directory -Force $partial | Out-Null
-    & tar.exe -xJf $tar -C $partial
+    # Windows' own tar by full path: Git for Windows' GNU tar, first on PATH when run from Git Bash, can't take C:\ paths.
+    & (Join-Path $env:SystemRoot 'System32\tar.exe') -xJf $tar -C $partial
     if ($LASTEXITCODE -ne 0) { throw "Unpacking $tarName failed (tar exit $LASTEXITCODE)." }
     Move-Item (Join-Path $partial "firefox-$Version") $target
     Remove-Item -Recurse -Force $partial
@@ -138,4 +139,4 @@ function Get-FirefoxSource {
     $target
 }
 
-Export-ModuleMember -Function Read-HexlineVersion, Get-DisplayVersion, Get-ReleaseKey, Get-LatestFirefoxVersion, Get-FirefoxSource, Get-SignerFingerprint
+Export-ModuleMember -Function Save-RemoteFile, Read-HexlineVersion, Get-DisplayVersion, Get-ReleaseKey, Get-LatestFirefoxVersion, Get-FirefoxSource, Get-SignerFingerprint
