@@ -9,12 +9,24 @@ import pngToIco from 'png-to-ico';
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, 'hexline');
 const logo = readFileSync(join(here, 'source', 'logo.svg'), 'utf8');
-// Private windows: the same mark in its own darker gradient (Hex Violet into the charcoal surface), centre dot violet.
-const privateLogo = logo
-  .replace(/(<linearGradient[^>]*>)[\s\S]*?(<\/linearGradient>)/,
-    '$1<stop offset="0" stop-color="#6d4aff"/><stop offset="1" stop-color="#1e1838"/>$2')
-  .replace(/(<circle[^>]*fill=")#1f1452/, '$1#6237e9');
-if (privateLogo === logo || !privateLogo.includes('#1e1838') || !privateLogo.includes('#6237e9')) throw new Error('private logo recolour did not apply');
+// Private windows: an inverted version of the mark, so it never reads as the normal logo even at 16 px.
+// Near-black hexagon with a violet rim, violet needle tip, violet-ringed centre dot.
+const HEX = '256.0,64.0 422.3,160.0 422.3,352.0 256.0,448.0 89.7,352.0 89.7,160.0';
+const PB_DARK = '#141119';
+const privateLogo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="pr" gradientUnits="userSpaceOnUse" x1="120" y1="90" x2="400" y2="430">
+      <stop offset="0" stop-color="#a994ff"/>
+      <stop offset="0.5" stop-color="#7b58ff"/>
+      <stop offset="1" stop-color="#4b2bd6"/>
+    </linearGradient>
+  </defs>
+  <polygon points="${HEX}" fill="url(#pr)" stroke="url(#pr)" stroke-width="76" stroke-linejoin="round"/>
+  <polygon points="${HEX}" fill="${PB_DARK}" stroke="${PB_DARK}" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="330,182 279,279 233,233" fill="#a994ff" stroke="#a994ff" stroke-width="8" stroke-linejoin="round"/>
+  <polygon points="182,330 233,233 279,279" fill="#ffffff" fill-opacity="0.5" stroke="#ffffff" stroke-opacity="0.5" stroke-width="8" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="14" fill="${PB_DARK}" stroke="#a994ff" stroke-width="7"/>
+</svg>`;
 const BG = '#0f0f12';
 const TEXT = '#f2f2f4';
 
