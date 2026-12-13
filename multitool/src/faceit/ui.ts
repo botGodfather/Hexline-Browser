@@ -31,11 +31,17 @@ export function badge(elo: number | null, size = DEFAULT_BADGE_SIZE, ringPct?: n
 
 /** The Hexline mark (hexagon + compass), our own constant markup. */
 const LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">'
-  + '<polygon points="256,64 422.3,160 422.3,352 256,448 89.7,352 89.7,160" fill="#6d4aff" stroke="#6d4aff"'
+  + '<defs><linearGradient id="hx-fc-logo-g" gradientUnits="userSpaceOnUse" x1="120" y1="90" x2="400" y2="430">'
+  + '<stop offset="0" stop-color="#7b58ff"/><stop offset="0.5" stop-color="#4b2bd6"/><stop offset="1" stop-color="#1f1452"/>'
+  + '</linearGradient></defs>'
+  + '<polygon points="256,64 422.3,160 422.3,352 256,448 89.7,352 89.7,160" fill="url(#hx-fc-logo-g)" stroke="url(#hx-fc-logo-g)"'
   + ' stroke-width="76" stroke-linejoin="round"/>'
+  + '<polygon points="256,108 384.2,182 384.2,330 256,404 127.8,330 127.8,182" fill="none" stroke="#fff" stroke-opacity="0.3"'
+  + ' stroke-width="14" stroke-linejoin="round"/>'
   + '<polygon points="330,182 279,279 233,233" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>'
   + '<polygon points="182,330 233,233 279,279" fill="#fff" fill-opacity="0.55" stroke="#fff" stroke-opacity="0.55"'
   + ' stroke-width="8" stroke-linejoin="round"/>'
+  + '<circle cx="256" cy="256" r="14" fill="#1f1452" stroke="#fff" stroke-width="7"/>'
   + '</svg>';
 
 export function logo(size: number): Element {

@@ -31,12 +31,16 @@ const needleHalves = (cx, cy, r) => {
   const k = r / 192, P = (x, y) => f(cx + (x - 256) * k) + ',' + f(cy + (y - 256) * k);
   return `<polygon points="${P(330, 182)} ${P(279, 279)} ${P(233, 233)}" fill="#fff"/>
   <polygon points="${P(182, 330)} ${P(233, 233)} ${P(279, 279)}" fill="#fff" fill-opacity="0.55"/>
-  <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(14 * k)}" fill="#6237e9" stroke="#fff" stroke-width="${f(7 * k)}"/>`;
+  <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(14 * k)}" fill="#1f1452" stroke="#fff" stroke-width="${f(7 * k)}"/>`;
 };
-const grad = (id, x1, y1, x2, y2) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"><stop offset="0" stop-color="#ab8eff"/><stop offset="1" stop-color="#6237e9"/></linearGradient>`;
+// The logo's gradient for a mark whose hexagon box is x1,y1..x2,y2 (logo: hex radius 192 at 256,256, gradient 120,90 -> 400,430).
+const grad = (id, x1, y1, x2, y2) => {
+  const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, kx = (x2 - x1) / 384, ky = (y2 - y1) / 384;
+  return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(cx - 136 * kx)}" y1="${f(cy - 166 * ky)}" x2="${f(cx + 144 * kx)}" y2="${f(cy + 174 * ky)}"><stop offset="0" stop-color="#7b58ff"/><stop offset="0.5" stop-color="#4b2bd6"/><stop offset="1" stop-color="#1f1452"/></linearGradient>`;
+};
 // Full-colour Hexline mark centred at cx,cy with radius r.
 const mark = (id, cx, cy, r) => `<path d="${hexPath(cx, cy, r)}" fill="url(#${id})"/>
-  <path d="${hexPath(cx, cy, r * 0.78)}" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="${f(r * 0.06)}"/>
+  <path d="${hexPath(cx, cy, r * 0.78)}" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="${f(r * 0.06)}"/>
   ${needleHalves(cx, cy, r * 0.95)}`;
 
 // Monochrome mark (context-fill): hexagon with the needle cut out.
@@ -142,10 +146,10 @@ const SPOT = [
   ['browser/components/aboutwelcome/assets/fox-doodle-backup-restore.svg', 318, 213, '0 0 318 213', 'check'],
   ['browser/components/aboutwelcome/assets/kit-sit-look-up.svg', 406, 323, '0 0 406 323', null],
   ['browser/components/aboutwelcome/assets/mr-kit-smart-window.svg', 485, 424, '0 0 485 424', 'spark'],
-  ['browser/components/aiwindow/ui/assets/agent-watch-kit.svg', 140, 98, '0 0 140 98', 'spark'],
-  ['browser/components/aiwindow/ui/assets/aitab-error-kit.svg', 300, 300, '0 0 300 300', 'alert'],
-  ['browser/components/aiwindow/ui/assets/kit-meditating.svg', 56, 56, '29 1 56 56', 'spark'],
-  ['browser/components/aiwindow/ui/assets/kit.svg', 1920, 1080, '0 0 1920 1080', null],
+  ['browser/components/aiwindow/ui/content/assets/agent-watch-kit.svg', 140, 98, '0 0 140 98', 'spark'],
+  ['browser/components/aiwindow/ui/content/assets/aitab-error-kit.svg', 300, 300, '0 0 300 300', 'alert'],
+  ['browser/components/aiwindow/ui/content/assets/kit-meditating.svg', 56, 56, '29 1 56 56', 'spark'],
+  ['browser/components/aiwindow/ui/content/assets/kit.svg', 1920, 1080, '0 0 1920 1080', null],
   ['browser/extensions/newtab/data/content/assets/firefox-mascot-prop-heart-dark-narrow.svg', 99, 154, '0 0 99 154', 'heart'],
   ['browser/extensions/newtab/data/content/assets/firefox-mascot-prop-heart-dark-responsive.svg', 300, 113, '0 0 300 113', 'heart'],
   ['browser/extensions/newtab/data/content/assets/firefox-mascot-prop-heart-dark.svg', 134, 118, '0 0 134 118', 'heart'],
@@ -291,9 +295,9 @@ const SPOT_MORE = [
   ['browser/components/aboutwelcome/assets/mr-rtamo-background-image.svg', 400, 550, '0 0 400 550', 'puzzle'],
   ['browser/components/aboutwelcome/assets/person-typing.svg', 191, 186, '0 0 191 186', null],
   ['browser/components/aboutwelcome/assets/splash-logo.svg', null, null, '-338.5 0 1109 432', null],
-  ['browser/components/aiwindow/ui/assets/agent-watch-empty.svg', null, null, '0 0 200 100', null],
-  ['browser/components/aiwindow/ui/assets/set-default-onboarding.svg', 435, 435, '0 0 435 435', 'check'],
-  ['browser/components/aiwindow/ui/assets/smart-window-promo-default.svg', null, null, '0 0 1473.38 1436.62', 'spark'],
+  ['browser/components/aiwindow/ui/content/assets/agent-watch-empty.svg', null, null, '0 0 200 100', null],
+  ['browser/components/aiwindow/ui/content/assets/set-default-onboarding.svg', 435, 435, '0 0 435 435', 'check'],
+  ['browser/components/aiwindow/ui/content/assets/smart-window-promo-default.svg', null, null, '0 0 1473.38 1436.62', 'spark'],
   ['browser/components/asrouter/content/assets/desktop-to-mobile-banner.svg', 329, 114, '0 0 329 114', 'sync'],
   ['browser/components/asrouter/content/assets/hnt-center-animated-no-loop.svg', 372, 337, '0 0 372 337', null],
   ['browser/components/privatebrowsing/content/assets/focus-logo.svg', 40, 42, '0 0 40 42', null],
@@ -310,7 +314,7 @@ const SPOT_MORE = [
   ['devtools/client/themes/images/aboutdebugging-firefox-aurora.svg', null, null, '0 0 512 512', null],
   ['devtools/client/themes/images/aboutdebugging-firefox-beta.svg', 512, 512, '0 0 512 512', null],
   ['devtools/client/themes/images/aboutdebugging-firefox-nightly.svg', null, null, '0 0 512 512', null],
-  ['devtools/client/themes/images/aboutdebugging-firefox-release.svg', null, null, '0 0 512 512', null],
+  ['browser/base/content/logos/firefox.svg', null, null, '0 0 512 512', null],
   ['devtools/client/themes/images/aboutdebugging-firefox-logo.svg', null, null, '0 0 512 512', null, true],
   ['devtools/client/themes/images/browsers/firefox.svg', 28, 28, '0 0 512 512', null, true],
   ['devtools/client/themes/images/fox-smiling.svg', 72, 72, '0 0 72 72', null],

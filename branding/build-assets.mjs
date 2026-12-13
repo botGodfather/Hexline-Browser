@@ -9,8 +9,12 @@ import pngToIco from 'png-to-ico';
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, 'hexline');
 const logo = readFileSync(join(here, 'source', 'logo.svg'), 'utf8');
-// Private windows: the same mark, darker (Hex Violet into the charcoal surface).
-const privateLogo = logo.replace('#ab8eff', '#6d4aff').replace('#6237e9', '#1e1838');
+// Private windows: the same mark in its own darker gradient (Hex Violet into the charcoal surface), centre dot violet.
+const privateLogo = logo
+  .replace(/(<linearGradient[^>]*>)[\s\S]*?(<\/linearGradient>)/,
+    '$1<stop offset="0" stop-color="#6d4aff"/><stop offset="1" stop-color="#1e1838"/>$2')
+  .replace(/(<circle[^>]*fill=")#1f1452/, '$1#6237e9');
+if (privateLogo === logo || !privateLogo.includes('#1e1838') || !privateLogo.includes('#6237e9')) throw new Error('private logo recolour did not apply');
 const BG = '#0f0f12';
 const TEXT = '#f2f2f4';
 
@@ -49,6 +53,19 @@ async function bmp(pngBuf) {
 
 const ico = async (svg, sizes) => pngToIco(await Promise.all(sizes.map((s) => png(svg, s))));
 
+// macOS .icns from PNG entries (ic11..ic14 are the @2x variants of 16..512).
+async function icns(svg) {
+  const parts = [];
+  for (const [type, size] of [['ic11', 32], ['ic12', 64], ['ic07', 128], ['ic13', 256], ['ic08', 256], ['ic14', 512], ['ic09', 512], ['ic10', 1024]]) {
+    const data = await png(svg, size);
+    const head = Buffer.alloc(8); head.write(type, 0, 'ascii'); head.writeUInt32BE(8 + data.length, 4);
+    parts.push(head, data);
+  }
+  const body = Buffer.concat(parts);
+  const head = Buffer.alloc(8); head.write('icns', 0, 'ascii'); head.writeUInt32BE(8 + body.length, 4);
+  return Buffer.concat([head, body]);
+}
+
 function wordmark(height = 40) {
   const w = Math.round(height * 7.2);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${height}" viewBox="0 0 ${w} ${height}">` +
@@ -60,6 +77,9 @@ write('firefox.ico', await ico(logo, [16, 32, 48, 256]));
 write('firefox64.ico', await ico(logo, [16, 32, 48, 256]));
 write('document.ico', await ico(logo, [16, 32, 48, 256]));
 write('pbmode.ico', await ico(privateLogo, [16, 32, 48, 256]));
+write('firefox.icns', await icns(logo));
+write('document.icns', await icns(logo));
+write('disk.icns', await icns(logo));
 write('VisualElements_150.png', await png(logo, 300));
 write('VisualElements_70.png', await png(logo, 142));
 write('PrivateBrowsing_150.png', await png(privateLogo, 300));
