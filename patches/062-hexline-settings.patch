@@ -1,73 +1,3 @@
---- a/browser/components/preferences/preferences.js
-+++ b/browser/components/preferences/preferences.js
-@@ -278,6 +278,8 @@
-     l10nId: "preferences-appearance-header",
-     groupIds: [
-       "appearance",
-+      // Hexline Browser (config/hexline.mjs).
-+      "hexlineForceDark",
-       "browserTheme",
-       "browserIconEntry",
-       "windowDensity",
-@@ -500,6 +502,9 @@
-     groupIds: [
-       "browserLayout",
-       "tabs",
-+      // Hexline Browser (config/hexline.mjs).
-+      "hexlineWorkspaces",
-+      "hexlineTabSounds",
-       "pageNavigation",
-       "keyboardShortcuts",
-       "media",
-@@ -527,6 +532,24 @@
-     groupIds: ["vpnSiteRules"],
-     replaces: "privacy",
-   },
-+  // Hexline Browser: Claude AI and its Models sub-page (config/hexline-claude.mjs).
-+  claude: {
-+    l10nId: "hexline-claude-pane-header",
-+    iconSrc: "chrome://browser/content/hexline/icons/spark.svg",
-+    groupIds: ["hexlineClaude", "hexlineClaudeUsage"],
-+    module: "chrome://browser/content/preferences/config/hexline-claude.mjs",
-+  },
-+  claudeModels: {
-+    parent: "claude",
-+    l10nId: "hexline-claude-models-pane-header",
-+    groupIds: [
-+      "hexlineClaudeModels",
-+      "hexlineClaudeTasks",
-+      "hexlineClaudeThinkingGroup",
-+      "hexlineClaudeCustom",
-+    ],
-+    module: "chrome://browser/content/preferences/config/hexline-claude.mjs",
-+  },
-   containers: {
-     parent: srdSectionEnabled("tabsBrowsing") ? "tabsBrowsing" : "general",
-     l10nId: "containers-section-header2",
---- a/browser/components/preferences/preferences.xhtml
-+++ b/browser/components/preferences/preferences.xhtml
-@@ -39,6 +39,8 @@
-   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-pane.css" />
-   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-control.css" />
-   <link rel="stylesheet" href="chrome://browser/content/ipprotection/vpn-site-rules-list.css" />
-+  <!-- Hexline Browser: the Hexline look (browser/components/hexline/content/pages.css). -->
-+  <link rel="stylesheet" href="chrome://browser/content/hexline/pages.css" />
- 
-   <link rel="localization" href="branding/brand.ftl"/>
-   <link rel="localization" href="browser/browser.ftl"/>
-@@ -189,6 +191,12 @@
-         iconsrc="chrome://browser/skin/labs-16.svg"
-         data-l10n-id="settings-pane-labs-title2">
-       </html:moz-page-nav-button>
-+      <!-- Hexline Browser: Claude AI (config/hexline-claude.mjs). -->
-+      <html:moz-page-nav-button id="category-hexline-claude"
-+        view="paneClaude"
-+        iconsrc="chrome://browser/content/hexline/icons/spark.svg"
-+        data-l10n-id="pane-hexline-claude-title">
-+      </html:moz-page-nav-button>
-       <html:moz-page-nav-button id="category-about-firefox"
-         view="paneAbout"
-         iconsrc="chrome://browser/skin/sidebar/firefox.svg"
 --- a/browser/components/preferences/config/appearance.mjs
 +++ b/browser/components/preferences/config/appearance.mjs
 @@ -4,6 +4,9 @@
@@ -92,3 +22,73 @@
  
  const XPCOMUtils = ChromeUtils.importESModule(
    "resource://gre/modules/XPCOMUtils.sys.mjs"
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -272,6 +272,8 @@
+     l10nId: "preferences-appearance-header",
+     groupIds: [
+       "appearance",
++      // Hexline Browser (config/hexline.mjs).
++      "hexlineForceDark",
+       "browserTheme",
+       "browserIconEntry",
+       "windowDensity",
+@@ -495,6 +497,9 @@
+     groupIds: [
+       "browserLayout",
+       "tabs",
++      // Hexline Browser (config/hexline.mjs).
++      "hexlineWorkspaces",
++      "hexlineTabSounds",
+       "pageNavigation",
+       "keyboardShortcuts",
+       "media",
+@@ -521,6 +526,24 @@
+     l10nId: "ip-protection-site-rules-header-1",
+     groupIds: ["vpnSiteRules"],
+   },
++  // Hexline Browser: Claude AI and its Models sub-page (config/hexline-claude.mjs).
++  claude: {
++    l10nId: "hexline-claude-pane-header",
++    iconSrc: "chrome://browser/content/hexline/icons/spark.svg",
++    groupIds: ["hexlineClaude", "hexlineClaudeUsage"],
++    module: "chrome://browser/content/preferences/config/hexline-claude.mjs",
++  },
++  claudeModels: {
++    parent: "claude",
++    l10nId: "hexline-claude-models-pane-header",
++    groupIds: [
++      "hexlineClaudeModels",
++      "hexlineClaudeTasks",
++      "hexlineClaudeThinkingGroup",
++      "hexlineClaudeCustom",
++    ],
++    module: "chrome://browser/content/preferences/config/hexline-claude.mjs",
++  },
+   containers: {
+     parent: srdSectionEnabled("tabsBrowsing") ? "tabsBrowsing" : "general",
+     l10nId: "containers-section-header2",
+--- a/browser/components/preferences/preferences.xhtml
++++ b/browser/components/preferences/preferences.xhtml
+@@ -29,6 +29,8 @@
+   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-pane.css" />
+   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-control.css" />
+   <link rel="stylesheet" href="chrome://browser/content/ipprotection/vpn-site-rules-list.css" />
++  <!-- Hexline Browser: the Hexline look (browser/components/hexline/content/pages.css). -->
++  <link rel="stylesheet" href="chrome://browser/content/hexline/pages.css" />
+ 
+   <link rel="localization" href="branding/brand.ftl"/>
+   <link rel="localization" href="browser/browser.ftl"/>
+@@ -178,6 +180,12 @@
+         iconsrc="chrome://browser/skin/labs-16.svg"
+         data-l10n-id="settings-pane-labs-title2">
+       </html:moz-page-nav-button>
++      <!-- Hexline Browser: Claude AI (config/hexline-claude.mjs). -->
++      <html:moz-page-nav-button id="category-hexline-claude"
++        view="paneClaude"
++        iconsrc="chrome://browser/content/hexline/icons/spark.svg"
++        data-l10n-id="pane-hexline-claude-title">
++      </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-about-firefox"
+         view="paneAbout"
+         iconsrc="chrome://browser/skin/sidebar/firefox.svg"
