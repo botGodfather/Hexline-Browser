@@ -35,12 +35,12 @@ function Push-RepoChanges {
 }
 
 function Send-HexlineFailureToast {
-    param([Parameter(Mandatory)][string]$Message, [Parameter(Mandatory)][string]$LogPath)
+    param([Parameter(Mandatory)][string]$Message, [Parameter(Mandatory)][string]$LogPath, [string]$Title = 'Hexline Browser build failed')
     try {
         $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
         $xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)
         $texts = $xml.GetElementsByTagName('text')
-        $null = $texts.Item(0).AppendChild($xml.CreateTextNode('Hexline Browser build failed'))
+        $null = $texts.Item(0).AppendChild($xml.CreateTextNode($Title))
         $null = $texts.Item(1).AppendChild($xml.CreateTextNode("$Message`nLog: $LogPath"))
         $appId = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
         [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($appId).Show([Windows.UI.Notifications.ToastNotification]::new($xml))

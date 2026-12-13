@@ -24,6 +24,14 @@ function New-Mozconfig {
         # are left out: they aren't shipped, and their build rules break in the PGO instrumented build.
         @('ac_add_options --enable-release', 'ac_add_options MOZ_PGO=1', 'ac_add_options --enable-lto=thin', 'ac_add_options --disable-tests') -join "`n"
     } else { '' }
+    # sccache (installed by mach bootstrap) keeps compiled objects outside the obj dir, so a rebuild of the same source
+    # (say, after a failed test) reuses them. PGO's final step compiles against a fresh profile, so that part still
+    # compiles; the instrumented build, Rust and everything PGO leaves alone are reused.
+    $sccache = Join-Path $env:USERPROFILE '.mozbuild\sccache\sccache.exe'
+    if (Test-Path $sccache) {
+        $releaseOptions = (@("ac_add_options --with-ccache=$($sccache -replace '\\', '/')", 'export SCCACHE_CACHE_SIZE=60G') + @($releaseOptions) |
+            Where-Object { $_ }) -join "`n"
+    }
     $text = $template.Replace('@RELEASE_OPTIONS@', $releaseOptions) -replace "`r`n", "`n"
     # mozconfig is sourced by sh: LF line endings only.
     [IO.File]::WriteAllText($OutFile, $text.TrimEnd() + "`n")
