@@ -309,12 +309,26 @@ export const HexlineChrome = {
       true
     );
 
+    // Hexline's sidebar is never Firefox's collapsed icon strip: the layout (address field, header, tabs) assumes
+    // it's expanded. A saved session or sidebar.backupState from a profile that had it collapsed (as Firefox 162
+    // restores it) would otherwise show an empty sidebar, so it's expanded again whenever compact mode is off.
+    let expand = () => {
+      let state = window.SidebarController?._state;
+      if (!root.hasAttribute("hexline-compact") && state && !state.launcherExpanded) {
+        state.launcherExpanded = true;
+      }
+    };
+    if (sidebar) {
+      new window.MutationObserver(expand).observe(sidebar, { attributes: true, attributeFilter: ["sidebar-launcher-expanded"] });
+    }
+
     let apply = () => {
       let on = Services.prefs.getBoolPref(COMPACT_PREF, false);
       root.toggleAttribute("hexline-compact", on);
       root.removeAttribute("hexline-peek");
       root.removeAttribute("hexline-compact-url");
       update();
+      expand();
     };
     apply();
     Services.prefs.addObserver(COMPACT_PREF, apply);
