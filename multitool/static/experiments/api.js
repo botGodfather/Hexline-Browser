@@ -23,12 +23,15 @@ function hostOf(url) {
 
 const sessionStore = () => ChromeUtils.importESModule("moz-src:///browser/components/sessionstore/SessionStore.sys.mjs").SessionStore;
 
-// Every page address in a piece of session data (tab entries, their frames, closed tabs and groups).
+// Every page address in a piece of session data (tab entries, their frames, closed tabs and groups). A tab that was
+// still loading when the browser closed has no entry for its page yet, only the address it was going to
+// (userTypedValue).
+const URL_KEYS = new Set(["url", "originalURI", "userTypedValue"]);
 function urlsIn(data, out = []) {
   if (Array.isArray(data)) { for (const d of data) urlsIn(d, out); }
   else if (data && typeof data === "object") {
     for (const [k, v] of Object.entries(data)) {
-      if ((k === "url" || k === "originalURI") && typeof v === "string") out.push(v);
+      if (URL_KEYS.has(k) && typeof v === "string") out.push(v);
       else if (v && typeof v === "object") urlsIn(v, out);
     }
   }
