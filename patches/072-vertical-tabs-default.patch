@@ -1,0 +1,13 @@
+--- a/browser/app/profile/firefox.js
++++ b/browser/app/profile/firefox.js
+@@ -2362,7 +2362,9 @@
+ // you can introduce a new tool to the sidebar launcher.
+ pref("sidebar.main.tools", "");
+ pref("sidebar.installed.extensions", "");
+-pref("sidebar.verticalTabs", false);
++// Hexline Browser: vertical tabs from the first moment of startup. Set later (HexlineDefaults), an existing
++// profile's toolbars are already laid out for horizontal tabs and the tab list ends up hidden.
++pref("sidebar.verticalTabs", true);
+ pref("sidebar.verticalTabs.dragToPinPromo.dismissed", false);
+ // One value per behavior, none shared across tab orientations. Vertical tabs:
+ // "always-show", "expand-on-hover", "hide-sidebar". Horizontal tabs:
